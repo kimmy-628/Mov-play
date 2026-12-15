@@ -1582,7 +1582,7 @@ async function renderJoin() {
     ${r.memo ? `<p style="margin:6px 0 0;font-size:14px">“${esc(r.memo)}”</p>` : ''}</div>`).reverse().join('') || '<p class="muted">아직 신청한 사람이 없어요.</p>'}`;
   document.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('복사했어요'); } catch (e) { toast(b.dataset.copy); } }));
   $('#jMsg').onclick = async () => {
-    const m = `안녕하세요! MoV-play 예비 사용자 신청해 주셔서 고마워요 🏸\n\n▶ 앱 주소: ${APP_URL()}\n1. 주소를 열고 이메일로 가입해요 (신청한 이메일이 아니어도 돼요)\n2. 이름·성별을 넣고 시작\n3. 최근 나간 대회 2~3개를 기록하고, 다음에 나갈 대회 요강 캡처를 올려 보세요\n\n폰에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있어요.\n급수 결과가 실제와 다르거나 불편한 점은 인스타그램 @movplay DM으로 알려 주세요!`;
+    const m = `안녕하세요! MoV-play 예비 사용자 신청해 주셔서 고마워요 🏸\n\n▶ 앱 주소: ${APP_URL()}\n1. 주소를 열고 이메일로 가입해요 (신청한 이메일이 아니어도 돼요)\n2. 이름·성별을 넣고 시작\n3. 최근 나간 대회 2~3개를 기록하고, 다음에 나갈 대회 요강 캡처를 올려 보세요\n\n폰에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있어요.\n급수 결과가 실제와 다르거나 불편한 점은 인스타그램 @mov__play DM으로 알려 주세요!`;
     try { await navigator.clipboard.writeText(m); toast('초대 메시지를 복사했어요'); } catch (e) { modal(`<h2 style="margin-top:0">초대 메시지</h2><textarea style="min-height:240px" readonly>${esc(m)}</textarea>`, null, '닫기'); }
   };
   document.querySelectorAll('[data-ws]').forEach((sel) => (sel.onchange = async () => { try { await window.MOVPLAY.setWait(sel.dataset.ws, sel.value); toast(WST[sel.value] + '(으)로 바꿨어요'); } catch (e) { toast('바꾸지 못했어요'); } }));
