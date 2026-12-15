@@ -127,7 +127,7 @@
               rows.push(...data); if (data.length < 1000) break;
             }
             if (alive) cb({ docs: rows.map((r) => snap(r.path, r.data)), metadata: { fromCache: false } });
-          } catch (e) { if (alive && onErr) onErr(e); }
+          } catch (e) { if (alive && onErr) { const x = new Error(korean(e) + (e && e.message && korean(e) !== e.message ? ' — ' + e.message : '')); x.code = e && e.code; onErr(x); } }
           busy = false;
           if (again) { again = false; load(); }
         };

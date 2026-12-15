@@ -1950,9 +1950,10 @@ async function importOwd(x, meOwd, map) {
   if (user) { try { ME = await user.id(); } catch (e) { ME = null; } }
   if (db && ME) DB = db;
   if (!DB) { DB = localDb(); LOCAL = true; ME = ME || localStorage.getItem('movplay.localuid') || (() => { const u = 'local-' + nid(); localStorage.setItem('movplay.localuid', u); return u; })(); }
-  const timer = setTimeout(() => { if (!ST.loaded.P || !ST.loaded.M) $('#view').innerHTML = '<p class="muted">불러오는 데 오래 걸려요. 잠시 뒤 다시 열어 주세요.</p>'; }, 10000);
+  const timer = setTimeout(() => { if (!ST.loaded.P || !ST.loaded.M) $('#view').innerHTML = `<p class="muted">불러오는 데 오래 걸려요. 잠시 뒤 다시 열어 주세요.</p>${lastErr ? `<p class="how">${esc(lastErr)}</p>` : ''}`; }, 10000);
   const ok = () => { $('#saveState').textContent = LOCAL ? '이 기기에 저장' : '계정에 저장'; if (ST.loaded.P && ST.loaded.M) clearTimeout(timer); reroute(); };
-  const fail = () => { $('#saveState').textContent = '연결 끊김'; };
+  let lastErr = '';
+  const fail = (e) => { $('#saveState').textContent = '연결 끊김'; lastErr = String((e && (e.message || e.code)) || e || ''); console.error('MoV-play 불러오기 실패', e); if (!ST.loaded.P || !ST.loaded.M) $('#view').innerHTML = `<p class="muted">기록을 불러오지 못했어요.</p><p class="how">${esc(lastErr)}${e && e.code ? ' (' + esc(e.code) + ')' : ''}</p><button class="btn sm ghost" onclick="location.reload()">다시 열기</button>`; };
   const col = (path, key, apply) => DB.collection(path).onSnapshot((snap) => { if (snap.metadata?.fromCache && !snap.docs.length && !ST.loaded[key]) return; apply(snap.docs.map((d) => clone(d.data())), snap.docs); ST.loaded[key] = true; ok(); }, fail);
   col('profiles', 'P', (ds) => { ST.P = Object.fromEntries(ds.filter((d) => d && d.uid).map((d) => [d.uid, d])); });
   col('links', 'L', (ds) => { ST.L = ds.filter((d) => d && d.a && d.b); });

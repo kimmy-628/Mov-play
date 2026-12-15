@@ -23,6 +23,9 @@ create table if not exists public.movplay_docs (
 create index if not exists movplay_docs_col_idx on public.movplay_docs (col);
 alter table public.movplay_docs enable row level security;
 alter table public.movplay_docs replica identity full;
+-- 로그인한 사용자가 앱에서 이 표를 쓸 수 있게 (무엇을 보고 쓰는지는 아래 권한 규칙이 정해요)
+grant select, insert, update, delete on public.movplay_docs to authenticated;
+revoke all on public.movplay_docs from anon;
 
 -- 관리자인지 (config/app 의 admins 목록에 내 id 가 있는지)
 create or replace function public.movplay_is_admin() returns boolean
@@ -122,3 +125,6 @@ create policy "movplay reads see" on storage.objects for select to authenticated
   using (bucket_id = 'movplay-reads' and ((storage.foldername(name))[1] = auth.uid()::text or public.movplay_is_admin()));
 create policy "movplay reads delete" on storage.objects for delete to authenticated
   using (bucket_id = 'movplay-reads' and ((storage.foldername(name))[1] = auth.uid()::text or public.movplay_is_admin()));
+
+-- 앱 서버가 새 표를 바로 알아보게
+notify pgrst, 'reload schema';
