@@ -128,3 +128,37 @@ create policy "movplay reads delete" on storage.objects for delete to authentica
 
 -- 앱 서버가 새 표를 바로 알아보게
 notify pgrst, 'reload schema';
+
+-- ── 예비 사용자 신청 (join.html) ──
+-- 로그인 없이 누구나 신청만 할 수 있고, 신청 목록은 관리자만 봐요.
+create table if not exists public.movplay_waitlist (
+  id uuid primary key default gen_random_uuid(),
+  created_at timestamptz not null default now(),
+  name text not null check (char_length(name) between 1 and 20),
+  email text not null check (char_length(email) <= 120 and email ~* '^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$'),
+  insta text check (char_length(insta) <= 40),
+  gender text check (gender in ('F', 'M')),
+  grade text check (char_length(grade) <= 20),
+  region text check (char_length(region) <= 10),
+  freq text check (char_length(freq) <= 20),
+  device text check (device in ('iphone', 'android', 'other')),
+  source text check (char_length(source) <= 40),
+  memo text check (char_length(memo) <= 300),
+  agree boolean not null check (agree),
+  status text not null default 'wait' check (status in ('wait', 'invited', 'joined', 'no'))
+);
+create unique index if not exists movplay_waitlist_email on public.movplay_waitlist (lower(email));
+alter table public.movplay_waitlist enable row level security;
+grant insert on public.movplay_waitlist to anon, authenticated;
+grant select, update, delete on public.movplay_waitlist to authenticated;
+
+drop policy if exists movplay_waitlist_join on public.movplay_waitlist;
+drop policy if exists movplay_waitlist_admin_read on public.movplay_waitlist;
+drop policy if exists movplay_waitlist_admin_edit on public.movplay_waitlist;
+drop policy if exists movplay_waitlist_admin_del on public.movplay_waitlist;
+create policy movplay_waitlist_join on public.movplay_waitlist for insert to anon, authenticated with check (status = 'wait' and agree);
+create policy movplay_waitlist_admin_read on public.movplay_waitlist for select to authenticated using (public.movplay_is_admin());
+create policy movplay_waitlist_admin_edit on public.movplay_waitlist for update to authenticated using (public.movplay_is_admin()) with check (public.movplay_is_admin());
+create policy movplay_waitlist_admin_del on public.movplay_waitlist for delete to authenticated using (public.movplay_is_admin());
+
+notify pgrst, 'reload schema';

@@ -477,8 +477,8 @@ function partnerOptions(sel, { withNew = true, keys = null } = {}) {
 }
 
 /* ================= 화면 전환 ================= */
-const ROUTES = { cat: renderCatalog, apply: renderApplyList, set: renderSettings, home: renderHome, t: renderTList, td: renderTDetail, find: renderFind, rules: renderRules, crew: renderCrew, f: renderFriend, g: renderGuest, me: renderMe, reads: renderReads };
-const NAVOF = { cat: 'apply', apply: 'apply', set: 'none', home: 'home', t: 't', td: 't', find: 'apply', rules: 'apply', crew: 'crew', f: 'crew', g: 'crew', me: 'none', reads: 'none' };
+const ROUTES = { cat: renderCatalog, apply: renderApplyList, set: renderSettings, home: renderHome, t: renderTList, td: renderTDetail, find: renderFind, rules: renderRules, crew: renderCrew, f: renderFriend, g: renderGuest, me: renderMe, reads: renderReads, join: renderJoin };
+const NAVOF = { cat: 'apply', apply: 'apply', set: 'none', home: 'home', t: 't', td: 't', find: 'apply', rules: 'apply', crew: 'crew', f: 'crew', g: 'crew', me: 'none', reads: 'none', join: 'none' };
 let lastHash = null;
 function route(force) {
   if (!ME || !ST.loaded.P || !ST.loaded.M) return;
@@ -1559,6 +1559,34 @@ function renderReads() {
     modal('<h2 style="margin-top:0">이 요청을 지울까요?</h2><p class="muted">캡처 원본도 지워져요. 되돌릴 수 없어요.</p>', async () => { await finishRead(q); toast('지웠어요'); return true; }, '지우기');
   }));
 }
+/* ================= 예비 사용자 신청 목록 (관리자) ================= */
+const JOIN_URL = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'join.html';
+const APP_URL = () => location.origin + location.pathname.replace(/[^/]*$/, '');
+const WST = { wait: '대기', invited: '초대함', joined: '가입함', no: '제외' };
+async function renderJoin() {
+  if (!isAdmin()) { $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><p class="muted">관리자만 볼 수 있어요.</p>'; return; }
+  $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1><p class="muted">불러오는 중…</p>';
+  let rows = [];
+  try { rows = await window.MOVPLAY.waitlist(); } catch (e) { $('#view').innerHTML = `<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1><p class="muted">불러오지 못했어요: ${esc((e && e.message) || e)}</p>`; return; }
+  if (location.hash !== '#join') return;
+  const cnt = (k) => rows.filter((r) => r.status === k).length, by = (f) => { const m = {}; rows.forEach((r) => { const v = r[f] || '—'; m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} ${v}`).join(' · '); };
+  $('#view').innerHTML = `<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1>
+  <p class="sub">신청 ${rows.length}명 · 대기 ${cnt('wait')} · 초대함 ${cnt('invited')} · 가입함 ${cnt('joined')}</p>
+  <div class="card"><b>신청 폼 주소</b><p class="muted" style="margin:4px 0 8px;word-break:break-all">${esc(JOIN_URL())}</p>
+    <div class="row"><button class="btn sm ghost" data-copy="${esc(JOIN_URL() + '?from=인스타그램')}">인스타용 주소 복사</button><a class="btn sm ghost" href="${esc(JOIN_URL())}" target="_blank" rel="noopener">폼 열기 ↗</a></div></div>
+  ${rows.length ? `<div class="card"><p style="margin:0" class="how">급수: ${by('grade')}<br>지역: ${by('region')}<br>폰: ${by('device')}<br>유입: ${by('source')}</p></div>` : ''}
+  <div class="card"><b>초대 메시지</b><p class="muted" style="margin:4px 0 8px">'초대함'으로 바꾸기 전에 이 글을 복사해서 메일이나 DM으로 보내요.</p><button class="btn sm ghost" id="jMsg">초대 메시지 복사</button></div>
+  ${rows.map((r) => `<div class="card"><div class="between"><b>${esc(r.name)}</b><select data-ws="${esc(r.id)}" style="width:auto;min-height:36px;padding:4px 8px">${Object.entries(WST).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+    <p class="muted" style="margin:4px 0 0;word-break:break-all">${esc(r.email)}${r.insta ? ' · @' + esc(r.insta) : ''}</p>
+    <p class="how" style="margin:4px 0 0">${[r.gender === 'F' ? '여' : r.gender === 'M' ? '남' : '', r.grade && '혼복 ' + r.grade, r.region, r.freq, { iphone: '아이폰', android: '안드로이드', other: '기타 폰' }[r.device], r.source, String(r.created_at || '').slice(0, 10)].filter(Boolean).map(esc).join(' · ')}</p>
+    ${r.memo ? `<p style="margin:6px 0 0;font-size:14px">“${esc(r.memo)}”</p>` : ''}</div>`).reverse().join('') || '<p class="muted">아직 신청한 사람이 없어요.</p>'}`;
+  document.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('복사했어요'); } catch (e) { toast(b.dataset.copy); } }));
+  $('#jMsg').onclick = async () => {
+    const m = `안녕하세요! MoV-play 예비 사용자 신청해 주셔서 고마워요 🏸\n\n▶ 앱 주소: ${APP_URL()}\n1. 주소를 열고 이메일로 가입해요 (신청한 이메일이 아니어도 돼요)\n2. 이름·성별을 넣고 시작\n3. 최근 나간 대회 2~3개를 기록하고, 다음에 나갈 대회 요강 캡처를 올려 보세요\n\n폰에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있어요.\n급수 결과가 실제와 다르거나 불편한 점은 인스타그램 @movplay DM으로 알려 주세요!`;
+    try { await navigator.clipboard.writeText(m); toast('초대 메시지를 복사했어요'); } catch (e) { modal(`<h2 style="margin-top:0">초대 메시지</h2><textarea style="min-height:240px" readonly>${esc(m)}</textarea>`, null, '닫기'); }
+  };
+  document.querySelectorAll('[data-ws]').forEach((sel) => (sel.onchange = async () => { try { await window.MOVPLAY.setWait(sel.dataset.ws, sel.value); toast(WST[sel.value] + '(으)로 바꿨어요'); } catch (e) { toast('바꾸지 못했어요'); } }));
+}
 /* 설정 · 홈에서 쓰는 버튼 (관리자 되기 · 로그아웃 · 옛 앱 데이터) */
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
@@ -1568,7 +1596,7 @@ document.addEventListener('click', async (ev) => {
 function settingsExtra() {
   if (LOCAL) return '<div class="card"><b>체험 모드</b><p class="muted" style="margin:4px 0 0">지금은 이 기기에만 저장돼요. 파트너 연결·요강 읽기 부탁은 로그인한 앱에서 써요.</p></div>';
   const n = waitReads().length, noAdmin = !(ST.CFG.admins || []).length;
-  return `${isAdmin() ? `<a class="card between" href="#reads"><span><b>요강 읽기 대기</b><br><span class="muted">${n ? n + '개 기다리는 중' : '기다리는 요청 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a>` : ''}
+  return `${isAdmin() ? `<a class="card between" href="#reads"><span><b>요강 읽기 대기</b><br><span class="muted">${n ? n + '개 기다리는 중' : '기다리는 요청 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a><a class="card between" href="#join"><span><b>예비 사용자 신청</b><br><span class="muted">신청 폼으로 들어온 사람 · 관리자</span></span><span aria-hidden="true">›</span></a>` : ''}
   ${noAdmin ? '<div class="card"><b>관리자가 아직 없어요</b><p class="muted" style="margin:4px 0 8px">처음 한 번, 앱을 만든 사람이 눌러 주세요. 요강 읽기 요청을 받고 대회 정보를 확인해요.</p><button class="btn sm lime" data-act="beAdmin">내가 관리자 하기</button></div>' : ''}
   <div class="card between"><span><b>로그인</b><br><span class="muted" id="sEmail">…</span></span><button class="btn sm ghost" data-act="signOut">로그아웃</button></div>`;
 }

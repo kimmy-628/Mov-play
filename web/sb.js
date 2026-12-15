@@ -187,6 +187,9 @@
       if (error) fail(error);
       return data.map((d) => d.signedUrl || '');
     },
+    /* 예비 사용자 신청 목록 (관리자만 읽혀요) */
+    async waitlist() { if (!ON) return []; const sb = await client(); await needUser(); const { data, error } = await sb.from('movplay_waitlist').select('*').order('created_at'); if (error) fail(error); return data; },
+    async setWait(id, status) { const sb = await client(); const { error } = await sb.from('movplay_waitlist').update({ status }).eq('id', id); if (error) fail(error); },
     async removeRead(paths) { if (!ON || !paths || !paths.length) return; const sb = await client(); await sb.storage.from('movplay-reads').remove(paths); },
   };
 
