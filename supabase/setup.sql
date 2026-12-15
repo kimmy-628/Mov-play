@@ -43,7 +43,7 @@ begin
   new.updated_at := now();
   return new;
 end $$;
-drop trigger if exists docs_touch on public.movplay_docs;
+drop trigger if exists movplay_docs_touch on public.movplay_docs;
 create trigger movplay_docs_touch before insert or update on public.movplay_docs for each row execute function public.movplay_docs_touch();
 
 drop policy if exists movplay_docs_read on public.movplay_docs;
