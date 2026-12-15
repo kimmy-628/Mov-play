@@ -1,6 +1,6 @@
 /* MoV-play — Supabase 연결층
    앱 본문은 claude.ai 아티팩트 때와 똑같이 claude.use('db' | 'user' | 'assets') 를 불러요.
-   여기서 그 부름을 Supabase(로그인 · docs 표 · 저장소)로 바꿔 줘요.
+   여기서 그 부름을 Supabase(로그인 · movplay_docs 표 · 저장소)로 바꿔 줘요.
    - config.js 에 주소·공개 키가 없으면 체험 모드: claude.use 가 null 을 돌려주고, 앱은 이 기기(localStorage)에만 저장해요.
    - AI(sample)는 없어요. 요강은 사용자가 캡처를 올리면 관리자가 읽어서 등록해요 (무료). */
 (() => {
@@ -100,7 +100,7 @@
     return authScreen(sb, 'in');
   })());
 
-  /* ── docs 표: 경로 하나 = 문서 하나 (예: tourneys/abc, data/users/<내 id>/me) ── */
+  /* ── movplay_docs 표: 경로 하나 = 문서 하나 (예: tourneys/abc, data/users/<내 id>/me) ── */
   function makeDb(sb) {
     const listeners = new Map();
     const snap = (path, v) => ({ id: path.slice(path.lastIndexOf('/') + 1), exists: v !== undefined, data: () => v, metadata: { fromCache: false } });
@@ -108,9 +108,9 @@
     const poke = (col) => (listeners.get(col) || []).forEach((f) => f());
     const pokeAll = () => listeners.forEach((s) => s.forEach((f) => f()));
     const doc = (path) => ({
-      async get() { const { data, error } = await sb.from('docs').select('data').eq('path', path).maybeSingle(); if (error) fail(error); return snap(path, data ? data.data : undefined); },
-      async set(v) { const [col, id] = split(path); const { error } = await sb.from('docs').upsert({ path, col, id, data: v }, { onConflict: 'path' }); if (error) fail(error); poke(col); },
-      async delete() { const [col] = split(path); const { error } = await sb.from('docs').delete().eq('path', path); if (error) fail(error); poke(col); },
+      async get() { const { data, error } = await sb.from('movplay_docs').select('data').eq('path', path).maybeSingle(); if (error) fail(error); return snap(path, data ? data.data : undefined); },
+      async set(v) { const [col, id] = split(path); const { error } = await sb.from('movplay_docs').upsert({ path, col, id, data: v }, { onConflict: 'path' }); if (error) fail(error); poke(col); },
+      async delete() { const [col] = split(path); const { error } = await sb.from('movplay_docs').delete().eq('path', path); if (error) fail(error); poke(col); },
     });
     const collection = (col) => ({
       doc: (id) => doc(col + '/' + id),
@@ -122,7 +122,7 @@
           try {
             const rows = [];
             for (let from = 0; ; from += 1000) {
-              const { data, error } = await sb.from('docs').select('path,data').eq('col', col).order('path').range(from, from + 999);
+              const { data, error } = await sb.from('movplay_docs').select('path,data').eq('col', col).order('path').range(from, from + 999);
               if (error) throw error;
               rows.push(...data); if (data.length < 1000) break;
             }
@@ -141,7 +141,7 @@
     const timers = {};
     const later = (col) => { clearTimeout(timers[col]); timers[col] = setTimeout(() => poke(col), 250); };
     try {
-      sb.channel('movplay-docs').on('postgres_changes', { event: '*', schema: 'public', table: 'docs' }, (p) => {
+      sb.channel('movplay-docs').on('postgres_changes', { event: '*', schema: 'public', table: 'movplay_docs' }, (p) => {
         const c = (p.new && p.new.col) || (p.old && p.old.col);
         if (c) later(c); else pokeAll();
       }).subscribe();
@@ -156,16 +156,16 @@
   const assets = (sb, uid) => ({
     async upload(f) {
       const path = `${uid}/${crypto.randomUUID()}.${extOf(f, 'mp4')}`;
-      const { error } = await sb.storage.from('videos').upload(path, f, { contentType: f.type || 'video/mp4', upsert: false });
+      const { error } = await sb.storage.from('movplay-videos').upload(path, f, { contentType: f.type || 'video/mp4', upsert: false });
       if (error) fail(error);
       return { id: 'sb:' + path };
     },
-    async delete(id) { if (String(id).startsWith('sb:')) await sb.storage.from('videos').remove([String(id).slice(3)]); },
+    async delete(id) { if (String(id).startsWith('sb:')) await sb.storage.from('movplay-videos').remove([String(id).slice(3)]); },
   });
 
   window.MOVPLAY = {
     online: ON,
-    assetUrl: (id) => (ON && String(id || '').startsWith('sb:') ? `${BASE}/storage/v1/object/public/videos/${String(id).slice(3).split('/').map(encodeURIComponent).join('/')}` : ''),
+    assetUrl: (id) => (ON && String(id || '').startsWith('sb:') ? `${BASE}/storage/v1/object/public/movplay-videos/${String(id).slice(3).split('/').map(encodeURIComponent).join('/')}` : ''),
     async email() { if (!ON) return ''; const u = await needUser(); return u.email || ''; },
     async signOut() { if (!ON) return; const sb = await client(); await sb.auth.signOut(); location.hash = '#home'; location.reload(); },
     /* 요강 캡처: <내 id>/<요청 id>/<n>.jpg 로 올려요. 관리자와 올린 사람만 볼 수 있어요 */
@@ -174,7 +174,7 @@
       const sb = await client(), u = await needUser(), out = [];
       for (let i = 0; i < blobs.length; i++) {
         const path = `${u.id}/${reqId}/${String(i + 1).padStart(2, '0')}.jpg`;
-        const { error } = await sb.storage.from('reads').upload(path, blobs[i], { contentType: 'image/jpeg', upsert: false });
+        const { error } = await sb.storage.from('movplay-reads').upload(path, blobs[i], { contentType: 'image/jpeg', upsert: false });
         if (error) fail(error);
         out.push(path);
       }
@@ -183,11 +183,11 @@
     async readUrls(paths) {
       if (!ON || !paths || !paths.length) return [];
       const sb = await client();
-      const { data, error } = await sb.storage.from('reads').createSignedUrls(paths, 3600);
+      const { data, error } = await sb.storage.from('movplay-reads').createSignedUrls(paths, 3600);
       if (error) fail(error);
       return data.map((d) => d.signedUrl || '');
     },
-    async removeRead(paths) { if (!ON || !paths || !paths.length) return; const sb = await client(); await sb.storage.from('reads').remove(paths); },
+    async removeRead(paths) { if (!ON || !paths || !paths.length) return; const sb = await client(); await sb.storage.from('movplay-reads').remove(paths); },
   };
 
   window.claude = {

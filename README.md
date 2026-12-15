@@ -20,7 +20,7 @@
 | `supabase/setup.sql` | 표·권한·파일 저장소 설정 |
 | `.github/workflows/pages.yml` | `main`에 올라오면 GitHub Pages로 자동 배포 |
 
-기록은 Supabase의 `docs` 표에 들어가요. 문서마다 경로가 하나씩 있어요.
+기록은 Supabase의 `movplay_docs` 표에 들어가요. 문서마다 경로가 하나씩 있어요.
 
 - `tourneys/…`: 대회 기록
 - `rulebooks/…`: 요강 급수 규칙
@@ -31,13 +31,15 @@
 
 ## 처음 설정 (한 번만)
 
-1. **Supabase**: 새 프로젝트를 만들고 **SQL Editor**에 `supabase/setup.sql`을 통째로 붙여넣은 뒤 Run 해요.
+1. **Supabase**: 프로젝트의 **SQL Editor**에 `supabase/setup.sql`을 통째로 붙여넣은 뒤 Run 해요.
+   - 새 프로젝트가 아니어도 돼요. 표·저장소·함수 이름이 모두 `movplay`로 시작해서 OWD 프로젝트와 같이 써도 겹치지 않아요. 지금은 OWD 프로젝트를 같이 써요.
 2. **Supabase → Authentication → Sign In / Providers → Email**이 켜져 있는지 확인해요.
    - **Confirm email**을 끄면 가입하자마자 로그인돼요.
    - 켜 두면 메일의 확인 링크를 누른 뒤 로그인하면 돼요.
 3. **Supabase → Authentication → URL Configuration**
    - Site URL: `https://kimmy-628.github.io/mov-play/`
    - 비밀번호 찾기 메일의 링크가 이 주소로 돌아와요.
+   - OWD와 같은 프로젝트를 쓰면 Site URL은 OWD 주소 그대로 두고, **Redirect URLs**에 `https://kimmy-628.github.io/mov-play/**`를 더해요.
 4. **GitHub 저장소 → Settings → Secrets and variables → Actions → Variables**에 아래 두 값을 넣어요.
    - `SUPABASE_URL`: `https://xxxx.supabase.co`
    - `SUPABASE_PUBLISHABLE_KEY`: `sb_publishable_…`, 공개 키예요.
