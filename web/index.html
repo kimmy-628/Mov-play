@@ -350,7 +350,7 @@ const saveUI = () => { try { localStorage.setItem('movplay.ui', JSON.stringify(U
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const nid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-function toast(m) { const t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), 2600); }
+function toast(m) { let t0 = document.getElementById('toast'); if (!t0) { t0 = document.createElement('div'); t0.id = 'toast'; t0.className = 'toast'; t0.setAttribute('role', 'status'); document.body.appendChild(t0); } const t = t0, dl = [...document.querySelectorAll('dialog[open]')].pop(); if (dl && t.parentNode !== dl) dl.appendChild(t); else if (!dl && t.parentNode !== document.body) document.body.appendChild(t); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(() => (t.style.display = 'none'), 2600); }
 async function put(path, val) {
   $('#saveState').textContent = '저장 중…';
   try { await DB.doc(path).set(clone(val)); $('#saveState').textContent = LOCAL ? '이 기기에 저장' : '저장됨'; return true; }
@@ -504,16 +504,22 @@ document.querySelector('.nav a[href="#t"]')?.addEventListener('click', () => { U
 
 function modal(html, onOk, okLabel = '저장', cancelLabel = '취소') {
   const d = document.createElement('dialog');
-  d.innerHTML = `<form method="dialog">${html}<div class="row" style="justify-content:flex-end;margin-top:14px;position:sticky;bottom:-16px;background:var(--card);padding:8px 0"><button class="btn ghost" value="cancel" formnovalidate>${esc(cancelLabel)}</button><button class="btn lime" value="ok">${esc(okLabel)}</button></div></form>`;
+  d.innerHTML = `<form method="dialog">${html}<div style="position:sticky;bottom:-16px;background:var(--card);padding:8px 0;margin-top:14px"><p class="mErr" role="alert" style="display:none;margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#3a1d1d;color:#FFB4AB;font-size:14px;line-height:1.5"></p><div class="row" style="justify-content:flex-end"><button class="btn ghost" value="cancel" formnovalidate>${esc(cancelLabel)}</button><button class="btn lime" value="ok">${esc(okLabel)}</button></div></div></form>`;
   document.body.appendChild(d);
   const form = d.querySelector('form');
   form.addEventListener('submit', async (ev) => {
     if (ev.submitter && ev.submitter.value !== 'ok') return;
     ev.preventDefault();
+    const ok = d.querySelector('button[value=ok]'), err = d.querySelector('.mErr'), label = ok.textContent;
+    if (ok.disabled) return;
+    ok.disabled = true; ok.textContent = '저장 중…'; err.style.display = 'none';
     let r; try { r = onOk ? await onOk(d) : true; } catch (e) { r = e.message; }
-    if (r === true || r === undefined) { d.close(); d.remove(); reroute(); } else toast(typeof r === 'string' ? r : '값을 확인해 주세요');
+    ok.disabled = false; ok.textContent = label;
+    if (r === true || r === undefined) { rescue(); d.close(); d.remove(); reroute(); }
+    else { err.textContent = typeof r === 'string' ? r : '저장하지 못했어요. 값을 확인해 주세요.'; err.style.display = 'block'; }
   });
-  d.addEventListener('close', () => { if (d.isConnected) { d.remove(); reroute(); } });
+  const rescue = () => { const tt = d.querySelector('#toast'); if (tt) document.body.appendChild(tt); };
+  d.addEventListener('close', () => { rescue(); if (d.isConnected) { d.remove(); reroute(); } });
   d.showModal();
   return d;
 }
@@ -783,7 +789,7 @@ function p2Opts(selfRef, ev, cur, curP) {
   const cands = partnerCands(selfRef, ev), keys = cands.map(refKey);
   const named = curP && !curP.uid && !curP.gid && curP.name ? `<option value="n:${esc(curP.name)}" selected>${esc(curP.name)}</option>` : '';
   const sel = named ? '' : keys.includes(cur) ? cur : suggestPartner(selfRef, ev, cands);
-  return `<option value="">${cands.length ? '고르기' : `${EVENT[ev] || ''} 파트너 없음 — 아래에서 추가`}</option>${partnerOptions(sel, { keys })}${named}`;
+  return `<option value="">${cands.length ? '고르기' : `파트너 추가 필요 (+ 선수 추가)`}</option>${partnerOptions(sel, { keys })}${named}`;
 }
 function entryForm(e, i) {
   { const r1 = e.players[0] || { uid: ME }, evs = eventsFor(genderOf(r1)); if (!evs.includes(e.event)) e.event = evs[0]; }
@@ -873,7 +879,8 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
     ST.T[target] = out;
     const pv = clone(priv(target)); pv.fees = pv.fees || {}; read.forEach((e) => { if (e._fee) pv.fees[e.id] = e._fee; else delete pv.fees[e.id]; });
     await savePriv(target, pv);
-    if (d._readFiles) { try { await queueRead({ kind: 'tourney', files: d._readFiles, txt: d._readTxt || '', tid: target, title: out.name }); toast('관리자에게 요강 읽기를 부탁했어요'); } catch (e) { toast((e && e.message) || '요강을 보내지 못했어요'); } }
+    if (d._readFiles) { try { await queueRead({ kind: 'tourney', files: d._readFiles, txt: d._readTxt || '', tid: target, title: out.name }); toast('저장했어요 · 관리자에게 요강 읽기를 부탁했어요'); } catch (e) { toast('저장했어요 · ' + ((e && e.message) || '요강은 보내지 못했어요')); } }
+    if (!d._readFiles) toast(isNew ? '대회 기록을 저장했어요' : '저장했어요');
     location.hash = '#td-' + target; return true;
   });
   const list = $('#eList', d);
@@ -979,7 +986,7 @@ function readEntries(d, prev, loose = false) {
     const r1 = keyRef(v('p1')) || { uid: ME }, k2 = v('p2');
     const r2 = k2.startsWith('n:') ? { name: k2.slice(2) } : keyRef(k2);
     e.players = [{ ...r1, name: nameOf(r1) }];
-    if (e.event !== 'SG') { if (r2) e.players.push({ ...r2, name: nameOf(r2) }); else if (!loose) return `종목 ${i + 1}: 파트너를 골라 주세요`; }
+    if (e.event !== 'SG') { if (r2) e.players.push({ ...r2, name: nameOf(r2) }); else if (!loose) return `종목 ${i + 1}: 파트너를 골라 주세요. 목록에 없으면 파트너 칸에서 '+ 선수 추가'를 눌러 이름만 넣어도 돼요.`; }
     if (!loose && e.players.length === 2 && refKey(e.players[0]) === refKey(e.players[1])) return `종목 ${i + 1}: 같은 사람을 두 번 골랐어요`;
     if (!loose && !e.players.some((p) => p.uid === ME) && !e.players.some((p) => p.uid)) return `종목 ${i + 1}: 나나 파트너가 들어가야 해요`;
     e.age = v('age').trim(); e.result = v('result'); e.format = v('format');
