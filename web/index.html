@@ -106,7 +106,11 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 .stat.hi{background:var(--top);border-color:var(--top);color:#F4F3EE}.stat.hi b{color:var(--lime)}.stat.hi span{color:#A6ABB3}
 /* 대회 */
 .tcard .d{font:italic 800 14px Archivo;color:var(--dim)}
-.tcard .n{font-weight:700;margin:2px 0}
+.tcard .n{font-weight:800;font-size:17px;line-height:1.35;margin:4px 0 6px}
+.tcard .ln{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--dim);margin:3px 0}
+.tcard .ev{font-weight:800;font-size:12px;color:var(--ink);border:1.5px solid var(--ink);border-radius:6px;padding:0 6px;line-height:1.5}
+.tcard .gd{font:italic 800 15px/1 Archivo,var(--font);color:var(--ink)}
+.tbar{width:100%;min-height:48px;margin:8px 0}
 .ask{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.qr{margin:0 0 14px}.qr>b{font-size:15px}
 .htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}.htab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:68px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;font-size:14px;cursor:pointer}.htab b{font:italic 800 24px/1.1 Archivo,sans-serif}.htab[aria-selected=true]{border-color:var(--lime);box-shadow:inset 0 0 0 2px var(--lime)}.hlist{margin-bottom:6px}
 .tcard.applied{opacity:.5}.tcard.applied:focus-visible{opacity:.85}@media (hover:hover){.tcard.applied:hover{opacity:.85}}
@@ -203,9 +207,9 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 <main id="view" aria-live="polite"><p class="muted">불러오는 중…</p></main>
 <nav class="nav" aria-label="메뉴">
   <a href="#home"><b>HOME</b>홈</a>
-  <a href="#apply"><b>ENTRY</b>신청</a>
+  <a href="#apply"><b>MATCH</b>대회</a>
   <a href="#t"><b>RECORD</b>기록</a>
-  <a href="#crew"><b>CREW</b>파트너</a>
+  <a href="#crew"><b>CREW</b>크루</a>
 </nav>
 <div class="toast" id="toast" role="status"></div>
 <script type="module">
@@ -426,10 +430,10 @@ function renderSettings() {
   <h2>계정</h2>
   ${settingsExtra()}
   <a class="card between" href="#me"><span><b>내 정보</b><br><span class="muted">${esc(p.name)} · ${p.gender === 'F' ? '여' : '남'} · OWD 기록 가져오기 · 내보내기</span></span><span aria-hidden="true">›</span></a>
-  <a class="card between" href="#crew"><span><b>내 초대 코드</b><br><span class="muted">${esc(p.code)} · 파트너 · 친구</span></span><span aria-hidden="true">›</span></a>
+  <a class="card between" href="#crew"><span><b>내 초대 코드</b><br><span class="muted">${esc(p.code)} · 크루 · 앱 밖 친구</span></span><span aria-hidden="true">›</span></a>
   <h2>정보</h2>
   <div class="card"><div class="between"><span>MoV-play</span><span class="muted">v1.0 · ${LOCAL ? '체험 모드 (이 기기 저장)' : '계정 저장'}</span></div>
-  <p class="how" style="margin:8px 0 0">대회 기록은 이 앱을 쓰는 파트너들이 볼 수 있고, 참가비 · 회고 · 친구는 나만 봐요. 급수 찾기 결과의 최종 판단은 주최측이에요.</p>
+  <p class="how" style="margin:8px 0 0">대회 기록은 이 앱을 쓰는 크루가 볼 수 있고, 참가비 · 회고 · 앱 밖 친구는 나만 봐요. 급수 찾기 결과의 최종 판단은 주최측이에요.</p>
   <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="sReset">화면 설정 처음대로</button></div></div>`;
   document.querySelectorAll('[data-th]').forEach((b) => (b.onclick = () => { SET.theme = b.dataset.th; saveSet(); renderSettings(); }));
   document.querySelectorAll('[data-ft]').forEach((b) => (b.onclick = () => { SET.font = b.dataset.ft; saveSet(); renderSettings(); }));
@@ -520,9 +524,9 @@ function suggestPartner(selfRef, ev, cands) {
 function partnerOptions(sel, { withNew = true, keys = null } = {}) {
   const ok = (k) => !keys || keys.includes(k);
   const fr = friendIds().filter((u) => ok('u:' + u)), gs = meDoc().guests.filter((g) => ok('g:' + g.id)), meOk = keys && keys.includes('u:' + ME);
-  return `${meOk ? `<option value="u:${esc(ME)}" ${sel === 'u:' + ME ? 'selected' : ''}>나 (${esc(profile(ME).name)})</option>` : ''}${fr.length ? `<optgroup label="파트너">${fr.map((u) => `<option value="u:${esc(u)}" ${sel === 'u:' + u ? 'selected' : ''}>${esc(profile(u).name)}</option>`).join('')}</optgroup>` : ''}
-    ${gs.length ? `<optgroup label="친구 (앱 미가입)">${gs.map((g) => `<option value="g:${esc(g.id)}" ${sel === 'g:' + g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</optgroup>` : ''}
-    ${withNew ? '<option value="__new">+ 선수 추가 (초대 코드 · 친구)…</option>' : ''}`;
+  return `${meOk ? `<option value="u:${esc(ME)}" ${sel === 'u:' + ME ? 'selected' : ''}>나 (${esc(profile(ME).name)})</option>` : ''}${fr.length ? `<optgroup label="크루">${fr.map((u) => `<option value="u:${esc(u)}" ${sel === 'u:' + u ? 'selected' : ''}>${esc(profile(u).name)}</option>`).join('')}</optgroup>` : ''}
+    ${gs.length ? `<optgroup label="앱 밖 친구">${gs.map((g) => `<option value="g:${esc(g.id)}" ${sel === 'g:' + g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</optgroup>` : ''}
+    ${withNew ? '<option value="__new">+ 선수 추가 (크루 코드 · 앱 밖 친구)…</option>' : ''}`;
 }
 
 /* ================= 화면 전환 ================= */
@@ -573,11 +577,11 @@ function modal(html, onOk, okLabel = '저장', cancelLabel = '취소') {
 
 /* ================= 가입 (처음 한 번) ================= */
 function renderOnboard() {
-  $('#view').innerHTML = `<h1>MoV-play 시작하기</h1><p class="sub">대회 기록과 급수 찾기에 쓸 이름과 성별이에요. 파트너에게는 이 이름으로 보여요.</p>
+  $('#view').innerHTML = `<h1>MoV-play 시작하기</h1><p class="sub">대회 기록과 급수 찾기에 쓸 이름과 성별이에요. 크루에게는 이 이름으로 보여요.</p>
   <div class="card"><div class="grid2"><label class="f">이름 (대회에 쓰는 이름)<input id="oN" maxlength="12" autocomplete="nickname"></label><label class="f">성별 (필수)<select id="oG"><option value="">고르기</option><option value="F">여</option><option value="M">남</option></select></label></div>
   <p class="how" style="margin:6px 0 0">성별에 따라 나갈 수 있는 종목(여복·남복)과 파트너가 자동으로 걸러져요.</p>
   <div class="row" style="margin-top:12px"><button class="btn lime" id="oGo">시작</button></div></div>
-  ${LOCAL ? '<p class="muted">지금은 이 기기에만 저장돼요. 파트너 기능은 로그인한 MoV-play 화면에서 써요.</p>' : ''}`;
+  ${LOCAL ? '<p class="muted">지금은 이 기기에만 저장돼요. 크루 기능은 로그인한 MoV-play 화면에서 써요.</p>' : ''}`;
   $('#oGo').onclick = async () => {
     const n = $('#oN').value.trim(); if (!n) return toast('이름을 적어 주세요');
     if (!$('#oG').value) return toast('성별을 골라 주세요');
@@ -592,7 +596,7 @@ function myEntries(ts) { return ts.flatMap((t) => t.entries.filter((e) => hasPla
 function homeTabs(ups, mine, waiting) {
   const todo = ups.filter((t) => !appliedT(t)), done = ups.filter(appliedT);
   const ended = mine.filter((t) => !isUpcoming(t) && t.entries.some((e) => hasPlayer(e, { uid: ME }))).sort(sortDesc);
-  const tabs = [['todo', '신청할 대회', todo.length], ['done', '신청한 대회', done.length], ['ended', '종료 대회', ended.length]];
+  const tabs = [['todo', '신청 가능 대회', todo.length], ['done', '신청한 대회', done.length], ['ended', '종료 대회', ended.length]];
   const open = tabs.some(([k]) => k === HTAB) ? HTAB : '';
   let body = '';
   if (open === 'todo') body = todo.length ? '<p class="how" style="margin:0 0 8px">카드를 눌러 출전 가능 급수를 확인하고 신청할 종목을 골라요.</p>' + todo.map(applyCard).join('') : CTA_HTML;
@@ -645,28 +649,33 @@ function tCard(t) {
   const shown = es.length ? es : t.entries;
   return `<a class="card tcard" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end.slice(5)) : ''}</span>${t.level ? `<span class="tag">${esc(levelLabel(t))}</span>` : '<span class="tag warn">규모?</span>'}</div>
     <div class="n">${esc(t.name)}</div>
-    <div class="muted">${shown.map((e) => `${medal(e)} ${EVENT[e.event]} ${esc(e.grade)} · ${e.players.map((p) => esc(nameOf(p))).join('+')}${e.result && e.result !== 'pending' ? ' · ' + esc(RESULT_ALL[e.result] || '') : ''}`).join('<br>')}</div></a>`;
+    ${shown.map((e) => `<div class="ln"><span class="ev">${EVENT[e.event] || esc(e.event)}</span>${medal(e)}<span class="gd">${esc(e.grade)}</span><span>${e.players.map((p) => esc(nameOf(p))).join('+')}${e.result && e.result !== 'pending' ? ' · ' + esc(RESULT_ALL[e.result] || '') : ''}</span></div>`).join('')}</a>`;
 }
 
 /* ================= 대회 목록 · 상세 ================= */
+let TOPEN = false;   // 출전 기록은 눌러야 펼쳐져요
 function renderTList() {
   const tab = UI.tTab || 'mine', view = UI.tView || 'list', today = todayStr();
-  const list = tab === 'mine' ? tourneysOf({ uid: ME }) : liveT().filter((t) => !tourneysOf({ uid: ME }).includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid))));
+  const frs = tab === 'friends' ? friendIds() : [], frPick = frs.includes(UI.tFr) ? UI.tFr : '';
+  const list = tab === 'mine' ? tourneysOf({ uid: ME }) : frPick ? tourneysOf({ uid: frPick }) : liveT().filter((t) => !tourneysOf({ uid: ME }).includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid))));
   const past0 = list.filter((t) => !(!t.entries.some((e) => hasPlayer(e, { uid: ME })) && tab === 'mine'));
   const up = list.filter((t) => (t.end || t.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1)), past = past0.filter((t) => (t.end || t.start) < today).sort(sortDesc);
-  const focus = (t) => t.entries.filter((e) => (tab === 'mine' ? hasPlayer(e, { uid: ME }) : true));
+  const focus = (t) => t.entries.filter((e) => (tab === 'mine' ? hasPlayer(e, { uid: ME }) : frPick ? hasPlayer(e, { uid: frPick }) : true));
   const medals = past.reduce((n, t) => n + focus(t).filter((e) => RES[e.result] && RES[e.result] <= 3).length, 0);
   const span = past.length ? `${past[past.length - 1].start.slice(0, 7).replace('-', '.')} ~ ${past[0].start.slice(0, 7).replace('-', '.')}` : '';
   $('#view').innerHTML = `<div class="between"><h1>기록</h1><div class="row" style="justify-content:flex-end"><button class="btn ghost sm" id="lAdd">+ 레슨·연습</button><button class="btn ghost sm" id="tAdd">+ 지난 대회 기록</button></div></div>
-  <div class="seg" role="group" aria-label="보기"><button data-tab="mine" aria-pressed="${tab === 'mine'}">내 대회</button><button data-tab="friends" aria-pressed="${tab === 'friends'}">파트너 대회</button></div>
-  ${tab === 'friends' && !friendIds().length ? '<p class="muted">아직 파트너가 없어요. <a href="#crew">파트너 탭</a>에서 초대 코드로 파트너로 연결해 보세요.</p>' : ''}
+  <div class="seg" role="group" aria-label="보기"><button data-tab="mine" aria-pressed="${tab === 'mine'}">내 대회</button><button data-tab="friends" aria-pressed="${tab === 'friends'}">크루 대회</button></div>
+  ${tab === 'friends' && !friendIds().length ? '<p class="muted">아직 크루가 없어요. <a href="#crew">크루 탭</a>에서 초대 코드로 연결해 보세요.</p>' : ''}
+  ${frs.length ? `<div class="row" style="margin:8px 0 0" role="group" aria-label="크루 고르기"><button class="chip" data-fr="" aria-pressed="${!frPick}">전체</button>${frs.map((u) => `<button class="chip" data-fr="${esc(u)}" aria-pressed="${frPick === u}">${esc(profile(u).name)} <span class="muted" style="color:inherit">${tourneysOf({ uid: u }).length}</span></button>`).join('')}</div>${frPick ? `<p class="how" style="margin:6px 0 0">${esc(profile(frPick).name)}님이 나간 대회예요. 나와 같이 나간 대회도 들어 있어요.</p>` : ''}` : ''}
   <div class="row" style="margin:8px 0 0" role="group" aria-label="보기 방식"><button class="chip" data-view="list" aria-pressed="${view === 'list'}">목록</button><button class="chip" data-view="cal" aria-pressed="${view === 'cal'}">달력</button><button class="chip" data-view="lesson" aria-pressed="${view === 'lesson'}">레슨·연습</button></div>
   ${view === 'lesson' ? lessonView(today) : view === 'cal' ? calendarView(list, today) : `
   ${up.length && tab === 'mine' ? `<a class="card between" href="#apply"><span>다가오는 대회 ${up.length}개는 <b>신청</b> 탭에 있어요</span><span aria-hidden="true">›</span></a>` : up.length ? `<h2>다가오는 대회 ${up.length}</h2>${up.map(tCard).join('')}` : ''}
   <h2>출전 기록 ${past.length}</h2>
   ${past.length ? `<p class="muted" style="margin:-4px 0 6px">${esc(span)} · 입상 ${medals}회</p>` : ''}
-  ${past.map(tCard).join('') || '<p class="muted">기록이 없어요.</p>'}`}`;
+  ${past.length ? `<button type="button" class="btn ghost tbar" data-pastt aria-expanded="${TOPEN}">${TOPEN ? '접기 ▴' : `대회 ${past.length}개 모두 보기 ▾`}</button>${TOPEN ? past.map(tCard).join('') + (past.length > 3 ? '<button type="button" class="btn ghost tbar" data-pastt aria-expanded="true">접기 ▴</button>' : '') : ''}` : '<p class="muted">기록이 없어요.</p>'}`}`;
+  document.querySelectorAll('[data-pastt]').forEach((b) => (b.onclick = () => { TOPEN = !TOPEN; renderTList(); if (!TOPEN) document.querySelector('[data-pastt]')?.scrollIntoView({ block: 'center' }); }));
   document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { UI.tTab = b.dataset.tab; saveUI(); renderTList(); }));
+  document.querySelectorAll('[data-fr]').forEach((b) => (b.onclick = () => { UI.tFr = b.dataset.fr; TOPEN = false; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { UI.tView = b.dataset.view; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-cy]').forEach((b) => (b.onclick = () => { UI.calYear = +b.dataset.cy; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-cm]').forEach((b) => (b.onclick = () => { UI.calMonth = b.dataset.cm || null; if (UI.calMonth) UI.calYear = +UI.calMonth.slice(0, 4); saveUI(); renderTList(); }));
@@ -761,7 +770,7 @@ function renderTDetail(id) {
   const mineIn = t.entries.some((e) => hasPlayer(e, { uid: ME })), canEdit = mineIn || t.by === ME, tAsks = asksFor().filter((a) => a.t.id === id);
   const p = priv(id);
   const ent = (e) => `<div class="entry"><div class="between"><b>${medal(e)} ${EVENT[e.event] || esc(e.event)} ${esc(e.grade)}${e.age ? ` <span class="muted">${esc(e.age)}</span>` : ''}</b><span class="tag ${e.result === 'pending' ? '' : 'ok'}">${esc(RESULT_ALL[e.result] || '결과 전')}</span></div>
-    <div class="muted">${e.players.map((pp) => `${esc(nameOf(pp))}${pp.uid && pp.uid !== ME && isFriend(pp.uid) ? ' <span class="tag lime">파트너</span>' : pp.gid ? ' <span class="tag">친구</span>' : ''}${pp.uid && pp.uid !== ME && !okFor(e, pp.uid) ? (noFor(e, pp.uid) ? ' <span class="tag warn">아니라고 함</span>' : ' <span class="tag">확인 전</span>') : ''}`).join(' + ')}</div>
+    <div class="muted">${e.players.map((pp) => `${esc(nameOf(pp))}${pp.uid && pp.uid !== ME && isFriend(pp.uid) ? ' <span class="tag lime">크루</span>' : pp.gid ? ' <span class="tag">앱 밖 친구</span>' : ''}${pp.uid && pp.uid !== ME && !okFor(e, pp.uid) ? (noFor(e, pp.uid) ? ' <span class="tag warn">아니라고 함</span>' : ' <span class="tag">확인 전</span>') : ''}`).join(' + ')}</div>
     <div class="muted">${[e.format === 'league' ? '풀리그' : [e.group_no ? `예선 ${e.group_no}조` : '', e.group_rank ? `조 ${e.group_rank}위` : '', ADVANCE[e.advance] || ''].filter(Boolean).join(' · '), e.teams ? `참가 ${e.teams}팀` : '', recordText(e)].filter(Boolean).map(esc).join(' · ')}</div>
     ${(e.matches || []).map((m) => `<div class="match"><span class="muted">${esc(m.round || '')}</span><span>${esc(m.club)}${m.names ? ` <span class="muted">${esc(m.names)}</span>` : ''}</span><span class="s ${matchWon(m) ? 'W' : 'L'}">${matchWon(m) ? '승' : '패'} ${esc(formatScore(m))}</span></div>`).join('')}
     ${mineIn && hasPlayer(e, { uid: ME }) && p.fees?.[e.id] ? `<div class="how">참가비 ${won(p.fees[e.id])} (나만 보임)</div>` : ''}</div>`;
@@ -800,7 +809,7 @@ function videoSection(t, canEdit) {
       ${(m.videos || []).map((v, vi) => { const src = videoSrc(v); return `<div style="margin-top:8px">${v.id && src ? `<video controls preload="metadata" playsinline src="${esc(src)}" style="width:100%;max-height:60vh;border-radius:10px;background:#000"></video>` : src ? `<a class="btn sm ghost" href="${esc(src)}" target="_blank" rel="noopener">▶ 영상 열기</a>` : ''}
         <div class="between"><span class="how">${esc(v.name || '')}${v.by && v.by !== ME ? ' · ' + esc(nameOf({ uid: v.by })) : ''}</span>${canEdit && (v.by === ME || t.by === ME) ? `<button class="btn sm del" data-vdel="${esc(e.id)}|${i}|${vi}">지우기</button>` : ''}</div></div>`; }).join('')}
       ${canEdit ? `<div class="row" style="margin-top:6px"><label class="btn sm ghost" style="cursor:pointer">영상 올리기<input type="file" accept="video/*" data-vup="${esc(e.id)}|${i}" hidden></label><button class="btn sm ghost" data-vlink="${esc(e.id)}|${i}">링크 넣기</button><span class="muted" data-vmsg="${esc(e.id)}|${i}"></span></div>` : ''}</div>`).join('')}`; }).join('')}
-    ${canEdit ? '<p class="how" style="margin:8px 0 0">파일은 32MB까지 올릴 수 있어요. 더 긴 영상은 유튜브(일부 공개)나 구글 드라이브에 올리고 링크를 넣어 주세요. 대회 기록을 볼 수 있는 파트너들도 영상을 봐요.</p>' : ''}</div>`;
+    ${canEdit ? '<p class="how" style="margin:8px 0 0">파일은 32MB까지 올릴 수 있어요. 더 긴 영상은 유튜브(일부 공개)나 구글 드라이브에 올리고 링크를 넣어 주세요. 대회 기록을 볼 수 있는 크루도 영상을 봐요.</p>' : ''}</div>`;
 }
 async function addVideo(tid, eid, mi, v) {
   await patchT(tid, (t) => { const m = t.entries.find((x) => x.id === eid)?.matches?.[mi]; if (m) (m.videos ||= []).push(v); });
@@ -840,7 +849,7 @@ function p2Opts(selfRef, ev, cur, curP) {
   const cands = partnerCands(selfRef, ev), keys = cands.map(refKey);
   const named = curP && !curP.uid && !curP.gid && curP.name ? `<option value="n:${esc(curP.name)}" selected>${esc(curP.name)}</option>` : '';
   const sel = named ? '' : keys.includes(cur) ? cur : suggestPartner(selfRef, ev, cands);
-  return `<option value="">${cands.length ? '고르기' : `파트너 추가 필요 (+ 선수 추가)`}</option>${partnerOptions(sel, { keys })}${named}`;
+  return `<option value="">${cands.length ? '고르기' : `파트너 고르기 (+ 선수 추가)`}</option>${partnerOptions(sel, { keys })}${named}`;
 }
 function entryForm(e, i) {
   { const r1 = e.players[0] || { uid: ME }, evs = eventsFor(genderOf(r1)); if (!evs.includes(e.event)) e.event = evs[0]; }
@@ -1079,7 +1088,7 @@ function quickRecord(prefill = {}) {
     <div class="qr"><b>② 종목</b><div class="row" style="margin-top:6px">${evs.map((e) => chip('ev', e, EVENT[e], st.ev === e)).join('')}</div></div>
     <div class="qr"><b>③ 급수</b><div class="row" style="margin-top:6px">${QR_GRADES.map((g) => chip('gr', g, g, st.grade === g)).join('')}</div></div>
     ${st.ev === 'SG' ? '' : `<div class="qr"><b>④ 파트너</b><div class="row" style="margin-top:6px">${parts.map((r) => chip('pk', refKey(r), esc(nameOf(r)), st.pk === refKey(r))).join('')}${chip('pk', '__name', '+ 이름으로', st.pk === '__name')}</div>
-      ${st.pk === '__name' ? `<label class="f" style="margin-top:6px">파트너 이름<input id="qrPN" value="${esc(st.pname)}" maxlength="12" placeholder="앱을 안 써도 돼요"></label>` : ''}<p class="how" style="margin:4px 0 0">파트너 탭에서 코드로 연결된 파트너를 고르면, 파트너 앱에도 '같이 나간 대회 — 추가할까요?'가 떠요.</p></div>`}
+      ${st.pk === '__name' ? `<label class="f" style="margin-top:6px">파트너 이름<input id="qrPN" value="${esc(st.pname)}" maxlength="12" placeholder="앱을 안 써도 돼요"></label>` : ''}<p class="how" style="margin:4px 0 0">크루 탭에서 코드로 연결된 크루를 파트너로 고르면, 그 사람 앱에도 '같이 나간 대회 — 추가할까요?'가 떠요.</p></div>`}
     <div class="qr"><b>${st.ev === 'SG' ? '④' : '⑤'} 결과</b><div class="row" style="margin-top:6px">${QR_RESULTS.map(([k, v]) => chip('rs', k, v, st.result === k)).join('')}</div></div>
     <div class="qr"><label class="f">참가 팀 수 (선택)<input id="qrN" type="number" inputmode="numeric" min="2" max="999" value="${esc(st.teams)}" placeholder="모르면 비워요"></label><p class="how" style="margin:4px 0 0">대회마다 '몇 팀 이상일 때 입상 인정'이 달라서, 알면 더 정확해요.</p></div>
     <p class="how" style="margin:12px 0 0">경기 점수·참가비·영상까지 남기려면 <a href="javascript:void 0" id="qrFull">자세히 입력</a></p>
@@ -1161,15 +1170,15 @@ function addPlayer(done, cancel, { guestOnly = false } = {}) {
   const me = profile(ME);
   const d = document.createElement('dialog');
   d.innerHTML = `<form method="dialog"><h2 style="margin-top:0">선수 추가</h2>
-  ${guestOnly ? '' : `<h3>MoV-play 쓰는 사람 — 초대 코드로 연결</h3>
-  <p class="muted" style="margin:0 0 8px">서로 연결되면 같이 나간 대회가 두 사람 기록에 자동으로 들어가요.</p>
+  ${guestOnly ? '' : `<h3>MoV-play 쓰는 사람 — 초대 코드로 크루 연결</h3>
+  <p class="muted" style="margin:0 0 8px">크루가 되면 같이 나간 대회를 한 사람이 적어도 상대 앱에 '추가할까요?'로 가요.</p>
   <label class="f">상대 초대 코드<span class="row" style="flex-wrap:nowrap"><input id="apC" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="예: K7M2QX" style="text-transform:uppercase;letter-spacing:.1em"><button type="button" class="btn lime" id="apCGo">연결</button></span></label>
   <div class="row" style="margin-top:8px"><span class="muted">내 코드</span><b style="font:italic 800 18px Archivo;letter-spacing:.1em">${esc(me.code)}</b><button type="button" class="btn sm ghost" id="apMy">복사해서 보내기</button></div>
-  <h3 style="margin-top:18px">앱 안 쓰는 사람 — 친구로 추가</h3>
+  <h3 style="margin-top:18px">앱 안 쓰는 사람 — 앱 밖 친구로 추가</h3>
   <p class="muted" style="margin:0 0 8px">나만 보여요. 나중에 가입해서 연결하면 기록이 넘어가요.</p>`}
   ${guestOnly ? '<p class="muted">앱에 가입하지 않은 사람이에요. 나중에 그 사람이 가입해 연결하면 기록이 넘어가요.</p>' : ''}
   <div class="grid2"><label class="f">이름<input id="gN" maxlength="12"></label><label class="f">성별 (필수)<select id="gG"><option value="">고르기</option><option value="F">여</option><option value="M">남</option></select></label></div>
-  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" value="c" formnovalidate>취소</button><button class="btn lime" value="ok">친구로 추가</button></div></form>`;
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" value="c" formnovalidate>취소</button><button class="btn lime" value="ok">앱 밖 친구로 추가</button></div></form>`;
   document.body.appendChild(d);
   const finish = (ref) => { d.close(); d.remove(); done(ref); };
   if (!guestOnly) {
@@ -1178,7 +1187,7 @@ function addPlayer(done, cancel, { guestOnly = false } = {}) {
   }
   d.querySelector('form').addEventListener('submit', async (ev) => {
     if (ev.submitter?.value !== 'ok') return;
-    ev.preventDefault(); const n = $('#gN', d).value.trim(); if (!n) return toast('친구 이름을 적어 주세요'); if (!$('#gG', d).value) return toast('친구 성별을 골라 주세요');
+    ev.preventDefault(); const n = $('#gN', d).value.trim(); if (!n) return toast('이름을 적어 주세요'); if (!$('#gG', d).value) return toast('성별을 골라 주세요');
     const g = { id: nid(), name: n, gender: $('#gG', d).value, history: [] }; const m = clone(meDoc()); m.guests.push(g); await saveMe(m);
     finish({ gid: g.id });
   });
@@ -1263,19 +1272,19 @@ function applyCard(t) {
   return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="tag ${s.cls}">${esc(s.tag)}</span></div>
     <div class="n">${esc(t.name)}</div>
     ${conds.length ? `<div class="row" style="gap:6px;margin:2px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
-    ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 17px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> · ${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
+    ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 17px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
     <div class="muted" style="white-space:pre-line">${esc([s.text, t.deadline && t.deadline >= todayStr() ? `신청 마감 ${t.deadline.slice(5).replace('-', '.')} (${dDay(t.deadline)})` : ''].filter(Boolean).join('\n'))}</div></a>`;
 }
 function renderApplyList() {
   const up = myUpcoming();
   const allUp = liveT().filter((t) => isUpcoming(t) && t.name), myR = UI.myRegions || [], mineOn = !!(UI.cat && UI.cat.mine && myR.length);
   const fr = liveT().filter((t) => isUpcoming(t) && !up.includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid)))).sort((a, b) => (a.start < b.start ? -1 : 1));
-  $('#view').innerHTML = `<div class="between"><h1>신청</h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
+  $('#view').innerHTML = `<div class="between"><h1>대회</h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
   <p class="sub">나갈 대회의 요강을 올리면, 지금까지 기록으로 <b>가장 낮게 나갈 수 있는 급수</b>를 알려 주고 신청까지 챙겨요.</p>
   ${up.length ? (() => { const todo = up.filter((t) => !appliedT(t)), done = up.filter(appliedT);
-    return `<h2>신청할 대회 ${todo.length}</h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 카드를 눌러 근거를 보고 신청할 종목을 골라요.</p>' : ''}${todo.map(applyCard).join('') || '<p class="muted">신청할 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
+    return `<h2>신청 가능 대회 ${todo.length}</h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 대회를 눌러 근거를 보고 신청할 종목을 골라요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 위꾹 같은 대회 접수 플랫폼에서 꼭 확인해 주세요.</p>' : ''}${todo.map(applyCard).join('') || '<p class="muted">신청 가능 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
   ${up.length ? '' : `<div class="card"><b>다가오는 대회가 없어요</b><p class="muted" style="margin:4px 0 10px">다른 사람이 올린 대회에서 찾거나, 요강 캡처·PDF로 새 대회를 올려 주세요.</p><div class="row"><a class="btn lime" href="#cat">대회 찾기</a><button class="btn ghost" id="aNew2">+ 새 대회 올리기</button></div></div>`}
-  ${fr.length ? `<h2>파트너가 나가는 대회</h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
+  ${fr.length ? `<h2>크루가 나가는 대회</h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
   <div class="between"><h2>전국 대회 ${allUp.length}</h2><a class="btn ghost sm" href="#cat">목록 보기</a></div>
   <p class="how" style="margin:-4px 0 6px">지역을 누르면 그 지역 대회로 확대해요.${mineOn ? ` 내 지역(${esc(myR.join('·'))}) 밖은 흐리게 보여요.` : ''}</p>
   <div class="catwrap apwrap"><div class="catside"><div class="card">${regionMap(regionCounts(allUp), '', mineOn ? new Set(myR) : null)}</div></div>
@@ -1307,7 +1316,7 @@ function renderApplyDetail(t) {
       return `<h3>${EVENT_FULL[ev]}</h3>${rows.map((row) => {
         const done = mine.find((e) => e.event === ev && (row.partner ? e.players.some((pp) => refKey(pp) === refKey(row.partner)) : e.players.length === 1));
         const uns = row.members.some((m) => (m.unsure || []).some((u) => !u.soft));
-        return `<details class="elig"><summary><span class="who2">${row.partner ? esc(nameOf(row.partner)) : row.solo ? '나 혼자 기준' : '나'}${row.partner && !row.partner.uid ? ' <span class="tag">친구</span>' : ''}${uns ? ' <span class="tag warn">확인</span>' : ''}</span><b class="gr ${row.grade ? '' : 'no'}">${row.grade ? esc(row.grade) : '불가'}</b>
+        return `<details class="elig"><summary><span class="who2">${row.partner ? esc(nameOf(row.partner)) : row.solo ? '나 혼자 기준' : '나'}${row.partner && !row.partner.uid ? ' <span class="tag">앱 밖 친구</span>' : ''}${uns ? ' <span class="tag warn">확인</span>' : ''}</span><b class="gr ${row.grade ? '' : 'no'}">${row.grade ? esc(row.grade) : '불가'}</b>
           ${row.solo ? '<span class="muted" style="font-size:12px">파트너 없음</span>' : done ? `<button class="btn sm ghost" data-unapply="${esc(done.id)}" title="신청 취소">신청함 ✓ · 취소</button>` : row.grade ? `<button class="btn sm lime" data-apply="${ev}|${row.partner ? esc(refKey(row.partner)) : ''}|${esc(row.grade)}">이 급수로 신청</button>` : ''}</summary>
           ${resultCard(`${EVENT[ev]} · ${row.ppl.map((x) => x.name).join(' + ')}`, row.grade, row.members, row.ppl, r.partner && r.partner.grade === 'higher' && row.partner ? '요강: 파트너와 급수가 다르면 높은 쪽' : '')}</details>`;
       }).join('')}`;
@@ -1322,11 +1331,11 @@ function renderApplyDetail(t) {
       <div class="grid2" style="margin-top:8px"><label class="f">연령대<input data-age="${esc(e.id)}" value="${esc(e.age || '')}" list="ageList2" maxlength="16" placeholder="예: 20대"></label><label class="f">참가비 (나만 보임)<input data-fee="${esc(e.id)}" type="number" inputmode="numeric" min="0" value="${fee}"></label></div>
       <button class="btn sm ghost" style="margin-top:8px" data-copy="${esc(e.id)}">신청서에 넣을 내용 복사</button></div>`;
   };
-  $('#view').innerHTML = `<p><a href="#apply">← 신청</a></p>
+  $('#view').innerHTML = `<p><a href="#apply">← 대회</a></p>
   <p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} · <b style="color:var(--ink)">${dDay(t.start)}</b>${t.level ? ' · ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
   <p class="muted">${[regionLabel(t), t.place, t.host].filter(Boolean).map(esc).join(' · ')}</p>
   ${watching ? '<div class="row" style="justify-content:flex-end;margin:-6px 0 8px"><button class="btn sm ghost" id="unwatchMe">내 대회에서 빼기</button></div>' : ''}
-  ${!watching ? '<div class="card between" style="border-color:var(--lime)"><span>이 대회에 나갈 생각이면 <b>내 대회</b>로 담아 두세요. 신청 탭과 홈에 보여요.</span><button class="btn lime sm" id="watchMe">내 대회로 담기</button></div>' : ''}
+  ${!watching ? '<div class="card between" style="border-color:var(--lime)"><span>이 대회에 나갈 생각이면 <b>내 대회</b>로 담아 두세요. 대회 탭과 홈에 보여요.</span><button class="btn lime sm" id="watchMe">내 대회로 담기</button></div>' : ''}
   ${infoStatusCard(t)}
   <div class="card">
     <div class="between"><span>신청 마감</span><b>${t.deadline ? `${esc(t.deadline)} <span class="tag ${t.deadline >= todayStr() ? 'warn' : ''}">${dDay(t.deadline)}</span>` : '<span class="muted">모름</span>'}</b></div>
@@ -1381,7 +1390,7 @@ function renderApplyDetail(t) {
   }));
   if ($('#unwatchMe')) $('#unwatchMe').onclick = () => {
     const n = mine.length;
-    modal(`<h2 style="margin-top:0">내 대회에서 뺄까요?</h2><p class="muted">홈과 신청 탭에서 이 대회가 안 보여요. 대회 정보는 그대로 남아서 대회 찾기에서 다시 담을 수 있어요.</p>${n ? `<p class="unsure" style="margin:0">신청해 둔 종목 ${n}개도 같이 취소돼요. 같이 적힌 파트너 화면에서도 빠져요.</p>` : ''}`,
+    modal(`<h2 style="margin-top:0">내 대회에서 뺄까요?</h2><p class="muted">홈과 대회 탭에서 이 대회가 안 보여요. 대회 정보는 그대로 남아서 대회 찾기에서 다시 담을 수 있어요.</p>${n ? `<p class="unsure" style="margin:0">신청해 둔 종목 ${n}개도 같이 취소돼요. 같이 적힌 파트너 화면에서도 빠져요.</p>` : ''}`,
       async () => { await patchT(t.id, (x) => { x.watch = (x.watch || []).filter((u) => u !== ME); x.entries = x.entries.filter((y) => !hasPlayer(y, { uid: ME })); x.people = peopleOf(x.entries); }); toast('내 대회에서 뺐어요'); location.hash = '#apply'; return true; }, '빼기', '그대로 두기');
   };
   document.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { const [eid, st] = b.dataset.st.split('|'); patchT(t.id, (x) => { const e = x.entries.find((y) => y.id === eid); if (e) e.status = st; }); }));
@@ -1511,9 +1520,9 @@ function renderCatalog() {
     return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${mine.has(t.id) ? '<span class="tag lime">내 대회</span>' : ''}<span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></span></div>
       <div class="n">${esc(t.name)}</div>
       <div class="muted">${[regionLabel(t), levelLabel(t), t.rb && rbById(t.rb) ? '급수 규칙 있음' : '요강 필요'].filter(Boolean).map(esc).join(' · ')}</div>
-      <div class="muted" style="font-size:13px">${t.by ? esc(nameOf({ uid: t.by })) + '님이 올림' : ''}${n ? ` · 참가 예정 ${n}명` : ''}${pn ? ` (파트너 ${pn}명)` : ''}${t.deadline && t.deadline >= today ? ` · 마감 ${dDay(t.deadline)}` : ''}</div></a>`;
+      <div class="muted" style="font-size:13px">${t.by ? esc(nameOf({ uid: t.by })) + '님이 올림' : ''}${n ? ` · 참가 예정 ${n}명` : ''}${pn ? ` (크루 ${pn}명)` : ''}${t.deadline && t.deadline >= today ? ` · 마감 ${dDay(t.deadline)}` : ''}</div></a>`;
   };
-  $('#view').innerHTML = `<p><a href="#apply">← 신청</a></p><div class="between"><h1>대회 찾기</h1><button class="btn lime sm" id="cNew">+ 새 대회 올리기</button></div>
+  $('#view').innerHTML = `<p><a href="#apply">← 대회</a></p><div class="between"><h1>대회 찾기</h1><button class="btn lime sm" id="cNew">+ 새 대회 올리기</button></div>
   <p class="sub">MoV-play 사용자들이 요강을 올린 다가오는 대회 ${total}개예요. 찾는 대회가 없으면 요강 캡처로 올려 주세요. 다른 사람들도 같이 쓰게 돼요.</p>
   <div class="seg" role="group" aria-label="지역 범위"><button data-scope="all" aria-pressed="${!useMine}">전국</button><button data-scope="mine" aria-pressed="${useMine}">내 지역${my.length ? ` (${esc(my.join('·'))})` : ''}</button></div>
   <div class="between" style="margin:4px 0"><span class="muted">${useMine ? '내 지역 대회만 보여요' : '지역을 누르면 시·군·구로 확대돼요'}</span><button class="btn sm ghost" id="cMy">내 지역 설정</button></div>
@@ -1583,8 +1592,8 @@ function renderFind() {
   <div class="card">
     <label class="f">대회 요강<select id="fRb">${rbs.map((r) => `<option value="${esc(r.id)}" ${r.id === UI.rb ? 'selected' : ''}>${esc(r.title)}${r.status !== 'confirmed' ? ' (확인 전)' : ''}</option>`).join('')}</select></label>
     <div class="row" style="margin-top:10px" role="group" aria-label="종목">${evs.map((e) => `<button class="chip" data-ev="${e}" aria-pressed="${e === UI.ev}">${EVENT[e]}</button>`).join('')}</div>
-    ${UI.ev === 'SG' ? '' : `<label class="f" style="margin-top:10px">${EVENT[UI.ev]} 파트너<select id="fB"><option value="">${cands.length ? '나만 계산' : '파트너 없음'}</option>${cands.map((r) => { const k = refKey(r); return `<option value="${esc(k)}" ${k === pk ? 'selected' : ''}>${esc(nameOf(r))}${r.uid ? ' · 파트너' : ' · 친구'}</option>`; }).join('')}<option value="__add">+ 선수 추가 (초대 코드 · 친구)…</option></select></label>
-    ${!cands.length ? `<p class="muted" style="margin:6px 0 0">${EVENT[UI.ev]}에 맞는 파트너가 없어요. 위 목록의 '+ 선수 추가'에서 초대 코드로 연결하거나 친구로 추가해 주세요.</p>` : ''}`}
+    ${UI.ev === 'SG' ? '' : `<label class="f" style="margin-top:10px">${EVENT[UI.ev]} 파트너<select id="fB"><option value="">${cands.length ? '나만 계산' : '파트너 없음'}</option>${cands.map((r) => { const k = refKey(r); return `<option value="${esc(k)}" ${k === pk ? 'selected' : ''}>${esc(nameOf(r))}${r.uid ? ' · 파트너' : ' · 친구'}</option>`; }).join('')}<option value="__add">+ 선수 추가 (크루 코드 · 앱 밖 친구)…</option></select></label>
+    ${!cands.length ? `<p class="muted" style="margin:6px 0 0">${EVENT[UI.ev]}에 맞는 파트너가 없어요. 위 목록의 '+ 선수 추가'에서 초대 코드로 크루를 연결하거나 앱 밖 친구로 추가해 주세요.</p>` : ''}`}
   </div>
   ${rb.status !== 'confirmed' ? '<div class="unsure"><b>확인 전 요강</b> — 아직 확인하지 않은 초안이에요. 규칙을 확인해 주세요.</div>' : ''}
   <div id="fOut"></div>
@@ -1659,7 +1668,7 @@ function rbSummary(r) {
 }
 function renderRules(id) {
   if (id) return renderRuleEdit(id);
-  $('#view').innerHTML = `<p><a href="#find">← 급수 찾기</a></p><h1>요강</h1><p class="sub">대회마다 급수 조건이 달라요. 요강 캡처를 올리면 급수 규칙 표로 정리돼요. 저장한 요강은 파트너들도 같이 써요.</p>
+  $('#view').innerHTML = `<p><a href="#find">← 급수 찾기</a></p><h1>요강</h1><p class="sub">대회마다 급수 조건이 달라요. 요강 캡처를 올리면 급수 규칙 표로 정리돼요. 저장한 요강은 크루도 같이 써요.</p>
   <div class="card"><h2 style="margin-top:0">새 요강 읽기</h2>
     <label class="f">요강 캡처·PDF (사진 10장 · PDF 4개까지)<input id="rImg" type="file" accept="image/*,application/pdf,.pdf" multiple></label>
     <label class="f" style="margin-top:8px">또는 요강 글 붙여넣기<textarea id="rTxt" placeholder="급수 구분, 입상 기준, 종목 규칙 부분"></textarea></label>
@@ -1836,7 +1845,7 @@ document.addEventListener('click', async (ev) => {
   if (b.dataset.act === 'signOut') modal('<h2 style="margin-top:0">로그아웃할까요?</h2><p class="muted">기록은 계정에 그대로 있어요.</p>', async () => { await window.MOVPLAY.signOut(); return true; }, '로그아웃');
 });
 function settingsExtra() {
-  if (LOCAL) return '<div class="card"><b>체험 모드</b><p class="muted" style="margin:4px 0 0">지금은 이 기기에만 저장돼요. 파트너 연결·요강 읽기 부탁은 로그인한 앱에서 써요.</p></div>';
+  if (LOCAL) return '<div class="card"><b>체험 모드</b><p class="muted" style="margin:4px 0 0">지금은 이 기기에만 저장돼요. 크루 연결·요강 읽기 부탁은 로그인한 앱에서 써요.</p></div>';
   const n = waitReads().length, noAdmin = !(ST.CFG.admins || []).length;
   return `${isAdmin() ? `<a class="card between" href="#reads"><span><b>요강 읽기 대기</b><br><span class="muted">${n ? n + '개 기다리는 중' : '기다리는 요청 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a><a class="card between" href="#join"><span><b>예비 사용자 신청</b><br><span class="muted">신청 폼으로 들어온 사람 · 관리자</span></span><span aria-hidden="true">›</span></a>` : ''}
   ${noAdmin ? '<div class="card"><b>관리자가 아직 없어요</b><p class="muted" style="margin:4px 0 8px">처음 한 번, 앱을 만든 사람이 눌러 주세요. 요강 읽기 요청을 받고 대회 정보를 확인해요.</p><button class="btn sm lime" data-act="beAdmin">내가 관리자 하기</button></div>' : ''}
@@ -1992,7 +2001,7 @@ function renderRuleEdit(id) {
   const keep = () => { UI.draftRb = rb; };
   const sel = (name, opts, val, extra = '') => `<select data-k="${name}" ${extra} ${ro ? 'disabled' : ''}>${opts.map(([k, t]) => `<option value="${k}" ${String(val) === String(k) ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   $('#view').innerHTML = `<p><a href="#rules">← 요강 목록</a></p><h1>${esc(rb.title)}</h1>
-  <p class="sub">${ro ? '예시 요강이라 고칠 수 없어요. 복사하면 고칠 수 있어요.' : '요강과 다르면 고쳐 주세요. 저장하면 파트너들도 이 요강을 써요.'}</p>
+  <p class="sub">${ro ? '예시 요강이라 고칠 수 없어요. 복사하면 고칠 수 있어요.' : '요강과 다르면 고쳐 주세요. 저장하면 크루도 이 요강을 써요.'}</p>
   ${(r.notes || []).filter((n) => !isForeign(n)).length ? `<div class="card"><b>요강 근거</b><ul>${r.notes.filter((n) => !isForeign(n)).map(noteLi).join('')}</ul></div>` : ''}
   ${(r.unclear || []).filter((n) => !isForeign(n)).length ? `<div class="unsure"><b>애매한 점</b><ul>${r.unclear.filter((n) => !isForeign(n)).map(noteLi).join('')}</ul></div>` : ''}
   <div class="card"><b>외국인 참가자</b>${ro ? (foreignLines(r).length ? `<ul>${foreignLines(r).map((n) => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p class="muted" style="margin:4px 0 0">요강에 언급 없음</p>') : `${foreignLines(r).length ? '' : '<p class="muted" style="margin:4px 0 0">요강에 언급 없음</p>'}<label class="f" style="margin-top:6px">요강에 적힌 외국인 참가 조건 (한 줄에 하나)<textarea id="eFor" placeholder="요강에 조건이 있으면 적어 주세요">${esc(foreignLines(r).join('\n'))}</textarea></label>`}</div>
@@ -2039,21 +2048,21 @@ function renderRuleEdit(id) {
   document.querySelectorAll('[data-bdel]').forEach((b) => (b.onclick = () => { const [g, i] = b.dataset.bdel.split('|'); r.grades[g].splice(+i, 1); re(); }));
   document.querySelectorAll('[data-badd]').forEach((b) => (b.onclick = () => { const g = b.dataset.badd; (r.grades[g] = r.grades[g] || []).push({ scope: 'national', ban: 'placed', min_grade: g }); re(); }));
   $('#eOk').onclick = async () => { rb.status = 'confirmed'; rb.updated = new Date().toISOString(); if (await put('rulebooks/' + rb.id, rb)) { ST.R = ST.R.map((x) => (x.id === rb.id ? clone(rb) : x)); UI.draftRb = null; UI.rb = rb.id; saveUI(); toast('저장했어요'); location.hash = '#find'; } };
-  if ($('#eDel')) $('#eDel').onclick = () => modal('<h2 style="margin-top:0">이 요강을 지울까요?</h2><p class="muted">파트너들 화면에서도 사라지고 되돌릴 수 없어요.</p>', async () => { await del('rulebooks/' + id); ST.R = ST.R.filter((x) => x.id !== id); location.hash = '#rules'; return true; }, '지우기');
+  if ($('#eDel')) $('#eDel').onclick = () => modal('<h2 style="margin-top:0">이 요강을 지울까요?</h2><p class="muted">크루 화면에서도 사라지고 되돌릴 수 없어요.</p>', async () => { await del('rulebooks/' + id); ST.R = ST.R.filter((x) => x.id !== id); location.hash = '#rules'; return true; }, '지우기');
 }
 
 /* ================= 파트너 ================= */
 function renderCrew() {
   const me = profile(ME), fr = friendIds(), gs = meDoc().guests;
-  $('#view').innerHTML = `<h1>파트너</h1><p class="sub">파트너로 연결하면 같이 나간 대회를 한 사람만 적어도 두 사람 기록에 들어가고, 급수 찾기에서 파트너 기록을 같이 봐요.</p>
+  $('#view').innerHTML = `<h1>크루</h1><p class="sub">MoV-play를 쓰는 사람끼리 코드로 연결하면 크루가 돼요. 같이 나간 적 없어도 괜찮아요. 크루와 같이 나간 대회는 한 사람만 적어도 상대 앱에 '추가할까요?'로 가고, 급수 찾기에서 크루를 파트너로 골라 두 사람 기록을 같이 봐요.</p>
   <div class="card"><div class="muted">내 초대 코드</div><div class="row" style="margin-top:6px"><span class="code" id="myCode">${esc(me.code)}</span><button class="btn ghost sm" id="cCopy">복사</button></div>
-  <p class="how" style="margin:8px 0 0">파트너가 MoV-play 파트너 탭에서 이 코드를 넣으면 바로 파트너로 연결돼요.</p></div>
-  <div class="card"><label class="f">파트너 코드 넣기<span class="row" style="flex-wrap:nowrap"><input id="cIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="예: K7M2QX" style="text-transform:uppercase;letter-spacing:.1em"><button class="btn lime" id="cAdd">파트너 연결</button></span></label></div>
-  ${matchGuests().map(([g, u]) => `<div class="unsure"><b>연결할까요?</b> 친구 '${esc(g.name)}'과 파트너 '${esc(profile(u).name)}'이 같은 사람이면 연결하세요. <button class="btn sm ghost" data-lk="${esc(g.id)}|${esc(u)}">연결</button></div>`).join('')}
-  ${LOCAL ? '<div class="unsure"><b>이 기기 저장 중</b> — 파트너 기능은 로그인한 MoV-play 화면에서 서로 연결돼요.</div>' : ''}
-  <h2>파트너 ${fr.length}</h2>
+  <p class="how" style="margin:8px 0 0">상대가 MoV-play 크루 탭에서 이 코드를 넣으면 바로 크루로 연결돼요.</p></div>
+  <div class="card"><label class="f">크루 코드 넣기<span class="row" style="flex-wrap:nowrap"><input id="cIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="예: K7M2QX" style="text-transform:uppercase;letter-spacing:.1em"><button class="btn lime" id="cAdd">크루 연결</button></span></label></div>
+  ${matchGuests().map(([g, u]) => `<div class="unsure"><b>연결할까요?</b> 앱 밖 친구 '${esc(g.name)}'과 크루 '${esc(profile(u).name)}'이 같은 사람이면 연결하세요. <button class="btn sm ghost" data-lk="${esc(g.id)}|${esc(u)}">연결</button></div>`).join('')}
+  ${LOCAL ? '<div class="unsure"><b>이 기기 저장 중</b> — 크루 기능은 로그인한 MoV-play 화면에서 서로 연결돼요.</div>' : ''}
+  <h2>크루 ${fr.length}</h2>
   ${fr.map((u) => { const p = profile(u), n = tourneysOf({ uid: u }).length, both = tourneysOf({ uid: u }).filter((t) => t.entries.some((e) => hasPlayer(e, { uid: u }) && hasPlayer(e, { uid: ME }))).length; return `<a class="card between" href="#f-${esc(u)}"><span><b>${esc(p.name)}</b> <span class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${n} · 같이 ${both}</span></span><span aria-hidden="true">›</span></a>`; }).join('') || '<p class="muted">아직 파트너가 없어요.</p>'}
-  <div class="between"><h2>친구 ${gs.length}</h2><button class="btn sm ghost" id="gAdd">+ 친구 추가</button></div>
+  <div class="between"><h2>앱 밖 친구 ${gs.length}</h2><button class="btn sm ghost" id="gAdd">+ 앱 밖 친구 추가</button></div>
   <p class="muted" style="margin-top:0">앱에 가입하지 않은 사람이에요. 나만 보여요.</p>
   ${gs.map((g) => `<a class="card between" href="#g-${esc(g.id)}"><span><b>${esc(g.name)}</b> <span class="muted">${g.gender === 'F' ? '여' : g.gender === 'M' ? '남' : ''} · 기록 ${historyOf({ gid: g.id }).length}</span></span><span aria-hidden="true">›</span></a>`).join('')}`;
   document.querySelectorAll('[data-lk]').forEach((x) => (x.onclick = () => { const [g, u] = x.dataset.lk.split('|'); offerLink(meDoc().guests.find((y) => y.id === g), u); }));
@@ -2070,7 +2079,7 @@ function renderCrew() {
 const matchGuests = () => meDoc().guests.flatMap((g) => friendIds().filter((u) => profile(u).name.replace(/\s/g, '') === g.name.replace(/\s/g, '')).map((u) => [g, u]));
 function offerLink(g, uid) {
   const n = tourneysOf({ gid: g.id }).length;
-  modal(`<h2 style="margin-top:0">친구 '${esc(g.name)}' = 파트너 ${esc(profile(uid).name)}?</h2><p>내가 적은 대회 ${n}개에 친구로 들어간 '${esc(g.name)}'을 파트너 ${esc(profile(uid).name)}님으로 바꿔요. 그러면 그 기록이 ${esc(profile(uid).name)}님 기록에도 들어가요.</p>${(g.history || []).length ? `<p class="muted">친구에게 따로 적은 기록 ${g.history.length}개는 파트너 본인 기록이 아니라서 옮기지 않아요.</p>` : ''}`, async () => {
+  modal(`<h2 style="margin-top:0">앱 밖 친구 '${esc(g.name)}' = 크루 ${esc(profile(uid).name)}?</h2><p>내가 적은 대회 ${n}개에 앱 밖 친구로 들어간 '${esc(g.name)}'을 크루 ${esc(profile(uid).name)}님으로 바꿔요. 그러면 그 기록이 ${esc(profile(uid).name)}님 기록에도 들어가요.</p>${(g.history || []).length ? `<p class="muted">친구에게 따로 적은 기록 ${g.history.length}개는 파트너 본인 기록이 아니라서 옮기지 않아요.</p>` : ''}`, async () => {
     for (const t of tourneysOf({ gid: g.id })) await patchT(t.id, (x) => { x.entries.forEach((e) => { e.players = e.players.map((p) => (p.gid === g.id ? { uid, name: profile(uid).name } : p)); }); x.people = peopleOf(x.entries); });
     const m = clone(meDoc()); m.guests = m.guests.filter((x) => x.id !== g.id); await saveMe(m);
     for (const k in UI.partners || {}) if (UI.partners[k] === 'g:' + g.id) UI.partners[k] = 'u:' + uid; saveUI();
@@ -2079,32 +2088,32 @@ function offerLink(g, uid) {
 }
 function renderFriend(u) {
   const p = profile(u);
-  if (!p || !isFriend(u)) { $('#view').innerHTML = '<p class="muted">파트너를 찾을 수 없어요. <a href="#crew">파트너</a></p>'; return; }
+  if (!p || !isFriend(u)) { $('#view').innerHTML = '<p class="muted">크루를 찾을 수 없어요. <a href="#crew">크루</a></p>'; return; }
   const ts = tourneysOf({ uid: u }).sort(sortDesc), gs = meDoc().guests;
-  $('#view').innerHTML = `<p><a href="#crew">← 파트너</a></p><h1>${esc(p.name)}</h1><p class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${ts.length}개 · 급수 계산 기록 ${historyOf({ uid: u }).length}개</p>
-  ${gs.length ? `<div class="card"><label class="f">예전에 친구로 적은 사람이 ${esc(p.name)}님이면 연결해요<span class="row" style="flex-wrap:nowrap"><select id="lkG">${gs.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><button class="btn ghost" id="lkGo">연결</button></span></label></div>` : ''}
+  $('#view').innerHTML = `<p><a href="#crew">← 크루</a></p><h1>${esc(p.name)}</h1><p class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${ts.length}개 · 급수 계산 기록 ${historyOf({ uid: u }).length}개</p>
+  ${gs.length ? `<div class="card"><label class="f">예전에 앱 밖 친구로 적은 사람이 ${esc(p.name)}님이면 연결해요<span class="row" style="flex-wrap:nowrap"><select id="lkG">${gs.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><button class="btn ghost" id="lkGo">연결</button></span></label></div>` : ''}
   <h2>대회 기록</h2>${ts.map(tCard).join('') || '<p class="muted">기록이 없어요.</p>'}
   <div class="row" style="margin:20px 0"><button class="btn del" id="unF">연결 끊기</button></div>`;
   if ($('#lkGo')) $('#lkGo').onclick = () => offerLink(gs.find((g) => g.id === $('#lkG').value), u);
-  $('#unF').onclick = () => modal(`<h2 style="margin-top:0">${esc(p.name)}님과 파트너 연결을 끊을까요?</h2><p class="muted">같이 적은 대회 기록은 그대로 남아요.</p>`, async () => { await del('links/' + linkId(ME, u)); ST.L = ST.L.filter((l) => linkId(l.a, l.b) !== linkId(ME, u)); location.hash = '#crew'; return true; }, '끊기');
+  $('#unF').onclick = () => modal(`<h2 style="margin-top:0">${esc(p.name)}님과 크루 연결을 끊을까요?</h2><p class="muted">같이 적은 대회 기록은 그대로 남아요.</p>`, async () => { await del('links/' + linkId(ME, u)); ST.L = ST.L.filter((l) => linkId(l.a, l.b) !== linkId(ME, u)); location.hash = '#crew'; return true; }, '끊기');
 }
 function renderGuest(gid) {
   const g = meDoc().guests.find((x) => x.id === gid);
-  if (!g) { $('#view').innerHTML = '<p class="muted">친구를 찾을 수 없어요. <a href="#crew">파트너</a></p>'; return; }
+  if (!g) { $('#view').innerHTML = '<p class="muted">앱 밖 친구를 찾을 수 없어요. <a href="#crew">크루</a></p>'; return; }
   const ts = tourneysOf({ gid }).sort(sortDesc), hs = (g.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
-  $('#view').innerHTML = `<p><a href="#crew">← 파트너</a></p><h1>${esc(g.name)} <span class="tag">친구</span></h1>
+  $('#view').innerHTML = `<p><a href="#crew">← 크루</a></p><h1>${esc(g.name)} <span class="tag">앱 밖 친구</span></h1>
   <div class="card"><div class="grid2"><label class="f">이름<input id="gN" value="${esc(g.name)}" maxlength="12"></label><label class="f">성별<select id="gG">${g.gender ? '' : '<option value="" selected>미입력 — 골라 주세요</option>'}<option value="F" ${g.gender === 'F' ? 'selected' : ''}>여</option><option value="M" ${g.gender === 'M' ? 'selected' : ''}>남</option></select></label></div></div>
   <h2>나와 같이 나간 대회 ${ts.length}</h2>${ts.map(tCard).join('') || '<p class="muted">없어요.</p>'}
   <h2>따로 적는 기록 ${hs.length}</h2><p class="muted" style="margin-top:0">나 없이 나간 대회. 이 파트너와 급수를 계산할 때 써요.</p>
   <div class="card"><table class="tbl"><tbody>${hs.map((r) => `<tr><td>${esc(r.date)}<br><span class="muted">${esc(r.tournament)}</span></td><td>${r.level ? LEVEL[r.level] : '<span class="miss">규모?</span>'}</td><td>${EVENT[r.event] || ''} ${esc(r.grade)}<br><span class="muted">${r.rank ? RANKT[r.rank] : '미입상'}${r.teams ? ` · ${r.teams}팀` : ''}</span></td><td><button class="btn sm ghost" data-ed="${esc(r.id)}">고치기</button></td></tr>`).join('') || '<tr><td class="muted">없어요</td></tr>'}</tbody></table>
   <div class="row" style="margin-top:10px"><button class="btn lime sm" id="hAdd">+ 기록 추가</button></div></div>
-  <div class="row" style="margin:20px 0"><button class="btn del" id="gDel">친구 지우기</button></div>`;
+  <div class="row" style="margin:20px 0"><button class="btn del" id="gDel">앱 밖 친구 지우기</button></div>`;
   const upd = async (fn) => { const m = clone(meDoc()); fn(m.guests.find((x) => x.id === gid), m); await saveMe(m); };
   $('#gN').onchange = (e) => upd((x) => (x.name = e.target.value.trim() || x.name));
   $('#gG').onchange = (e) => { if (e.target.value) upd((x) => (x.gender = e.target.value)); };
   $('#hAdd').onclick = () => guestRecord(gid, null);
   document.querySelectorAll('[data-ed]').forEach((b) => (b.onclick = () => guestRecord(gid, g.history.find((r) => r.id === b.dataset.ed))));
-  $('#gDel').onclick = () => modal(`<h2 style="margin-top:0">${esc(g.name)} 친구를 지울까요?</h2><p class="muted">따로 적은 기록이 지워져요. 대회 기록에는 이름만 남아요.</p>`, async () => { await upd((x, m) => { m.guests = m.guests.filter((y) => y.id !== gid); }); location.hash = '#crew'; return true; }, '지우기');
+  $('#gDel').onclick = () => modal(`<h2 style="margin-top:0">앱 밖 친구 ${esc(g.name)}님을 지울까요?</h2><p class="muted">따로 적은 기록이 지워져요. 대회 기록에는 이름만 남아요.</p>`, async () => { await upd((x, m) => { m.guests = m.guests.filter((y) => y.id !== gid); }); location.hash = '#crew'; return true; }, '지우기');
 }
 function guestRecord(gid, r) {
   const x = r || { id: nid(), date: '', tournament: '', level: 'national', event: 'WD', grade: '', rank: null, teams: null };
@@ -2134,11 +2143,11 @@ function renderMe() {
   const p = profile(ME), mine = tourneysOf({ uid: ME });
   $('#view').innerHTML = `<h1>나</h1>
   <div class="card"><div class="grid2"><label class="f">이름<input id="mN" value="${esc(p.name)}" maxlength="12"></label><label class="f">성별<select id="mG"><option value="F" ${p.gender === 'F' ? 'selected' : ''}>여</option><option value="M" ${p.gender === 'M' ? 'selected' : ''}>남</option></select></label></div>
-  <p class="how" style="margin:8px 0 0">${LOCAL ? '지금은 이 기기에만 저장돼요.' : '기록은 계정에 저장돼서 폰·PC 어디서나 같아요.'} 대회 기록은 이 앱을 쓰는 파트너들이 볼 수 있고, 참가비·회고·친구는 나만 봐요.</p></div>
+  <p class="how" style="margin:8px 0 0">${LOCAL ? '지금은 이 기기에만 저장돼요.' : '기록은 계정에 저장돼서 폰·PC 어디서나 같아요.'} 대회 기록은 이 앱을 쓰는 크루가 볼 수 있고, 참가비·회고·앱 밖 친구는 나만 봐요.</p></div>
   <h2>OWD 기록 가져오기</h2>
   <div class="card"><p class="muted" style="margin-top:0">OWD에서 내보낸 <b>owd_export.json</b>. 같은 파일을 두 번 넣어도 겹치지 않아요. 파트너가 이미 넣었으면 그 기록에 합쳐져요.</p>
   <label class="f">파일<input id="iF" type="file" accept=".json,application/json"></label><div id="iMap"></div><p class="muted" id="iMsg"></p></div>
-  <h2>내보내기</h2><div class="card"><p class="muted" style="margin-top:0">내 대회 ${mine.length}개 · 참가비 · 회고 · 친구를 JSON으로 복사해요.</p><button class="btn ghost" id="mEx">전체 복사</button></div>
+  <h2>내보내기</h2><div class="card"><p class="muted" style="margin-top:0">내 대회 ${mine.length}개 · 참가비 · 회고 · 앱 밖 친구를 JSON으로 복사해요.</p><button class="btn ghost" id="mEx">전체 복사</button></div>
   ${LOCAL ? '' : '<h2>옛 앱 데이터 가져오기</h2><div class="card"><p class="muted" style="margin-top:0">claude.ai에서 쓰던 MoV-play 데이터 파일(<b>movplay_옮기기.json</b>)이에요. 처음 한 번만 넣으면 돼요. 같은 파일을 다시 넣어도 겹치지 않아요.</p><label class="f">파일<input id="mgF" type="file" accept=".json,application/json"></label><p class="muted" id="mgMsg" style="margin:8px 0 0"></p></div>'}`;
   $('#mN').onchange = async (e) => { const n = e.target.value.trim(); if (!n) return; const q = { ...p, name: n }; ST.P[ME] = q; await put('profiles/' + ME, q); };
   $('#mG').onchange = async (e) => { const q = { ...profile(ME), gender: e.target.value }; ST.P[ME] = q; await put('profiles/' + ME, q); };
@@ -2158,7 +2167,7 @@ function renderMe() {
     $('#iMap').innerHTML = `<p style="margin:10px 0 4px">대회 ${x.tournaments.length}개 · 종목 ${x.entries.length}개 · 회고 ${(x.retro_items || []).length}개</p>
       <label class="f">이 파일에서 나는<select id="iMe">${ms.map((m) => `<option value="${esc(m.user_id)}" ${m === guessMe ? 'selected' : ''}>${esc(m.nickname)}</option>`).join('')}</select></label>
       <div id="iOthers"></div><div class="row" style="margin-top:10px"><button class="btn lime" id="iGo">가져오기</button></div>`;
-    const drawOthers = () => { const meId = $('#iMe').value; $('#iOthers').innerHTML = ms.filter((m) => m.user_id !== meId).map((m) => `<label class="f" style="margin-top:8px">'${esc(m.nickname)}'은(는)<select data-om="${esc(m.user_id)}">${partnerOptions('', { withNew: false })}<option value="__guest" selected>친구로 새로 추가</option></select></label>`).join(''); };
+    const drawOthers = () => { const meId = $('#iMe').value; $('#iOthers').innerHTML = ms.filter((m) => m.user_id !== meId).map((m) => `<label class="f" style="margin-top:8px">'${esc(m.nickname)}'은(는)<select data-om="${esc(m.user_id)}">${partnerOptions('', { withNew: false })}<option value="__guest" selected>앱 밖 친구로 새로 추가</option></select></label>`).join(''); };
     $('#iMe').onchange = drawOthers; drawOthers();
     $('#iGo').onclick = async () => { $('#iGo').disabled = true; try { const r = await importOwd(x, $('#iMe').value, Object.fromEntries([...document.querySelectorAll('[data-om]')].map((s) => [s.dataset.om, s.value]))); $('#iMsg').textContent = `대회 ${r.added}개를 넣었어요${r.merged ? `, ${r.merged}개는 이미 있어 합쳤어요` : ''}.`; $('#iMap').innerHTML = ''; toast('가져왔어요'); } catch (err) { $('#iMsg').textContent = '가져오지 못했어요: ' + err.message; $('#iGo').disabled = false; } };
   };
