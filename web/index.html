@@ -100,6 +100,7 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 /* 대회 */
 .tcard .d{font:italic 800 14px Archivo;color:var(--dim)}
 .tcard .n{font-weight:700;margin:2px 0}
+.htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}.htab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:68px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;font-size:14px;cursor:pointer}.htab b{font:italic 800 24px/1.1 Archivo,sans-serif}.htab[aria-selected=true]{border-color:var(--lime);box-shadow:inset 0 0 0 2px var(--lime)}.hlist{margin-bottom:6px}
 .tcard.applied{opacity:.5}.tcard.applied:focus-visible{opacity:.85}@media (hover:hover){.tcard.applied:hover{opacity:.85}}
 .entry{border-top:1px solid var(--line);padding:10px 0}
 .entry:first-child{border-top:0}
@@ -534,6 +535,24 @@ function renderOnboard() {
 
 /* ================= 홈 ================= */
 function myEntries(ts) { return ts.flatMap((t) => t.entries.filter((e) => hasPlayer(e, { uid: ME })).map((e) => ({ t, e }))); }
+/* 홈: 신청할 대회 / 신청한 대회 / 종료 대회 — 눌러야 목록이 펼쳐져요 */
+function homeTabs(ups, mine, waiting) {
+  const todo = ups.filter((t) => !appliedT(t)), done = ups.filter(appliedT);
+  const ended = mine.filter((t) => !isUpcoming(t) && t.entries.some((e) => hasPlayer(e, { uid: ME }))).sort(sortDesc);
+  const tabs = [['todo', '신청할 대회', todo.length], ['done', '신청한 대회', done.length], ['ended', '종료 대회', ended.length]];
+  const open = tabs.some(([k]) => k === HTAB) ? HTAB : '';
+  let body = '';
+  if (open === 'todo') body = todo.length ? '<p class="how" style="margin:0 0 8px">카드를 눌러 출전 가능 급수를 확인하고 신청할 종목을 골라요.</p>' + todo.map(applyCard).join('') : CTA_HTML;
+  if (open === 'done') body = done.length ? done.map(applyCard).join('') : '<p class="muted">아직 신청한 대회가 없어요.</p>';
+  if (open === 'ended') {
+    const wset = new Set(waiting.map((t) => t.id)), list = [...ended.filter((t) => wset.has(t.id)), ...ended.filter((t) => !wset.has(t.id))];
+    body = list.length ? (wset.size ? `<p class="how" style="margin:0 0 8px">결과 입력을 기다리는 대회 ${wset.size}개가 위에 있어요.</p>` : '') + list.slice(0, 10).map(tCard).join('') + (list.length > 10 ? `<p><a href="#t">기록 탭에서 ${list.length - 10}개 더 보기</a></p>` : '') : '<p class="muted">아직 끝난 대회가 없어요.</p>';
+  }
+  return `<div class="htabs" role="tablist" aria-label="내 대회">${tabs.map(([k, label, n]) => `<button type="button" class="htab" role="tab" aria-selected="${open === k}" data-htab="${k}"><b>${n}</b><span>${label}${k === 'ended' && waiting.length ? ` <span class="tag warn" style="font-size:11px;padding:1px 6px">결과 ${waiting.length}</span>` : ''}</span></button>`).join('')}</div>
+  ${open ? `<div class="hlist">${body}</div>` : '<p class="how" style="margin:0 0 6px">눌러서 대회 목록을 펼쳐요.</p>'}`;
+}
+let HTAB = '';   // 앱을 열 때마다 접힌 상태로 시작
+const CTA_HTML = `<a class="card" href="#apply" style="background:var(--top);color:#F4F3EE;border-color:var(--top)"><b style="color:var(--lime)">다음 대회, 몇 급수로 나갈까?</b><br><span style="font-size:14px;color:#A6ABB3">요강 캡처만 올리면 지금까지 기록으로 가장 낮게 나갈 수 있는 급수를 알려 줘요.</span></a>`;
 function renderHome() {
   const me = profile(ME), today = todayStr(), year = UI.year || +today.slice(0, 4);
   const mine = tourneysOf({ uid: ME });
@@ -550,16 +569,15 @@ function renderHome() {
   ${isAdmin() && waitReads().length ? `<a class="unsure" style="display:block;color:inherit" href="#reads"><b>요강 읽기 대기 ${waitReads().length}개</b> — 눌러서 읽고 등록해 주세요</a>` : ''}
   ${fnew.length ? `<div class="card" style="border-color:var(--lime)"><div class="between"><b>${fnew.length > 3 ? `파트너가 같이 나간 대회 ${fnew.length}개를 기록에 넣었어요` : '파트너가 같이 나간 기록을 올렸어요'}</b><button class="btn sm ghost" id="seenAll">확인</button></div>${fnew.length > 3 ? `<p class="muted" style="margin:4px 0 0">${esc([...new Set(fnew.map((t) => nameOf({ uid: t.by })))].join(', '))}님 · <a href="#t">기록 탭에서 보기</a></p>` : `<ul style="margin:6px 0;padding-left:18px">${fnew.map((t) => `<li><a href="#td-${esc(t.id)}">${esc(t.name)}</a> <span class="muted">· ${esc(nameOf({ uid: t.by }))}</span></li>`).join('')}</ul>`}</div>` : ''}
   ${soon.length ? `<div class="unsure"><b>신청 마감 임박</b> ${soon.map((t) => `<a href="#td-${esc(t.id)}">${esc(t.name)}</a> (${dDay(t.deadline)})`).join(', ')}</div>` : ''}
-  <div class="between"><h2>신청할 대회</h2><button class="btn sm lime" id="hNew">+ 새 대회</button></div>
-  ${ups.some((t) => !appliedT(t)) ? '<p class="how" style="margin:-4px 0 8px">카드를 눌러 출전 가능 급수를 확인하고 신청할 종목을 골라요.</p>' : ''}
-  ${ups.length ? [...ups.filter((t) => !appliedT(t)), ...ups.filter(appliedT)].slice(0, 4).map(applyCard).join('') + (ups.length > 4 ? `<p><a href="#apply">${ups.length - 4}개 더 보기</a></p>` : '') : `<a class="card" href="#apply" style="background:var(--top);color:#F4F3EE;border-color:var(--top)"><b style="color:var(--lime)">다음 대회, 몇 급수로 나갈까?</b><br><span style="font-size:14px;color:#A6ABB3">요강 캡처만 올리면 지금까지 기록으로 가장 낮게 나갈 수 있는 급수를 알려 줘요.</span></a>`}
-  ${waiting.length ? `<h2>결과 입력 기다리는 대회</h2>${waiting.sort(sortDesc).slice(0, 3).map(tCard).join('')}` : ''}
+  <div class="between"><h2>내 대회</h2><button class="btn sm lime" id="hNew">+ 새 대회</button></div>
+  ${homeTabs(ups, mine, waiting)}
   <div class="between"><h2>${year}년 기록</h2><select id="hY" style="width:auto;min-height:36px;padding:4px 8px">${years.map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
   <div class="stats"><div class="stat hi"><b>${yr.length}</b><span>출전 대회</span></div><div class="stat"><b>${medals[1] + medals[2] + medals[3]}</b><span>입상 (🥇${medals[1]} 🥈${medals[2]} 🥉${medals[3]})</span></div><div class="stat"><b>${w + l ? Math.floor((w * 100) / (w + l)) + '%' : '—'}</b><span>${w}승 ${l}패</span></div></div>
   <div class="card between"><span class="muted">참가비 합계 (나만 보임)</span><b>${won(fee)}</b></div>
   <h2>연습 과제</h2>
   ${tries.length ? `<div class="card"><ul class="retro" style="list-style:none;margin:0;padding:0">${tries.slice(0, 6).map(({ t, r }) => `<li><span>${esc(r.body)} <span class="muted">· ${esc(t.name.slice(0, 14))}</span></span><button class="btn sm ghost" data-done="${esc(t.id)}|${esc(r.id)}">좋아졌어요</button></li>`).join('')}</ul></div>` : '<p class="muted">대회 회고에서 "개선할 점"을 적으면 여기 모여요.</p>'}`;
   $('#hNew').onclick = () => editTourney(null, { plan: true });
+  document.querySelectorAll('[data-htab]').forEach((b) => (b.onclick = () => { HTAB = HTAB === b.dataset.htab ? '' : b.dataset.htab; renderHome(); }));
   if ($('#seenAll')) $('#seenAll').onclick = () => { UI.seen = { ...(UI.seen || {}), ...Object.fromEntries(fnew.map((t) => [t.id, 1])) }; saveUI(); renderHome(); };
   $('#hY').onchange = (e) => { UI.year = +e.target.value; saveUI(); renderHome(); };
   document.querySelectorAll('[data-done]').forEach((b) => (b.onclick = () => { const [tid, rid] = b.dataset.done.split('|'); const p = clone(priv(tid)); const r = p.retros.find((x) => x.id === rid); r.status = 'done'; r.done_at = todayStr(); savePriv(tid, p); renderHome(); }));
