@@ -164,14 +164,21 @@ button.mh{width:100%;border:0;background:transparent;padding:2px 4px;cursor:poin
 button.mh:hover{background:var(--bg)}
 .mbig{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .mbig .wd{font-size:12px;color:var(--dim);text-align:center;padding:2px 0}
-.mbig .bc{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:76px;padding:4px;display:flex;flex-direction:column;gap:2px}
+.mbig .bc{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:calc(76px * var(--cz,1));padding:4px;display:flex;flex-direction:column;gap:2px}
 .mbig .bc.td{border-color:var(--ink)}
 .mbig .bc>i{font:italic 800 14px/1.2 Archivo;color:var(--dim)}
 .mbig .bt{display:block;font-size:11px;line-height:1.25;padding:2px 4px;border-radius:6px;background:var(--ink);color:var(--bg);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mbig .bt.med{background:#E9C64B;color:#0E0F12}.mbig .bt.up{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--lime)}
 .cd.ls,.mbig .bt.ls{border:0;cursor:pointer;background:var(--line);color:var(--ink);font-weight:700}
+.mbig.cz0 .bt{font-size:10px}.mbig.cz0 .bc>i{font-size:12px}.mbig.cz3 .bt{font-size:12px}
+.calgrid.cz0{grid-template-columns:repeat(4,minmax(0,1fr))}.calgrid.cz2{grid-template-columns:repeat(2,minmax(0,1fr))}.calgrid.cz3{grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.calgrid.cz0{grid-template-columns:repeat(6,minmax(0,1fr))}.calgrid.cz2{grid-template-columns:repeat(3,minmax(0,1fr))}.calgrid.cz3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.calgrid.cz2 .mg,.calgrid.cz3 .mg{grid-auto-rows:28px}.calgrid.cz2 .cd,.calgrid.cz3 .cd{width:26px;height:26px;font-size:12px}
 .cd.ls{padding:0}.mbig .bt.ls{width:100%;text-align:left;font-weight:500}
 button.card{width:100%;text-align:left;cursor:pointer;display:block}
+.clrow{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}.clrow:last-child{border-bottom:0}
+.clrow .cdt{font:700 14px/1.3 var(--font),"Noto Sans KR";font-variant-numeric:tabular-nums;color:var(--dim);padding-right:12px;border-right:1px solid var(--line)}
+.clrow .cnm{font:600 15px/1.4 var(--font),"Noto Sans KR";color:var(--ink)}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:560px;width:94vw;padding:16px;max-height:92vh}
 dialog::backdrop{background:rgb(0 0 0/.5)}
 .retro li>span:first-child{flex:1}.retro li{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:4px 0}
@@ -775,10 +782,15 @@ function renderTList() {
   document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { UI.tView = b.dataset.view; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-cy]').forEach((b) => (b.onclick = () => { UI.calYear = +b.dataset.cy; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-cm]').forEach((b) => (b.onclick = () => { UI.calMonth = b.dataset.cm || null; if (UI.calMonth) UI.calYear = +UI.calMonth.slice(0, 4); saveUI(); renderTList(); }));
+  document.querySelectorAll('[data-cz]').forEach((b) => (b.onclick = () => { UI.calZoom = Math.max(0, Math.min(CZ.length - 1, czi() + +b.dataset.cz)); saveUI(); renderTList(); }));
   $('#tAdd').onclick = () => quickRecord();
   $('#lAdd').onclick = () => editLesson(null);
   document.querySelectorAll('[data-ls]').forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); editLesson(lessons().find((x) => x.id === b.dataset.ls)); }));
 }
+/* 달력 크기: − / + 로 4단계 (이 기기에 기억) */
+const CZ = [0.55, 0.75, 1, 1.3];
+const czi = () => (Number.isInteger(UI.calZoom) && UI.calZoom >= 0 && UI.calZoom < CZ.length ? UI.calZoom : 1);
+const zoomCtl = () => `<div class="row" role="group" aria-label="달력 크기" style="flex-wrap:nowrap;gap:6px"><button type="button" class="btn sm ghost" data-cz="-1" aria-label="달력 작게" ${czi() <= 0 ? 'disabled' : ''}>−</button><span class="muted">크기</span><button type="button" class="btn sm ghost" data-cz="1" aria-label="달력 크게" ${czi() >= CZ.length - 1 ? 'disabled' : ''}>+</button></div>`;
 /* 달력: 한 해 12달을 한눈에 — 대회 나간 날에 표시, 누르면 그 대회로 */
 function calendarView(list, today) {
   const years = [...new Set([+today.slice(0, 4), ...list.map((t) => +t.start.slice(0, 4))])].sort((a, b) => a - b);
@@ -801,9 +813,10 @@ function calendarView(list, today) {
   }).join('');
   const listY = list.filter((t) => +t.start.slice(0, 4) === y).sort((a, b) => (a.start < b.start ? -1 : 1));
   return `<div class="between" style="margin:14px 0 6px"><button class="btn sm ghost" data-cy="${years[i - 1] || y}" ${i > 0 ? '' : 'disabled'} aria-label="이전 해">‹</button><h2 style="margin:0">${y}년 · 대회 ${inYear}개</h2><button class="btn sm ghost" data-cy="${years[i + 1] || y}" ${i < years.length - 1 ? '' : 'disabled'} aria-label="다음 해">›</button></div>
-  <div class="calgrid">${months}</div>
+  <div class="row" style="justify-content:flex-end;margin:0 0 6px">${zoomCtl()}</div>
+  <div class="calgrid cz${czi()}">${months}</div>
   <p class="how"><span class="cd on" style="display:inline-flex">7</span> 출전 · <span class="cd on med" style="display:inline-flex">7</span> 입상 · <span class="cd on up" style="display:inline-flex">7</span> 예정 · <span class="cd ls" style="display:inline-flex">7</span> 레슨·연습 — 날짜를 누르면 그 대회로, 월 이름을 누르면 그 달만 크게 보여요.</p>
-  ${listY.length ? `<div class="card">${listY.map((t) => `<a href="#td-${esc(t.id)}" class="between" style="padding:6px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start.slice(5).replace('-', '.'))}</span> ${esc(t.name)}</span><span class="tag">${esc(levelLabel(t))}</span></a>`).join('')}</div>` : ''}`;
+  ${listY.length ? `<div class="card">${listY.map((t) => `<a href="#td-${esc(t.id)}" class="clrow"><span class="cdt">${esc(t.start.slice(5).replace('-', '.'))}</span><span class="cnm">${esc(t.name)}</span><span class="tag">${esc(levelLabel(t))}</span></a>`).join('')}</div>` : ''}`;
 }
 function monthView(list, today, byDay) {
   const ym = UI.calMonth, [Y, M] = ym.split('-').map(Number);
@@ -814,10 +827,10 @@ function monthView(list, today, byDay) {
     const ds = `${ym}-${String(d + 1).padStart(2, '0')}`, ts = byDay[ds] || [];
     return `<div class="bc${ds === today ? ' td' : ''}"><i>${d + 1}</i>${ts.map((t) => { const med = t.entries.some((e) => RES[e.result] && RES[e.result] <= 3 && (hasPlayer(e, { uid: ME }) || UI.tTab === 'friends')); return `<a class="bt${ds >= today ? ' up' : ''}${med ? ' med' : ''}" href="#td-${esc(t.id)}" title="${esc(t.name)}">${esc(t.name)}</a>`; }).join('')}${(lessonDays()[ds] || []).map((l) => `<button type="button" class="bt ls" data-ls="${esc(l.id)}" title="${esc(l.body || '')}">${esc(kindText(l))}${l.who ? ' · ' + esc(l.who) : ''}</button>`).join('')}</div>`;
   })].join('');
-  return `<div class="row" style="margin:14px 0 0"><button class="btn sm ghost" data-cm="">‹ 12달 보기</button></div>
+  return `<div class="between" style="margin:14px 0 0"><button class="btn sm ghost" data-cm="">‹ 12달 보기</button>${zoomCtl()}</div>
   <div class="between" style="margin:10px 0 6px"><button class="btn sm ghost" data-cm="${mk(Y, M - 1)}" aria-label="이전 달">‹</button><h2 style="margin:0">${Y}년 ${M}월 · 대회 ${inM.length}개${((n) => (n ? ` · 레슨·연습 ${n}회` : ''))(UI.tTab === 'friends' ? 0 : lessons().filter((l) => l.date.startsWith(ym)).length)}</h2><button class="btn sm ghost" data-cm="${mk(Y, M + 1)}" aria-label="다음 달">›</button></div>
-  <div class="mbig">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<span class="wd">${w}</span>`).join('')}${cells}</div>
-  ${inM.length ? `<div class="card">${inM.map((t) => `<a href="#td-${esc(t.id)}" class="between" style="padding:6px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start.slice(5).replace('-', '.'))}</span> ${esc(t.name)}</span><span class="tag">${esc(levelLabel(t))}</span></a>`).join('')}</div>` : '<p class="muted">이 달에는 대회가 없어요.</p>'}`;
+  <div class="mbig cz${czi()}" style="--cz:${CZ[czi()]}">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<span class="wd">${w}</span>`).join('')}${cells}</div>
+  ${inM.length ? `<div class="card">${inM.map((t) => `<a href="#td-${esc(t.id)}" class="clrow"><span class="cdt">${esc(t.start.slice(5).replace('-', '.'))}</span><span class="cnm">${esc(t.name)}</span><span class="tag">${esc(levelLabel(t))}</span></a>`).join('')}</div>` : '<p class="muted">이 달에는 대회가 없어요.</p>'}`;
 }
 /* 레슨 · 연습 기록 (나만 보임, 내 문서에 저장) */
 const LKIND = { lesson: '레슨', meet: '모임', game: '게임', club: '클럽', etc: '기타' };

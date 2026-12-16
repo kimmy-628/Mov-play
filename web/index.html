@@ -182,6 +182,8 @@ button.card{width:100%;text-align:left;cursor:pointer;display:block}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:560px;width:94vw;padding:16px;max-height:92vh}
 dialog::backdrop{background:rgb(0 0 0/.5)}
 .retro li>span:first-child{flex:1}.retro li{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:4px 0}
+.phgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0 10px}.ph{padding:0;border:0;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--line);cursor:pointer}.ph img{width:100%;height:100%;object-fit:cover;display:block}
+dialog.phbox{padding:10px;max-width:min(96vw,900px)}dialog.phbox img{display:block;max-width:100%;max-height:78vh;margin:0 auto;border-radius:10px}dialog.phbox::backdrop{background:rgb(0 0 0/.8)}
 .retro .done{text-decoration:line-through;color:var(--dim)}
 /* 대회 지도 — 시·도 블록 지도, 누르면 시·군·구로 확대 */
 .kmap{width:100%;max-width:440px;display:block;margin:0 auto}
@@ -667,14 +669,14 @@ function notesBoard(mine) {
   const ns = myNotes(mine), open = ns.filter((n) => !n.done), done = ns.filter((n) => n.done);
   const ms = crewMsgs(), tips = ms.filter((m) => m.to === ME && m.kind === 'tip'), asksMe = ms.filter((m) => m.to === ME && m.kind === 'ask'), myAsks = ms.filter((m) => m.from === ME && m.kind === 'ask'), sent = ms.filter((m) => m.from === ME && m.kind === 'tip');
   const fresh = [...tips, ...asksMe].filter((m) => m.at > (UI.msgSeen || '')).length;
-  const li = (body, sub, btns) => `<li><span style="white-space:pre-line">${esc(body)}<br><span class="muted" style="font-size:12px">${esc(sub)}</span></span><span class="row" style="flex-wrap:nowrap;gap:6px">${btns}</span></li>`;
+  const li = (body, sub, btns, key) => `<li><span style="white-space:pre-line${key ? ';cursor:pointer' : ''}"${key ? ` data-nedit="${esc(key)}" role="button" tabindex="0" title="눌러서 고치기"` : ''}>${esc(body)}<br><span class="muted" style="font-size:12px">${esc(sub)}</span></span><span class="row" style="flex-wrap:nowrap;gap:6px">${btns}</span></li>`;
   const box = (title, arr, how) => `<h3 style="margin:14px 0 4px;font-size:15px">${title} <span class="muted">${arr.length}</span></h3>${arr.length ? `<div class="card" style="margin:4px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${arr.join('')}</ul></div>` : `<p class="muted" style="margin:2px 0 6px">${how}</p>`}`;
   const takenIds = new Set((meDoc().notes || []).map((n) => n.msg).filter(Boolean));
   const other = (m) => (m.from === ME ? m.to : m.from), mk = (m) => `${esc(other(m))}|${esc(m.id)}`;
   let body;
   if (NTAB === 'mine') {
-    body = `${open.length ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${open.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nedit="${esc(n.key)}">고치기</button><button class="btn sm lime" data-ndone="${esc(n.key)}">좋아졌어요</button>`)).join('')}</ul></div>` : '<p class="muted">레슨에서 들은 것, 고치고 싶은 습관을 자유롭게 적어요. 대회 회고의 "개선할 점"도 여기 모여요.</p>'}
-    ${done.length ? `<button type="button" class="btn ghost sm" id="nDoneT" style="margin-top:4px">${NDONE ? '좋아진 것 접기 ▴' : `좋아진 것 ${done.length}개 보기 ▾`}</button>${NDONE ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${done.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nundo="${esc(n.key)}">다시 연습</button><button class="btn sm ghost" data-nedit="${esc(n.key)}">고치기</button>`)).join('')}</ul></div>` : ''}` : ''}`;
+    body = `${open.length ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${open.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nedit="${esc(n.key)}">고치기</button><button class="btn sm lime" data-ndone="${esc(n.key)}">좋아졌어요</button>`, n.key)).join('')}</ul></div>` : '<p class="muted">레슨에서 들은 것, 고치고 싶은 습관을 자유롭게 적어요. 대회 회고의 "개선할 점"도 여기 모여요.</p>'}
+    ${done.length ? `<button type="button" class="btn ghost sm" id="nDoneT" style="margin-top:4px">${NDONE ? '좋아진 것 접기 ▴' : `좋아진 것 ${done.length}개 보기 ▾`}</button>${NDONE ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${done.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nundo="${esc(n.key)}">다시 연습</button><button class="btn sm ghost" data-nedit="${esc(n.key)}">고치기</button>`, n.key)).join('')}</ul></div>` : ''}` : ''}`;
   } else if (!friendIds().length) {
     body = '<p class="muted">크루를 연결하면 서로 해주는 말과, 크루가 봐줬으면 하는 것을 여기서 나눠요. <a href="#crew">크루 탭에서 연결하기</a></p>';
   } else {
@@ -738,7 +740,7 @@ function wireNotes() {
   document.querySelectorAll('[data-nt]').forEach((b) => (b.onclick = () => { NTAB = b.dataset.nt; if (NTAB === 'crew') { UI.msgSeen = new Date().toISOString(); saveUI(); } re(); }));
   if ($('#nAdd')) $('#nAdd').onclick = () => (NTAB === 'mine' ? editNote(null) : sendCrew());
   if ($('#nDoneT')) $('#nDoneT').onclick = () => { NDONE = !NDONE; re(); };
-  document.querySelectorAll('[data-nedit]').forEach((b) => (b.onclick = () => editNote(b.dataset.nedit)));
+  document.querySelectorAll('[data-nedit]').forEach((b) => { b.onclick = () => editNote(b.dataset.nedit); if (b.tagName === 'SPAN') b.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); editNote(b.dataset.nedit); } }; });
   document.querySelectorAll('[data-ndone]').forEach((b) => (b.onclick = async () => { b.disabled = true; await noteSet(b.dataset.ndone, (x) => { x.status = 'done'; x.done_at = todayStr(); }); toast('좋아졌어요! 👏'); re(); }));
   document.querySelectorAll('[data-nundo]').forEach((b) => (b.onclick = async () => { b.disabled = true; await noteSet(b.dataset.nundo, (x) => { x.status = 'open'; delete x.done_at; }); re(); }));
   const findMsg = (v) => { const [u, id] = v.split('|'); return { u, m: crewMsgs().find((x) => x.id === id) }; };
@@ -891,10 +893,11 @@ function renderTDetail(id) {
   ${t.memo ? `<div class="card">${esc(t.memo)}</div>` : ''}
   <div class="card">${t.entries.map(ent).join('') || '<p class="muted">종목이 없어요</p>'}</div>
   ${canEdit ? '<div class="row"><button class="btn lime" id="tEdit">고치기 · 종목 추가</button><a class="btn ghost" href="#find" id="tFind">이 대회 급수 찾기</a></div>' : `<div class="row"><button class="btn ghost" id="tJoin">이 대회에 내 종목 추가</button></div>`}
+  ${photoSection(t, canEdit)}
   ${videoSection(t, canEdit)}
   ${mineIn ? `<h2>회고 <span class="muted" style="font-size:13px;font-weight:400">나만 보임</span></h2><div class="card retro">${Object.entries(R).map(([k, lab]) => `<h3>${lab}</h3><ul style="list-style:none;margin:0;padding:0">${(p.retros || []).filter((r) => r.kind === k).map((r) => `<li><span class="${r.status === 'done' ? 'done' : ''}">${esc(r.body)}</span><span class="row" style="flex:none">${k === 'try' ? `<button class="btn sm ghost" data-rt="${esc(r.id)}">${r.status === 'done' ? '다시 연습' : '좋아졌어요'}</button>` : ''}<button class="btn sm del" data-rd="${esc(r.id)}" aria-label="지우기">✕</button></span></li>`).join('')}</ul>
     <div class="row" style="flex-wrap:nowrap"><input data-ra="${k}" maxlength="200" placeholder="${lab} 적기"><button class="btn sm ghost" data-rb="${k}">추가</button></div>`).join('')}</div>` : ''}`;
-  wireVideos(t); wireAsks(tAsks);
+  wireVideos(t); wirePhotos(t); wireAsks(tAsks);
   if ($('#tEdit')) $('#tEdit').onclick = () => editTourney(t);
   if ($('#resGo')) $('#resGo').onclick = () => editTourney(t);
   if ($('#tJoin')) $('#tJoin').onclick = () => editTourney(t, { joinOnly: true });
@@ -903,6 +906,52 @@ function renderTDetail(id) {
   document.querySelectorAll('[data-rb]').forEach((b) => (b.onclick = () => { const k = b.dataset.rb, inp = $(`[data-ra=${k}]`), body = inp.value.trim(); if (!body) return; const d = pp(); (d.retros ||= []).push({ id: nid(), kind: k, body, status: 'open', at: todayStr() }); savePriv(id, d); renderTDetail(id); }));
   document.querySelectorAll('[data-rt]').forEach((b) => (b.onclick = () => { const d = pp(), r = d.retros.find((x) => x.id === b.dataset.rt); r.status = r.status === 'done' ? 'open' : 'done'; savePriv(id, d); renderTDetail(id); }));
   document.querySelectorAll('[data-rd]').forEach((b) => (b.onclick = () => { const d = pp(); d.retros = d.retros.filter((x) => x.id !== b.dataset.rd); savePriv(id, d); renderTDetail(id); }));
+}
+
+/* 대회 사진 — 같이 찍은 사진을 대회마다 모아 봐요 (올릴 때 1600px JPEG로 줄여요) */
+const MAX_PHOTOS = 60;
+function photoSection(t, canEdit) {
+  const ps = (t.photos || []).filter((p) => videoSrc(p));
+  if (!ps.length && !canEdit) return '';
+  return `<div class="between"><h2>대회 사진 <span class="muted" style="font-size:13px;font-weight:400">${ps.length}장</span></h2>${canEdit && ps.length < MAX_PHOTOS ? `<label class="btn sm lime" style="cursor:pointer">+ 사진 올리기<input type="file" accept="image/*" multiple id="phUp" hidden></label>` : ''}</div>
+  <p class="muted" id="phMsg" style="margin:-4px 0 6px"></p>
+  ${ps.length ? `<div class="phgrid">${ps.map((p, i) => `<button type="button" class="ph" data-ph="${i}" aria-label="사진 ${i + 1} 크게 보기"><img src="${esc(videoSrc(p))}" alt="" loading="lazy"></button>`).join('')}</div>` : '<p class="muted">같이 찍은 사진을 올려 보세요. 이 대회에 같이 나간 사람과 크루가 같이 봐요.</p>'}`;
+}
+async function shrinkImg(f) {
+  try {
+    const bmp = await createImageBitmap(f, { imageOrientation: 'from-image' }), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const b = await new Promise((r) => c.toBlob(r, 'image/jpeg', 0.82));
+    return b ? new File([b], 'photo.jpg', { type: 'image/jpeg' }) : f;
+  } catch (e) { return f; }
+}
+function wirePhotos(t) {
+  const inp = $('#phUp'), msg = $('#phMsg');
+  if (inp) inp.onchange = async () => {
+    const fs = [...inp.files].filter((f) => /^image\//.test(f.type)), room = MAX_PHOTOS - (t.photos || []).length;
+    if (!fs.length) return;
+    const assets = await claude.use('assets');
+    if (!assets) { msg.textContent = '이 화면에서는 사진을 올릴 수 없어요.'; return; }
+    const pick = fs.slice(0, Math.max(0, room)), out = [];
+    try {
+      for (let i = 0; i < pick.length; i++) { msg.textContent = `올리는 중… ${i + 1}/${pick.length} 화면을 닫지 마세요`; const r = await assets.upload(await shrinkImg(pick[i])); out.push({ id: r.id, by: ME, at: new Date().toISOString() }); }
+    } catch (e) { msg.textContent = '일부를 올리지 못했어요: ' + ((e && e.message) || e); }
+    if (out.length) { await patchT(t.id, (x) => { x.photos = [...(x.photos || []), ...out].slice(0, MAX_PHOTOS); }); toast(`사진 ${out.length}장을 올렸어요${fs.length > pick.length ? ` (대회당 ${MAX_PHOTOS}장까지)` : ''}`); renderTDetail(t.id); }
+  };
+  document.querySelectorAll('[data-ph]').forEach((b) => (b.onclick = () => {
+    const ps = (t.photos || []).filter((p) => videoSrc(p)); let i = +b.dataset.ph;
+    const d = document.createElement('dialog'); d.className = 'phbox';
+    const draw = () => { const p = ps[i], mineP = p.by === ME || t.by === ME;
+      d.innerHTML = `<img src="${esc(videoSrc(p))}" alt="대회 사진 ${i + 1}"><div class="between" style="margin-top:8px;gap:8px"><span class="muted">${i + 1} / ${ps.length}${p.by ? ' · ' + esc(nameOf({ uid: p.by })) : ''}</span><span class="row" style="flex-wrap:nowrap;gap:6px">${ps.length > 1 ? '<button class="btn sm ghost" data-pv="-1" aria-label="이전">‹</button><button class="btn sm ghost" data-pv="1" aria-label="다음">›</button>' : ''}${mineP ? '<button class="btn sm del" data-pdel>지우기</button>' : ''}<button class="btn sm" data-pclose>닫기</button></span></div>`;
+      d.querySelectorAll('[data-pv]').forEach((x) => (x.onclick = () => { i = (i + +x.dataset.pv + ps.length) % ps.length; draw(); }));
+      d.querySelector('[data-pclose]').onclick = () => d.close();
+      const del = d.querySelector('[data-pdel]'); if (del) del.onclick = async () => { if (!confirmDel(del)) return; await patchT(t.id, (x) => { x.photos = (x.photos || []).filter((y) => y.id !== p.id); }); try { const a = await claude.use('assets'); if (a) await a.delete(p.id); } catch (e) {} toast('사진을 지웠어요'); d.close(); renderTDetail(t.id); };
+    };
+    const confirmDel = (btn) => { if (btn.dataset.sure) return true; btn.dataset.sure = 1; btn.textContent = '한 번 더 누르면 지워요'; return false; };
+    d.addEventListener('close', () => d.remove()); d.addEventListener('click', (ev) => { if (ev.target === d) d.close(); });
+    document.body.appendChild(d); draw(); d.showModal();
+  }));
 }
 
 /* 경기 영상 — 경기마다 영상 파일(32MB까지) 또는 링크(유튜브·드라이브) */
@@ -1400,17 +1449,18 @@ function renderApplyList() {
   $('#view').innerHTML = `<div class="between"><h1>대회</h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
   <p class="sub">나갈 대회의 요강을 올리면, 지금까지 기록으로 <b>가장 낮게 나갈 수 있는 급수</b>를 알려 주고 신청까지 챙겨요.</p>
   ${up.length ? (() => { const todo = up.filter((t) => !appliedT(t)), done = up.filter(appliedT);
-    return `<h2>신청 가능 대회 : 총 ${todo.length}개</h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 대회를 눌러 근거를 보고 신청할 종목을 골라요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 위꾹 같은 대회 접수 플랫폼에서 꼭 확인해 주세요.</p>' : ''}${todo.length ? `<div class="card clist">${todo.map((t) => applyCard(t, true)).join('')}</div>` : '<p class="muted">신청 가능 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
+    return `<h2>신청 가능 대회 : 총 ${todo.length}개</h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 대회를 눌러 근거를 보고 신청할 종목을 골라요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 대회 접수처에서 꼭 확인해 주세요.</p>' : ''}${todo.length ? `<div class="card clist">${todo.map((t) => applyCard(t, true)).join('')}</div>` : '<p class="muted">신청 가능 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
   ${up.length ? '' : `<div class="card"><b>다가오는 대회가 없어요</b><p class="muted" style="margin:4px 0 10px">다른 사람이 올린 대회에서 찾거나, 요강 캡처·PDF로 새 대회를 올려 주세요.</p><div class="row"><a class="btn lime" href="#cat">대회 찾기</a><button class="btn ghost" id="aNew2">+ 새 대회 올리기</button></div></div>`}
   ${fr.length ? `<h2>크루가 나가는 대회</h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
-  <div class="between"><h2>전국 대회 ${allUp.length}</h2><a class="btn ghost sm" href="#cat">목록 보기</a></div>
-  <p class="how" style="margin:-4px 0 6px">지역을 누르면 그 지역 대회로 확대해요.${mineOn ? ` 내 지역(${esc(myR.join('·'))}) 밖은 흐리게 보여요.` : ''}</p>
-  <div class="catwrap apwrap"><div class="catside"><div class="card">${regionMap(regionCounts(allUp), '', mineOn ? new Set(myR) : null)}</div></div>
+  <div class="between"><h2>전국 대회 ${allUp.length}</h2><span class="row"><button type="button" class="btn ghost sm" data-maptog aria-pressed="${!UI.noMap}">${UI.noMap ? '지도 보기' : '지도 숨기기'}</button><a class="btn ghost sm" href="#cat">목록 보기</a></span></div>
+  ${UI.noMap ? '' : `<p class="how" style="margin:-4px 0 6px">지역을 누르면 그 지역 대회로 확대해요.${mineOn ? ` 내 지역(${esc(myR.join('·'))}) 밖은 흐리게 보여요.` : ''}</p>`}
+  <div class="${UI.noMap ? '' : 'catwrap apwrap'}">${UI.noMap ? '' : `<div class="catside"><div class="card">${regionMap(regionCounts(allUp), '', mineOn ? new Set(myR) : null)}</div></div>`}
   <div class="catlist">${allUp.slice().sort((a, b) => (a.start < b.start ? -1 : 1)).map(applyCard).join('') || '<p class="muted">아직 올라온 대회가 없어요.</p>'}</div></div>
   <a class="card between" href="#find"><span><b>빠른 계산</b><br><span class="muted">대회 추가 없이 요강만 골라 급수 계산해 보기</span></span><span aria-hidden="true">›</span></a>`;
   $('#aNew').onclick = () => editTourney(null, { plan: true });
   if ($('#aNew2')) $('#aNew2').onclick = () => editTourney(null, { plan: true });
   wireMap($('#view'), (sd) => { const c = UI.cat || { when: 'all', level: '' }; UI.cat = { ...c, sido: sd, sgg: '', mine: !!(c.mine && myR.includes(sd)) }; saveUI(); location.hash = '#cat'; });
+  document.querySelectorAll('[data-maptog]').forEach((b) => (b.onclick = () => { UI.noMap = !UI.noMap; saveUI(); route('keep'); }));
   document.querySelectorAll('[data-watch]').forEach((b) => (b.onclick = async () => { await patchT(b.dataset.watch, (x) => { x.watch = [...new Set([...(x.watch || []), ME])]; }); location.hash = '#td-' + b.dataset.watch; }));
 }
 /* 신청 화면 (대회 전) */
@@ -1643,9 +1693,9 @@ function renderCatalog() {
   $('#view').innerHTML = `<p><a href="#apply">← 대회</a></p><div class="between"><h1>대회 찾기</h1><button class="btn lime sm" id="cNew">+ 새 대회 올리기</button></div>
   <p class="sub">MoV-play 사용자들이 요강을 올린 다가오는 대회 ${total}개예요. 찾는 대회가 없으면 요강 캡처로 올려 주세요. 다른 사람들도 같이 쓰게 돼요.</p>
   <div class="seg" role="group" aria-label="지역 범위"><button data-scope="all" aria-pressed="${!useMine}">전국</button><button data-scope="mine" aria-pressed="${useMine}">내 지역${my.length ? ` (${esc(my.join('·'))})` : ''}</button></div>
-  <div class="between" style="margin:4px 0"><span class="muted">${useMine ? '내 지역 대회만 보여요' : '지역을 누르면 시·군·구로 확대돼요'}</span><button class="btn sm ghost" id="cMy">내 지역 설정</button></div>
+  <div class="between" style="margin:4px 0"><span class="muted">${useMine ? '내 지역 대회만 보여요' : '지역을 누르면 시·군·구로 확대돼요'}</span><span class="row"><button type="button" class="btn sm ghost" data-maptog aria-pressed="${!UI.noMap}">${UI.noMap ? '지도 보기' : '지도 숨기기'}</button><button class="btn sm ghost" id="cMy">내 지역 설정</button></span></div>
   <div class="catwrap"><div class="catside"><div class="card">
-    ${zoom ? zoomHtml : regionMap(counts, f.sido, useMine ? new Set(my) : null)}
+    ${zoom ? zoomHtml : UI.noMap ? `<div class="row mapchips" role="group" aria-label="지역 고르기">${SIDO.filter((sd) => counts[sd]).map((sd) => `<button class="chip" data-sd="${sd}" aria-pressed="${f.sido === sd}">${sd} ${counts[sd]}</button>`).join('') || '<span class="how">아직 지역이 들어간 대회가 없어요.</span>'}</div>` : regionMap(counts, f.sido, useMine ? new Set(my) : null)}
     ${!zoom && counts['?'] ? `<div class="row" style="margin-top:8px"><button class="chip" data-sd="?" aria-pressed="${f.sido === '?'}">지역 미입력 ${counts['?']}</button></div>` : ''}
     <div class="row" style="margin-top:8px" role="group" aria-label="기간">${[['all', '전체'], ['this', '이번 달'], ['next', '다음 달']].map(([k, v]) => `<button class="chip" data-when="${k}" aria-pressed="${f.when === k}">${v}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px" role="group" aria-label="규모">${[['', '모든 규모'], ['national', '전국대회'], ['local', '시·구 대회']].map(([k, v]) => `<button class="chip" data-lvf="${k}" aria-pressed="${f.level === k}">${v}</button>`).join('')}</div>
@@ -1658,6 +1708,7 @@ function renderCatalog() {
   document.querySelectorAll('[data-sgg]').forEach((b) => (b.onclick = () => { f.sgg = b.dataset.sgg; saveUI(); renderCatalog(); }));
   document.querySelectorAll('[data-scope]').forEach((b) => (b.onclick = () => { if (b.dataset.scope === 'mine' && !my.length) return pickRegions(); f.mine = b.dataset.scope === 'mine'; f.sido = ''; f.sgg = ''; saveUI(); renderCatalog(); }));
   $('#cMy').onclick = pickRegions;
+  document.querySelectorAll('[data-maptog]').forEach((b) => (b.onclick = () => { UI.noMap = !UI.noMap; saveUI(); renderCatalog(); }));
   document.querySelectorAll('[data-when]').forEach((b) => (b.onclick = () => { f.when = b.dataset.when; saveUI(); renderCatalog(); }));
   document.querySelectorAll('[data-lvf]').forEach((b) => (b.onclick = () => { f.level = b.dataset.lvf; saveUI(); renderCatalog(); }));
   $('#cNew').onclick = () => editTourney(null, { plan: true });
