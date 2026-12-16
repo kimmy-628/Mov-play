@@ -500,9 +500,9 @@ window.addEventListener('hashchange', () => route());
 UI.tTab = 'mine';   // 앱을 열면 기록 탭은 늘 '내 대회'부터
 document.querySelector('.nav a[href="#t"]')?.addEventListener('click', () => { UI.tTab = 'mine'; saveUI(); if (location.hash === '#t') route('keep'); });
 
-function modal(html, onOk, okLabel = '저장') {
+function modal(html, onOk, okLabel = '저장', cancelLabel = '취소') {
   const d = document.createElement('dialog');
-  d.innerHTML = `<form method="dialog">${html}<div class="row" style="justify-content:flex-end;margin-top:14px;position:sticky;bottom:-16px;background:var(--card);padding:8px 0"><button class="btn ghost" value="cancel" formnovalidate>취소</button><button class="btn lime" value="ok">${esc(okLabel)}</button></div></form>`;
+  d.innerHTML = `<form method="dialog">${html}<div class="row" style="justify-content:flex-end;margin-top:14px;position:sticky;bottom:-16px;background:var(--card);padding:8px 0"><button class="btn ghost" value="cancel" formnovalidate>${esc(cancelLabel)}</button><button class="btn lime" value="ok">${esc(okLabel)}</button></div></form>`;
   document.body.appendChild(d);
   const form = d.querySelector('form');
   form.addEventListener('submit', async (ev) => {
@@ -1021,7 +1021,7 @@ async function addFriendByCode(raw) {
 
 /* ================= 신청 — 다가오는 대회: 요강 → 출전 가능 급수 → 신청 ================= */
 const EVENT_FULL = { SG: '단식', MD: '남자복식', WD: '여자복식', XD: '혼합복식' };
-const STATUS = [['plan', '신청 전'], ['applied', '신청 완료'], ['paid', '입금 완료']];
+const STATUS = [['plan', '접수 전'], ['applied', '접수 완료'], ['paid', '입금 완료']];
 const isAdmin = () => (ST.CFG.admins || []).includes(ME);
 const verified = (t) => !!t.verified;
 const regionLabel = (t) => [t.sido, t.sigungu].filter(Boolean).join(' ');
@@ -1045,7 +1045,7 @@ function applySummary(t) {
   if (!t.rb || !rbById(t.rb)) return { tag: '요강 필요', cls: 'warn', text: '요강을 올리면 출전 가능 급수를 알려 줘요' };
   if (!mine.length) return { tag: '급수 확인', cls: 'lime', text: '출전 가능 급수를 확인하고 신청할 종목을 골라요' };
   const left = mine.filter((e) => statusOf(e) === 'plan').length;
-  return { tag: left ? `신청 전 ${left}` : '신청 완료', cls: left ? 'warn' : 'ok', text: mine.map((e) => `${EVENT[e.event]} ${e.grade} · ${e.players.filter((p) => p.uid !== ME).map(nameOf).join('') || '단식'} · ${STATUS.find(([k]) => k === statusOf(e))[1]}`).join('\n') };
+  return { tag: left ? `접수 전 ${left}` : '접수 완료', cls: left ? 'warn' : 'ok', text: mine.map((e) => `${EVENT[e.event]} ${e.grade} · ${e.players.filter((p) => p.uid !== ME).map(nameOf).join('') || '단식'} · ${STATUS.find(([k]) => k === statusOf(e))[1]}`).join('\n') };
 }
 const cut = (s, n = 18) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 function foreignShort(r) {
@@ -1109,22 +1109,24 @@ function renderApplyDetail(t) {
         const done = mine.find((e) => e.event === ev && (row.partner ? e.players.some((pp) => refKey(pp) === refKey(row.partner)) : e.players.length === 1));
         const uns = row.members.some((m) => (m.unsure || []).some((u) => !u.soft));
         return `<details class="elig"><summary><span class="who2">${row.partner ? esc(nameOf(row.partner)) : row.solo ? '나 혼자 기준' : '나'}${row.partner && !row.partner.uid ? ' <span class="tag">친구</span>' : ''}${uns ? ' <span class="tag warn">확인</span>' : ''}</span><b class="gr ${row.grade ? '' : 'no'}">${row.grade ? esc(row.grade) : '불가'}</b>
-          ${row.solo ? '<span class="muted" style="font-size:12px">파트너 없음</span>' : done ? `<span class="tag ok">신청함 ✓</span>` : row.grade ? `<button class="btn sm lime" data-apply="${ev}|${row.partner ? esc(refKey(row.partner)) : ''}|${esc(row.grade)}">이 급수로 신청</button>` : ''}</summary>
+          ${row.solo ? '<span class="muted" style="font-size:12px">파트너 없음</span>' : done ? `<button class="btn sm ghost" data-unapply="${esc(done.id)}" title="신청 취소">신청함 ✓ · 취소</button>` : row.grade ? `<button class="btn sm lime" data-apply="${ev}|${row.partner ? esc(refKey(row.partner)) : ''}|${esc(row.grade)}">이 급수로 신청</button>` : ''}</summary>
           ${resultCard(`${EVENT[ev]} · ${row.ppl.map((x) => x.name).join(' + ')}`, row.grade, row.members, row.ppl, r.partner && r.partner.grade === 'higher' && row.partner ? '요강: 파트너와 급수가 다르면 높은 쪽' : '')}</details>`;
       }).join('')}`;
     }).join('') || '<p class="muted">이 요강에 내가 나갈 수 있는 종목이 없어요.</p>';
   }
   const myCard = (e) => {
     const st = statusOf(e), fee = p.fees?.[e.id] || '';
-    return `<div class="sheet-entry"><div class="between"><b>${EVENT_FULL[e.event]} · ${esc(e.grade)}</b><button class="btn sm del" data-unapply="${esc(e.id)}">빼기</button></div>
+    return `<div class="sheet-entry"><div class="between"><b>${EVENT_FULL[e.event]} · ${esc(e.grade)}</b><button class="btn sm del" data-unapply="${esc(e.id)}">신청 취소</button></div>
       <div class="muted">${e.players.map((pp) => esc(nameOf(pp))).join(' + ')}${e.age ? ' · ' + esc(e.age) : ''}</div>
-      <div class="row" style="margin-top:8px" role="group" aria-label="신청 상태">${STATUS.map(([k, v]) => `<button class="chip" data-st="${esc(e.id)}|${k}" aria-pressed="${st === k}">${v}</button>`).join('')}</div>
+      <p class="how" style="margin:8px 0 0">대회 주최측 접수 상태</p>
+      <div class="row" style="margin-top:4px" role="group" aria-label="대회 주최측 접수 상태">${STATUS.map(([k, v]) => `<button class="chip" data-st="${esc(e.id)}|${k}" aria-pressed="${st === k}">${v}</button>`).join('')}</div>
       <div class="grid2" style="margin-top:8px"><label class="f">연령대<input data-age="${esc(e.id)}" value="${esc(e.age || '')}" list="ageList2" maxlength="16" placeholder="예: 20대"></label><label class="f">참가비 (나만 보임)<input data-fee="${esc(e.id)}" type="number" inputmode="numeric" min="0" value="${fee}"></label></div>
       <button class="btn sm ghost" style="margin-top:8px" data-copy="${esc(e.id)}">신청서에 넣을 내용 복사</button></div>`;
   };
   $('#view').innerHTML = `<p><a href="#apply">← 신청</a></p>
   <p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} · <b style="color:var(--ink)">${dDay(t.start)}</b>${t.level ? ' · ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
   <p class="muted">${[regionLabel(t), t.place, t.host].filter(Boolean).map(esc).join(' · ')}</p>
+  ${watching ? '<div class="row" style="justify-content:flex-end;margin:-6px 0 8px"><button class="btn sm ghost" id="unwatchMe">내 대회에서 빼기</button></div>' : ''}
   ${!watching ? '<div class="card between" style="border-color:var(--lime)"><span>이 대회에 나갈 생각이면 <b>내 대회</b>로 담아 두세요. 신청 탭과 홈에 보여요.</span><button class="btn lime sm" id="watchMe">내 대회로 담기</button></div>' : ''}
   ${infoStatusCard(t)}
   <div class="card">
@@ -1171,7 +1173,18 @@ function renderApplyDetail(t) {
     });
     toast(`${EVENT[evn]} ${grade} — 신청 목록에 넣었어요`);
   }));
-  document.querySelectorAll('[data-unapply]').forEach((b) => (b.onclick = () => modal('<h2 style="margin-top:0">이 종목을 뺄까요?</h2>', async () => { await patchT(t.id, (x) => { x.entries = x.entries.filter((e) => e.id !== b.dataset.unapply); x.people = peopleOf(x.entries); }); return true; }, '빼기')));
+  document.querySelectorAll('[data-unapply]').forEach((b) => (b.onclick = (ev) => {
+    ev.preventDefault(); ev.stopPropagation();
+    const e = t.entries.find((y) => y.id === b.dataset.unapply); if (!e) return;
+    const pals = e.players.filter((pp) => pp.uid !== ME).map(nameOf).join(', ');
+    modal(`<h2 style="margin-top:0">${EVENT_FULL[e.event]} ${esc(e.grade)} 신청을 취소할까요?</h2><p class="muted">내 신청 목록에서 빠져요.${pals ? ` 같이 적힌 ${esc(pals)} 님 화면에서도 같이 빠져요.` : ''}</p>${statusOf(e) !== 'plan' ? '<p class="unsure" style="margin:0">대회 주최측에 이미 접수했다면, 주최측에도 따로 취소를 알려 주세요.</p>' : ''}`,
+      async () => { await patchT(t.id, (x) => { x.entries = x.entries.filter((y) => y.id !== e.id); x.people = peopleOf(x.entries); }); toast('신청을 취소했어요'); return true; }, '신청 취소하기', '그대로 두기');
+  }));
+  if ($('#unwatchMe')) $('#unwatchMe').onclick = () => {
+    const n = mine.length;
+    modal(`<h2 style="margin-top:0">내 대회에서 뺄까요?</h2><p class="muted">홈과 신청 탭에서 이 대회가 안 보여요. 대회 정보는 그대로 남아서 대회 찾기에서 다시 담을 수 있어요.</p>${n ? `<p class="unsure" style="margin:0">신청해 둔 종목 ${n}개도 같이 취소돼요. 같이 적힌 파트너 화면에서도 빠져요.</p>` : ''}`,
+      async () => { await patchT(t.id, (x) => { x.watch = (x.watch || []).filter((u) => u !== ME); x.entries = x.entries.filter((y) => !hasPlayer(y, { uid: ME })); x.people = peopleOf(x.entries); }); toast('내 대회에서 뺐어요'); location.hash = '#apply'; return true; }, '빼기', '그대로 두기');
+  };
   document.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { const [eid, st] = b.dataset.st.split('|'); patchT(t.id, (x) => { const e = x.entries.find((y) => y.id === eid); if (e) e.status = st; }); }));
   document.querySelectorAll('[data-age]').forEach((inp) => (inp.onchange = () => patchT(t.id, (x) => { const e = x.entries.find((y) => y.id === inp.dataset.age); if (e) e.age = inp.value.trim().slice(0, 16); })));
   document.querySelectorAll('[data-fee]').forEach((inp) => (inp.onchange = () => { const d = clone(priv(t.id)); d.fees = d.fees || {}; const n = Math.max(0, parseInt(inp.value, 10) || 0); if (n) d.fees[inp.dataset.fee] = n; else delete d.fees[inp.dataset.fee]; savePriv(t.id, d); }));
