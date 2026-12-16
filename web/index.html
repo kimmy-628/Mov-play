@@ -551,6 +551,7 @@ function renderHome() {
   ${fnew.length ? `<div class="card" style="border-color:var(--lime)"><div class="between"><b>${fnew.length > 3 ? `파트너가 같이 나간 대회 ${fnew.length}개를 기록에 넣었어요` : '파트너가 같이 나간 기록을 올렸어요'}</b><button class="btn sm ghost" id="seenAll">확인</button></div>${fnew.length > 3 ? `<p class="muted" style="margin:4px 0 0">${esc([...new Set(fnew.map((t) => nameOf({ uid: t.by })))].join(', '))}님 · <a href="#t">기록 탭에서 보기</a></p>` : `<ul style="margin:6px 0;padding-left:18px">${fnew.map((t) => `<li><a href="#td-${esc(t.id)}">${esc(t.name)}</a> <span class="muted">· ${esc(nameOf({ uid: t.by }))}</span></li>`).join('')}</ul>`}</div>` : ''}
   ${soon.length ? `<div class="unsure"><b>신청 마감 임박</b> ${soon.map((t) => `<a href="#td-${esc(t.id)}">${esc(t.name)}</a> (${dDay(t.deadline)})`).join(', ')}</div>` : ''}
   <div class="between"><h2>신청할 대회</h2><button class="btn sm lime" id="hNew">+ 새 대회</button></div>
+  ${ups.some((t) => !appliedT(t)) ? '<p class="how" style="margin:-4px 0 8px">카드를 눌러 출전 가능 급수를 확인하고 신청할 종목을 골라요.</p>' : ''}
   ${ups.length ? [...ups.filter((t) => !appliedT(t)), ...ups.filter(appliedT)].slice(0, 4).map(applyCard).join('') + (ups.length > 4 ? `<p><a href="#apply">${ups.length - 4}개 더 보기</a></p>` : '') : `<a class="card" href="#apply" style="background:var(--top);color:#F4F3EE;border-color:var(--top)"><b style="color:var(--lime)">다음 대회, 몇 급수로 나갈까?</b><br><span style="font-size:14px;color:#A6ABB3">요강 캡처만 올리면 지금까지 기록으로 가장 낮게 나갈 수 있는 급수를 알려 줘요.</span></a>`}
   ${waiting.length ? `<h2>결과 입력 기다리는 대회</h2>${waiting.sort(sortDesc).slice(0, 3).map(tCard).join('')}` : ''}
   <div class="between"><h2>${year}년 기록</h2><select id="hY" style="width:auto;min-height:36px;padding:4px 8px">${years.map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
@@ -1043,10 +1044,24 @@ function rankPartners(selfRef, ev) {
   const sc = (r) => score[refKey(r)] || { n: 0, last: '' };
   return cands.sort((a, b) => sc(b).n - sc(a).n || (sc(a).last < sc(b).last ? 1 : -1));
 }
+/* 목록 카드에 바로 보여 줄 '나갈 수 있는 급수' (종목마다 가장 자주 같이 나간 파트너 기준) */
+function eligParts(t) {
+  try {
+    const rb = t.rb && rbById(t.rb); if (!rb) return [];
+    const r = rb.rules || {}, meRef = { uid: ME }, meP = personOf(meRef);
+    const offered = r.events_offered && r.events_offered.length ? r.events_offered : ['SG', 'MD', 'WD', 'XD'];
+    return eventsFor(meP.gender).filter((ev) => offered.includes(ev)).map((ev) => {
+      if (ev === 'SG') return { ev, grade: lowestFor(meP, 'SG', r).grade, who: '' };
+      const ps = rankPartners(meRef, ev);
+      if (ps.length) return { ev, grade: lowestForPair(meP, personOf(ps[0]), ev, r).grade, who: nameOf(ps[0]) };
+      return { ev, grade: lowestFor(meP, ev, r).grade, who: '' };
+    });
+  } catch (e) { return []; }
+}
 function applySummary(t) {
   const mine = t.entries.filter((e) => hasPlayer(e, { uid: ME }));
   if (!t.rb || !rbById(t.rb)) return { tag: '요강 필요', cls: 'warn', text: '요강을 올리면 출전 가능 급수를 알려 줘요' };
-  if (!mine.length) return { tag: '급수 확인', cls: 'lime', text: '출전 가능 급수를 확인하고 신청할 종목을 골라요' };
+  if (!mine.length) return { tag: '급수 확인', cls: 'lime', text: '', elig: eligParts(t) };
   const left = mine.filter((e) => statusOf(e) === 'plan').length;
   return { tag: left ? `신청함 · 접수 전 ${left}` : '신청함 · 접수 완료', cls: 'ok', text: mine.map((e) => `${EVENT[e.event]} ${e.grade} · ${e.players.filter((p) => p.uid !== ME).map(nameOf).join('') || '단식'} · ${STATUS.find(([k]) => k === statusOf(e))[1]}`).join('\n') };
 }
@@ -1070,7 +1085,8 @@ function applyCard(t) {
   return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="tag ${s.cls}">${esc(s.tag)}</span></div>
     <div class="n">${esc(t.name)}</div>
     ${conds.length ? `<div class="row" style="gap:6px;margin:2px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
-    <div class="muted" style="white-space:pre-line">${esc(s.text)}${t.deadline && t.deadline >= todayStr() ? `\n신청 마감 ${esc(t.deadline.slice(5).replace('-', '.'))} (${dDay(t.deadline)})` : ''}</div></a>`;
+    ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 17px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> · ${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
+    <div class="muted" style="white-space:pre-line">${esc([s.text, t.deadline && t.deadline >= todayStr() ? `신청 마감 ${t.deadline.slice(5).replace('-', '.')} (${dDay(t.deadline)})` : ''].filter(Boolean).join('\n'))}</div></a>`;
 }
 function renderApplyList() {
   const up = myUpcoming();
@@ -1079,7 +1095,7 @@ function renderApplyList() {
   $('#view').innerHTML = `<div class="between"><h1>신청</h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
   <p class="sub">나갈 대회의 요강을 올리면, 지금까지 기록으로 <b>가장 낮게 나갈 수 있는 급수</b>를 알려 주고 신청까지 챙겨요.</p>
   ${up.length ? (() => { const todo = up.filter((t) => !appliedT(t)), done = up.filter(appliedT);
-    return `<h2>신청할 대회 ${todo.length}</h2>${todo.map(applyCard).join('') || '<p class="muted">신청할 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
+    return `<h2>신청할 대회 ${todo.length}</h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 카드를 눌러 근거를 보고 신청할 종목을 골라요.</p>' : ''}${todo.map(applyCard).join('') || '<p class="muted">신청할 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
   ${up.length ? '' : `<div class="card"><b>다가오는 대회가 없어요</b><p class="muted" style="margin:4px 0 10px">다른 사람이 올린 대회에서 찾거나, 요강 캡처·PDF로 새 대회를 올려 주세요.</p><div class="row"><a class="btn lime" href="#cat">대회 찾기</a><button class="btn ghost" id="aNew2">+ 새 대회 올리기</button></div></div>`}
   ${fr.length ? `<h2>파트너가 나가는 대회</h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
   <div class="between"><h2>전국 대회 ${allUp.length}</h2><a class="btn ghost sm" href="#cat">목록 보기</a></div>
