@@ -1091,7 +1091,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
   const hideEntries = plan || (t && isUpcoming(t) && !joinOnly && !entries.length);
   if (!entries.length && !hideEntries) entries.push({ id: nid(), event: 'XD', grade: 'D', players: [{ uid: ME }], result: 'pending', matches: [] });
   const d = modal(`<h2 style="margin-top:0">${plan ? '새 대회' : isNew ? '지난 대회 기록' : joinOnly ? '내 종목 추가' : '대회 고치기'}</h2>${plan ? '<p class="muted" style="margin-top:-6px">요강을 넣으면 대회 정보와 급수 규칙이 한 번에 들어가요. 종목은 저장한 뒤 출전 가능 급수를 보고 골라요.</p>' : ''}
-    <div class="card" style="margin:0 0 12px;border-color:var(--lime)" ${joinOnly ? 'hidden' : ''}><b>자동 채우기</b>
+    <div class="card" style="margin:0 0 12px;border-color:var(--lime)" ${joinOnly || (!plan && !(t && isUpcoming(t))) ? 'hidden' : ''}><b>자동 채우기</b>
       <p class="muted" id="aHow" style="margin:2px 0 8px">요강·대회 결과 스크린샷이나 PDF를 넣으면 AI가 읽어서 아래 칸을 채워요. 채운 뒤 꼭 확인해 주세요.</p>
       <label class="f">스크린샷 · PDF (여러 개 가능)<input id="aF" type="file" accept="image/*,application/pdf,.pdf" multiple></label>
       <label class="f" style="margin-top:8px">대회 링크<input id="aU" type="url" placeholder="https://" value="${esc(base.link || '')}"></label>
