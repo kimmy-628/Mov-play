@@ -113,6 +113,8 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 .tbar{width:100%;min-height:48px;margin:8px 0}
 .ask{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.qr{margin:0 0 14px}.qr>b{font-size:15px}
 .htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}.htab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:68px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;font-size:14px;cursor:pointer}.htab b{font:italic 800 24px/1.1 Archivo,sans-serif}.htab[aria-selected=true]{border-color:var(--lime);box-shadow:inset 0 0 0 2px var(--lime)}.hlist{margin-bottom:6px}
+.clist{padding:2px 14px}.clist .tcard{margin:0;padding:10px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:14px}.clist .tcard:last-child{border-bottom:0}.clist .tcard .n{font-size:15px;margin:2px 0 4px}.clist .tcard .d{font-size:12px}.clist .tcard .muted{font-size:13px}.clist .tcard b[style*="17px"]{font-size:15px!important}
+.cfold>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px}.cfold>summary::-webkit-details-marker{display:none}.clist .cfold .d{font-size:15px}.clist .cfold .n{font-size:16px;margin:0}.cfold>summary .n::after{content:' ▸';color:var(--dim);font-weight:400}.cfold[open]>summary .n::after{content:' ▾'}.cbody{padding:8px 0 2px}
 .tcard.applied{opacity:.5}.tcard.applied:focus-visible{opacity:.85}@media (hover:hover){.tcard.applied:hover{opacity:.85}}
 .entry{border-top:1px solid var(--line);padding:10px 0}
 .entry:first-child{border-top:0}
@@ -162,14 +164,21 @@ button.mh{width:100%;border:0;background:transparent;padding:2px 4px;cursor:poin
 button.mh:hover{background:var(--bg)}
 .mbig{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .mbig .wd{font-size:12px;color:var(--dim);text-align:center;padding:2px 0}
-.mbig .bc{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:76px;padding:4px;display:flex;flex-direction:column;gap:2px}
+.mbig .bc{background:var(--card);border:1px solid var(--line);border-radius:10px;min-height:calc(76px * var(--cz,1));padding:4px;display:flex;flex-direction:column;gap:2px}
 .mbig .bc.td{border-color:var(--ink)}
 .mbig .bc>i{font:italic 800 14px/1.2 Archivo;color:var(--dim)}
 .mbig .bt{display:block;font-size:11px;line-height:1.25;padding:2px 4px;border-radius:6px;background:var(--ink);color:var(--bg);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mbig .bt.med{background:#E9C64B;color:#0E0F12}.mbig .bt.up{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--lime)}
 .cd.ls,.mbig .bt.ls{border:0;cursor:pointer;background:var(--line);color:var(--ink);font-weight:700}
+.mbig.cz0 .bt{font-size:10px}.mbig.cz0 .bc>i{font-size:12px}.mbig.cz3 .bt{font-size:12px}
+.calgrid.cz0{grid-template-columns:repeat(4,minmax(0,1fr))}.calgrid.cz2{grid-template-columns:repeat(2,minmax(0,1fr))}.calgrid.cz3{grid-template-columns:minmax(0,1fr)}
+@media(min-width:620px){.calgrid.cz0{grid-template-columns:repeat(6,minmax(0,1fr))}.calgrid.cz2{grid-template-columns:repeat(3,minmax(0,1fr))}.calgrid.cz3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.calgrid.cz2 .mg,.calgrid.cz3 .mg{grid-auto-rows:28px}.calgrid.cz2 .cd,.calgrid.cz3 .cd{width:26px;height:26px;font-size:12px}
 .cd.ls{padding:0}.mbig .bt.ls{width:100%;text-align:left;font-weight:500}
 button.card{width:100%;text-align:left;cursor:pointer;display:block}
+.clrow{display:grid;grid-template-columns:3.4em minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}.clrow:last-child{border-bottom:0}
+.clrow .cdt{font:700 14px/1.3 var(--font),"Noto Sans KR";font-variant-numeric:tabular-nums;color:var(--dim);padding-right:12px;border-right:1px solid var(--line)}
+.clrow .cnm{font:600 15px/1.4 var(--font),"Noto Sans KR";color:var(--ink)}
 dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);max-width:560px;width:94vw;padding:16px;max-height:92vh}
 dialog::backdrop{background:rgb(0 0 0/.5)}
 .retro li>span:first-child{flex:1}.retro li{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:4px 0}
@@ -344,6 +353,9 @@ function guessLevel(name) {
   if (/(서울특별시|서울시|시협회장기|도협회장기|광역시|도지사기|시장기)/.test(n)) return 'metro';
   return null;
 }
+// 같은 체육관의 다른 이름을 하나로 (앞으로 올라오는 대회도 같이)
+const PLACE_ALIAS = [[/^\s*마곡\s*실내\s*(배드민턴\s*장|체육관)/, '마곡실내배드민턴장']];
+const normPlace = (p) => PLACE_ALIAS.reduce((s, [re, to]) => s.replace(re, to), String(p || ''));
 const levelLabel = (t) => (t.level === 'other' ? t.levelName || '기타' : LEVEL[t.level] || '');
 const won = (n) => (n || 0).toLocaleString('ko-KR') + '원';
 
@@ -633,15 +645,106 @@ function renderHome() {
   <div class="between"><h2>${year}년 기록</h2><select id="hY" style="width:auto;min-height:36px;padding:4px 8px">${years.map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
   <div class="stats"><div class="stat hi"><b>${yr.length}</b><span>출전 대회</span></div><div class="stat"><b>${medals[1] + medals[2] + medals[3]}</b><span>입상 (🥇${medals[1]} 🥈${medals[2]} 🥉${medals[3]})</span></div><div class="stat"><b>${w + l ? Math.floor((w * 100) / (w + l)) + '%' : '—'}</b><span>${w}승 ${l}패</span></div></div>
   <div class="card between"><span class="muted">참가비 합계 (나만 보임)</span><b>${won(fee)}</b></div>
-  <h2>연습 과제</h2>
-  ${tries.length ? `<div class="card"><ul class="retro" style="list-style:none;margin:0;padding:0">${tries.slice(0, 6).map(({ t, r }) => `<li><span>${esc(r.body)} <span class="muted">· ${esc(t.name.slice(0, 14))}</span></span><button class="btn sm ghost" data-done="${esc(t.id)}|${esc(r.id)}">좋아졌어요</button></li>`).join('')}</ul></div>` : '<p class="muted">대회 회고에서 "개선할 점"을 적으면 여기 모여요.</p>'}`;
+  ${notesBoard(mine)}`;
   $('#hNew').onclick = () => editTourney(null, { plan: true });
   if ($('#hQuick')) $('#hQuick').onclick = () => quickRecord();
   document.querySelectorAll('[data-htab]').forEach((b) => (b.onclick = () => { HTAB = HTAB === b.dataset.htab ? '' : b.dataset.htab; renderHome(); }));
   wireAsks(asks);
   if ($('#seenAll')) $('#seenAll').onclick = () => { UI.seen = { ...(UI.seen || {}), ...Object.fromEntries(fnew.map((t) => [t.id, 1])) }; saveUI(); renderHome(); };
   $('#hY').onchange = (e) => { UI.year = +e.target.value; saveUI(); renderHome(); };
-  document.querySelectorAll('[data-done]').forEach((b) => (b.onclick = () => { const [tid, rid] = b.dataset.done.split('|'); const p = clone(priv(tid)); const r = p.retros.find((x) => x.id === rid); r.status = 'done'; r.done_at = todayStr(); savePriv(tid, p); renderHome(); }));
+  wireNotes();
+}
+/* ================= 연습 노트: 내 과제(자유 게시판) + 크루 한마디 ================= */
+let NTAB = 'mine', NDONE = false;
+const nDate = (iso) => String(iso || '').slice(5, 10).replace('-', '.');
+function myNotes(mine) {
+  const own = (meDoc().notes || []).map((n) => ({ key: 'n|' + n.id, body: n.body, sub: n.from ? `${nameOf({ uid: n.from })}님이 해준 말` : '내가 적음', at: n.at || '', done: n.status === 'done', msg: n.msg }));
+  const rt = mine.flatMap((t) => (priv(t.id).retros || []).filter((r) => r.kind === 'try').map((r) => ({ key: `r|${t.id}|${r.id}`, body: r.body, sub: t.name.slice(0, 16) + ' 회고', at: t.start, done: r.status === 'done' })));
+  return [...own, ...rt].sort((a, b) => (a.at < b.at ? 1 : -1));
+}
+const crewMsgs = () => ST.L.filter((l) => l.a === ME || l.b === ME).flatMap((l) => (l.msgs || []).filter((m) => (m.from === ME || m.to === ME) && profile(m.from === ME ? m.to : m.from))).sort((a, b) => (a.at < b.at ? 1 : -1));
+function notesBoard(mine) {
+  const ns = myNotes(mine), open = ns.filter((n) => !n.done), done = ns.filter((n) => n.done);
+  const ms = crewMsgs(), tips = ms.filter((m) => m.to === ME && m.kind === 'tip'), asksMe = ms.filter((m) => m.to === ME && m.kind === 'ask'), myAsks = ms.filter((m) => m.from === ME && m.kind === 'ask'), sent = ms.filter((m) => m.from === ME && m.kind === 'tip');
+  const fresh = [...tips, ...asksMe].filter((m) => m.at > (UI.msgSeen || '')).length;
+  const li = (body, sub, btns) => `<li><span style="white-space:pre-line">${esc(body)}<br><span class="muted" style="font-size:12px">${esc(sub)}</span></span><span class="row" style="flex-wrap:nowrap;gap:6px">${btns}</span></li>`;
+  const box = (title, arr, how) => `<h3 style="margin:14px 0 4px;font-size:15px">${title} <span class="muted">${arr.length}</span></h3>${arr.length ? `<div class="card" style="margin:4px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${arr.join('')}</ul></div>` : `<p class="muted" style="margin:2px 0 6px">${how}</p>`}`;
+  const takenIds = new Set((meDoc().notes || []).map((n) => n.msg).filter(Boolean));
+  const other = (m) => (m.from === ME ? m.to : m.from), mk = (m) => `${esc(other(m))}|${esc(m.id)}`;
+  let body;
+  if (NTAB === 'mine') {
+    body = `${open.length ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${open.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nedit="${esc(n.key)}">고치기</button><button class="btn sm lime" data-ndone="${esc(n.key)}">좋아졌어요</button>`)).join('')}</ul></div>` : '<p class="muted">레슨에서 들은 것, 고치고 싶은 습관을 자유롭게 적어요. 대회 회고의 "개선할 점"도 여기 모여요.</p>'}
+    ${done.length ? `<button type="button" class="btn ghost sm" id="nDoneT" style="margin-top:4px">${NDONE ? '좋아진 것 접기 ▴' : `좋아진 것 ${done.length}개 보기 ▾`}</button>${NDONE ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${done.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nundo="${esc(n.key)}">다시 연습</button><button class="btn sm ghost" data-nedit="${esc(n.key)}">고치기</button>`)).join('')}</ul></div>` : ''}` : ''}`;
+  } else if (!friendIds().length) {
+    body = '<p class="muted">크루를 연결하면 서로 해주는 말과, 크루가 봐줬으면 하는 것을 여기서 나눠요. <a href="#crew">크루 탭에서 연결하기</a></p>';
+  } else {
+    body = box('크루가 나에게 해준 말', tips.map((m) => li(m.body, `${nameOf({ uid: m.from })} · ${nDate(m.at)}`, `${takenIds.has(m.id) ? '<span class="muted" style="font-size:13px">과제에 담음</span>' : `<button class="btn sm lime" data-mtake="${mk(m)}">과제로 담기</button>`}<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`)), '크루가 조언·칭찬을 남기면 여기 보여요.')
+      + box('크루가 나에게 부탁한 것', asksMe.map((m) => li(m.body, `${nameOf({ uid: m.from })} · ${nDate(m.at)}`, `<button class="btn sm lime" data-mreply="${esc(m.from)}">한마디 해주기</button><button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`)), '크루가 "이거 봐줘" 하고 부탁하면 여기 보여요.')
+      + box('내가 크루에게 부탁한 것', myAsks.map((m) => li(m.body, `→ ${nameOf({ uid: m.to })} · ${nDate(m.at)}`, `<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`)), '"다음 게임에서 내 백핸드 좀 봐줘"처럼 크루에게 부탁해 보세요.')
+      + (sent.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">내가 보낸 말 ${sent.length}</summary><div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${sent.map((m) => li(m.body, `→ ${nameOf({ uid: m.to })} · ${nDate(m.at)}`, `<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`)).join('')}</ul></div></details>` : '');
+  }
+  return `<div class="between"><h2>연습 노트</h2><button class="btn sm lime" id="nAdd">${NTAB === 'mine' ? '+ 적기' : '+ 크루에게'}</button></div>
+  <div class="seg" role="group" aria-label="연습 노트"><button data-nt="mine" aria-pressed="${NTAB === 'mine'}">내 과제 ${open.length}</button><button data-nt="crew" aria-pressed="${NTAB === 'crew'}">크루 한마디 ${tips.length + asksMe.length}${fresh ? ` <span class="tag lime">새 ${fresh}</span>` : ''}</button></div>${body}`;
+}
+async function noteSet(key, fn) {
+  const [k, a, b] = key.split('|');
+  if (k === 'n') { const m = clone(meDoc()); m.guests ||= []; m.notes ||= []; const i = m.notes.findIndex((x) => x.id === a); if (i < 0) return; m.notes = fn(m.notes[i], m.notes) || m.notes; await saveMe(m); }
+  else { const p = clone(priv(a)); p.retros ||= []; const i = p.retros.findIndex((x) => x.id === b); if (i < 0) return; p.retros = fn(p.retros[i], p.retros) || p.retros; await savePriv(a, p); }
+}
+function editNote(key, preset = {}) {
+  const cur = key ? myNotes(tourneysOf({ uid: ME })).find((n) => n.key === key) : null;
+  const d = modal(`<h2 style="margin-top:0">${cur ? '과제 고치기' : '연습 과제 적기'}</h2>${cur ? `<p class="muted" style="margin:0 0 6px">${esc(cur.sub)}</p>` : ''}
+    <label class="f">무엇을 연습할까요?<textarea id="nB" rows="4" maxlength="400" placeholder="예: 백쪽으로 오는 앞볼 — 라켓 먼저 내밀기">${esc(cur ? cur.body : preset.body || '')}</textarea></label>
+    ${cur ? '<p style="margin:10px 0 0"><button type="button" class="btn sm del" id="nDel">이 과제 지우기</button></p>' : ''}`, async () => {
+    const v = $('#nB').value.trim(); if (!v) return '내용을 적어 주세요';
+    if (cur) await noteSet(key, (x) => { x.body = v; });
+    else { const m = clone(meDoc()); m.guests ||= []; m.notes = [{ id: nid(), body: v, at: new Date().toISOString(), status: 'open', ...(preset.from ? { from: preset.from, msg: preset.msg } : {}) }, ...(m.notes || [])]; await saveMe(m); }
+    toast(cur ? '고쳤어요' : '과제에 적었어요'); return true;
+  });
+  if ($('#nDel', d)) $('#nDel', d).onclick = async () => { await noteSet(key, (x, arr) => arr.filter((y) => y !== x)); toast('지웠어요'); d.close(); };
+  setTimeout(() => $('#nB', d)?.focus(), 50);
+}
+async function patchLink(u, fn) {
+  const id = linkId(ME, u), s = await DB.doc('links/' + id).get(); if (!s.exists) throw new Error('크루 연결을 찾을 수 없어요');
+  const l = clone(s.data()); l.msgs ||= []; fn(l); l.msgs = l.msgs.slice(-80);
+  if (!(await put('links/' + id, l))) throw new Error('보내지 못했어요. 인터넷 연결을 확인해 주세요.');
+  ST.L = ST.L.map((x) => (linkId(x.a, x.b) === id ? l : x));
+}
+function sendCrew(preset = {}) {
+  const fr = friendIds(); if (!fr.length) { location.hash = '#crew'; return; }
+  const st = { kind: preset.kind || 'tip', to: new Set(preset.to ? [preset.to] : fr.length === 1 ? fr : []) };
+  const d = modal(`<h2 style="margin-top:0">크루에게</h2>
+    <div class="row" role="group" aria-label="종류" style="margin:0 0 10px"><button type="button" class="chip" data-mk="tip">한마디 해주기 <span class="muted" style="color:inherit">조언·칭찬</span></button><button type="button" class="chip" data-mk="ask">부탁하기 <span class="muted" style="color:inherit">이거 봐줘</span></button></div>
+    <b style="font-size:14px">누구에게</b><div class="row" style="margin:6px 0 10px">${fr.length > 1 ? '<button type="button" class="chip" data-mto="__all">모든 크루</button>' : ''}${fr.map((u) => `<button type="button" class="chip" data-mto="${esc(u)}">${esc(profile(u).name)}</button>`).join('')}</div>
+    <label class="f"><span id="mLbl"></span><textarea id="mB" rows="4" maxlength="300"></textarea></label>
+    <p class="how" style="margin:6px 0 0">받는 크루의 홈 '연습 노트 → 크루 한마디'에 보여요.</p>`, async () => {
+    const v = $('#mB').value.trim(); if (!st.to.size) return '받을 크루를 골라 주세요'; if (!v) return '내용을 적어 주세요';
+    const at = new Date().toISOString();
+    for (const u of st.to) await patchLink(u, (l) => { l.msgs.push({ id: nid(), from: ME, to: u, kind: st.kind, body: v, at }); });
+    toast(st.kind === 'tip' ? '한마디를 보냈어요' : '부탁을 남겼어요'); return true;
+  }, '보내기');
+  const draw = () => {
+    d.querySelectorAll('[data-mk]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mk === st.kind));
+    d.querySelectorAll('[data-mto]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.mto === '__all' ? st.to.size === fr.length : st.to.has(b.dataset.mto)));
+    $('#mLbl', d).textContent = st.kind === 'tip' ? '해주고 싶은 말' : '봐줬으면 하는 것';
+    $('#mB', d).placeholder = st.kind === 'tip' ? '예: 오늘 드라이브 좋았어! 클리어만 조금 더 길게' : '예: 다음 게임에서 내 백핸드 리시브 좀 봐줘';
+  };
+  d.querySelectorAll('[data-mk]').forEach((b) => (b.onclick = () => { st.kind = b.dataset.mk; draw(); }));
+  d.querySelectorAll('[data-mto]').forEach((b) => (b.onclick = () => { const u = b.dataset.mto; if (u === '__all') st.to = st.to.size === fr.length ? new Set() : new Set(fr); else st.to.has(u) ? st.to.delete(u) : st.to.add(u); draw(); }));
+  draw(); setTimeout(() => $('#mB', d)?.focus(), 50);
+}
+function wireNotes() {
+  const re = () => reroute();
+  document.querySelectorAll('[data-nt]').forEach((b) => (b.onclick = () => { NTAB = b.dataset.nt; if (NTAB === 'crew') { UI.msgSeen = new Date().toISOString(); saveUI(); } re(); }));
+  if ($('#nAdd')) $('#nAdd').onclick = () => (NTAB === 'mine' ? editNote(null) : sendCrew());
+  if ($('#nDoneT')) $('#nDoneT').onclick = () => { NDONE = !NDONE; re(); };
+  document.querySelectorAll('[data-nedit]').forEach((b) => (b.onclick = () => editNote(b.dataset.nedit)));
+  document.querySelectorAll('[data-ndone]').forEach((b) => (b.onclick = async () => { b.disabled = true; await noteSet(b.dataset.ndone, (x) => { x.status = 'done'; x.done_at = todayStr(); }); toast('좋아졌어요! 👏'); re(); }));
+  document.querySelectorAll('[data-nundo]').forEach((b) => (b.onclick = async () => { b.disabled = true; await noteSet(b.dataset.nundo, (x) => { x.status = 'open'; delete x.done_at; }); re(); }));
+  const findMsg = (v) => { const [u, id] = v.split('|'); return { u, m: crewMsgs().find((x) => x.id === id) }; };
+  document.querySelectorAll('[data-mtake]').forEach((b) => (b.onclick = () => { const { m } = findMsg(b.dataset.mtake); if (m) editNote(null, { body: m.body, from: m.from, msg: m.id }); }));
+  document.querySelectorAll('[data-mreply]').forEach((b) => (b.onclick = () => sendCrew({ kind: 'tip', to: b.dataset.mreply })));
+  document.querySelectorAll('[data-mdel]').forEach((b) => (b.onclick = () => modal('<h2 style="margin-top:0">이 글을 지울까요?</h2><p class="muted">상대 크루 화면에서도 사라져요.</p>', async () => { const [u, id] = b.dataset.mdel.split('|'); await patchLink(u, (l) => { l.msgs = l.msgs.filter((x) => x.id !== id); }); toast('지웠어요'); return true; }, '지우기')));
 }
 function medal(e) { const k = RES[e.result]; return k && k <= 3 ? `<span class="medal m${k}" aria-label="${RESULT_ALL[e.result]}">${k}</span>` : ''; }
 function tCard(t) {
@@ -679,10 +782,15 @@ function renderTList() {
   document.querySelectorAll('[data-view]').forEach((b) => (b.onclick = () => { UI.tView = b.dataset.view; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-cy]').forEach((b) => (b.onclick = () => { UI.calYear = +b.dataset.cy; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-cm]').forEach((b) => (b.onclick = () => { UI.calMonth = b.dataset.cm || null; if (UI.calMonth) UI.calYear = +UI.calMonth.slice(0, 4); saveUI(); renderTList(); }));
+  document.querySelectorAll('[data-cz]').forEach((b) => (b.onclick = () => { UI.calZoom = Math.max(0, Math.min(CZ.length - 1, czi() + +b.dataset.cz)); saveUI(); renderTList(); }));
   $('#tAdd').onclick = () => quickRecord();
   $('#lAdd').onclick = () => editLesson(null);
   document.querySelectorAll('[data-ls]').forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); editLesson(lessons().find((x) => x.id === b.dataset.ls)); }));
 }
+/* 달력 크기: − / + 로 4단계 (이 기기에 기억) */
+const CZ = [0.55, 0.75, 1, 1.3];
+const czi = () => (Number.isInteger(UI.calZoom) && UI.calZoom >= 0 && UI.calZoom < CZ.length ? UI.calZoom : 1);
+const zoomCtl = () => `<div class="row" role="group" aria-label="달력 크기" style="flex-wrap:nowrap;gap:6px"><button type="button" class="btn sm ghost" data-cz="-1" aria-label="달력 작게" ${czi() <= 0 ? 'disabled' : ''}>−</button><span class="muted">크기</span><button type="button" class="btn sm ghost" data-cz="1" aria-label="달력 크게" ${czi() >= CZ.length - 1 ? 'disabled' : ''}>+</button></div>`;
 /* 달력: 한 해 12달을 한눈에 — 대회 나간 날에 표시, 누르면 그 대회로 */
 function calendarView(list, today) {
   const years = [...new Set([+today.slice(0, 4), ...list.map((t) => +t.start.slice(0, 4))])].sort((a, b) => a - b);
@@ -705,9 +813,10 @@ function calendarView(list, today) {
   }).join('');
   const listY = list.filter((t) => +t.start.slice(0, 4) === y).sort((a, b) => (a.start < b.start ? -1 : 1));
   return `<div class="between" style="margin:14px 0 6px"><button class="btn sm ghost" data-cy="${years[i - 1] || y}" ${i > 0 ? '' : 'disabled'} aria-label="이전 해">‹</button><h2 style="margin:0">${y}년 · 대회 ${inYear}개</h2><button class="btn sm ghost" data-cy="${years[i + 1] || y}" ${i < years.length - 1 ? '' : 'disabled'} aria-label="다음 해">›</button></div>
-  <div class="calgrid">${months}</div>
+  <div class="row" style="justify-content:flex-end;margin:0 0 6px">${zoomCtl()}</div>
+  <div class="calgrid cz${czi()}">${months}</div>
   <p class="how"><span class="cd on" style="display:inline-flex">7</span> 출전 · <span class="cd on med" style="display:inline-flex">7</span> 입상 · <span class="cd on up" style="display:inline-flex">7</span> 예정 · <span class="cd ls" style="display:inline-flex">7</span> 레슨·연습 — 날짜를 누르면 그 대회로, 월 이름을 누르면 그 달만 크게 보여요.</p>
-  ${listY.length ? `<div class="card">${listY.map((t) => `<a href="#td-${esc(t.id)}" class="between" style="padding:6px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start.slice(5).replace('-', '.'))}</span> ${esc(t.name)}</span><span class="tag">${esc(levelLabel(t))}</span></a>`).join('')}</div>` : ''}`;
+  ${listY.length ? `<div class="card">${listY.map((t) => `<a href="#td-${esc(t.id)}" class="clrow"><span class="cdt">${esc(t.start.slice(5).replace('-', '.'))}</span><span class="cnm">${esc(t.name)}</span><span class="tag">${esc(levelLabel(t))}</span></a>`).join('')}</div>` : ''}`;
 }
 function monthView(list, today, byDay) {
   const ym = UI.calMonth, [Y, M] = ym.split('-').map(Number);
@@ -718,10 +827,10 @@ function monthView(list, today, byDay) {
     const ds = `${ym}-${String(d + 1).padStart(2, '0')}`, ts = byDay[ds] || [];
     return `<div class="bc${ds === today ? ' td' : ''}"><i>${d + 1}</i>${ts.map((t) => { const med = t.entries.some((e) => RES[e.result] && RES[e.result] <= 3 && (hasPlayer(e, { uid: ME }) || UI.tTab === 'friends')); return `<a class="bt${ds >= today ? ' up' : ''}${med ? ' med' : ''}" href="#td-${esc(t.id)}" title="${esc(t.name)}">${esc(t.name)}</a>`; }).join('')}${(lessonDays()[ds] || []).map((l) => `<button type="button" class="bt ls" data-ls="${esc(l.id)}" title="${esc(l.body || '')}">${esc(kindText(l))}${l.who ? ' · ' + esc(l.who) : ''}</button>`).join('')}</div>`;
   })].join('');
-  return `<div class="row" style="margin:14px 0 0"><button class="btn sm ghost" data-cm="">‹ 12달 보기</button></div>
+  return `<div class="between" style="margin:14px 0 0"><button class="btn sm ghost" data-cm="">‹ 12달 보기</button>${zoomCtl()}</div>
   <div class="between" style="margin:10px 0 6px"><button class="btn sm ghost" data-cm="${mk(Y, M - 1)}" aria-label="이전 달">‹</button><h2 style="margin:0">${Y}년 ${M}월 · 대회 ${inM.length}개${((n) => (n ? ` · 레슨·연습 ${n}회` : ''))(UI.tTab === 'friends' ? 0 : lessons().filter((l) => l.date.startsWith(ym)).length)}</h2><button class="btn sm ghost" data-cm="${mk(Y, M + 1)}" aria-label="다음 달">›</button></div>
-  <div class="mbig">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<span class="wd">${w}</span>`).join('')}${cells}</div>
-  ${inM.length ? `<div class="card">${inM.map((t) => `<a href="#td-${esc(t.id)}" class="between" style="padding:6px 0;color:inherit;text-decoration:none;border-bottom:1px solid var(--line)"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start.slice(5).replace('-', '.'))}</span> ${esc(t.name)}</span><span class="tag">${esc(levelLabel(t))}</span></a>`).join('')}</div>` : '<p class="muted">이 달에는 대회가 없어요.</p>'}`;
+  <div class="mbig cz${czi()}" style="--cz:${CZ[czi()]}">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<span class="wd">${w}</span>`).join('')}${cells}</div>
+  ${inM.length ? `<div class="card">${inM.map((t) => `<a href="#td-${esc(t.id)}" class="clrow"><span class="cdt">${esc(t.start.slice(5).replace('-', '.'))}</span><span class="cnm">${esc(t.name)}</span><span class="tag">${esc(levelLabel(t))}</span></a>`).join('')}</div>` : '<p class="muted">이 달에는 대회가 없어요.</p>'}`;
 }
 /* 레슨 · 연습 기록 (나만 보임, 내 문서에 저장) */
 const LKIND = { lesson: '레슨', meet: '모임', game: '게임', club: '클럽', etc: '기타' };
@@ -1084,6 +1193,7 @@ function quickRecord(prefill = {}) {
       ${sel ? `<div class="card between" style="margin:6px 0 0;padding:10px 12px"><span><b>${esc(sel.name)}</b><br><span class="muted">${esc(sel.start)}${lvOf(sel) ? ' · ' + lvOf(sel) : ''}</span></span><button type="button" class="btn sm ghost" id="qrT0">바꾸기</button></div>` : `
       <label class="f" style="margin-top:6px">대회 이름 (일부만 적어도 찾아요)<input id="qrQ" value="${esc(st.q)}" placeholder="예: 강북구청장기" autocomplete="off"></label>
       <div id="qrFound"></div>`}
+      ${(() => { const fixed = sel && sel.level, cur = fixed ? sel.level : st.level; return `<div class="row" style="margin-top:8px"><span class="muted">대회 규모</span>${['district', 'metro', 'national', 'other'].map((k) => `<button type="button" class="chip" data-lv="${k}" aria-pressed="${cur === k}"${fixed ? ' disabled' : ''}>${LEVEL[k]}</button>`).join('')}</div>${sel && !sel.level ? '<p class="how" style="margin:4px 0 0">이 대회는 규모가 비어 있어요. 골라 주면 대회에 같이 저장돼요.</p>' : ''}`; })()}
     </div>
     <div class="qr"><b>② 종목</b><div class="row" style="margin-top:6px">${evs.map((e) => chip('ev', e, EVENT[e], st.ev === e)).join('')}</div></div>
     <div class="qr"><b>③ 급수</b><div class="row" style="margin-top:6px">${QR_GRADES.map((g) => chip('gr', g, g, st.grade === g)).join('')}</div></div>
@@ -1103,16 +1213,16 @@ function quickRecord(prefill = {}) {
     box.innerHTML = (fs.length ? `<p class="how" style="margin:6px 0 4px">이미 올라온 대회예요. 고르기만 하면 돼요.</p><div style="display:grid;gap:6px">${fs.map((t) => `<button type="button" class="chip" data-tid="${esc(t.id)}" style="justify-content:flex-start;text-align:left;border-radius:12px;padding:8px 12px"><span><b>${esc(t.name)}</b> <span class="muted">${esc(t.start)}${lvOf(t) ? ' · ' + lvOf(t) : ''}</span></span></button>`).join('')}</div>` : '')
       + (st.q.trim() ? `<div class="card" style="margin:8px 0 0;padding:10px 12px"><p class="how" style="margin:0 0 6px">${fs.length ? '목록에 없으면 ' : ''}새 대회로 적어요</p>
         <div class="grid2"><label class="f w">대회 이름<input id="qrNm" value="${esc(st.name || st.q)}" maxlength="40"></label><label class="f">날짜<input id="qrD" type="date" value="${esc(st.start)}" max="${todayStr()}"></label></div>
-        <div class="row" style="margin-top:6px">${['district', 'metro', 'national'].map((k) => chip('lv', k, LEVEL[k], st.level === k)).join('')}</div></div>` : '');
-    box.querySelectorAll('[data-tid]').forEach((b) => (b.onclick = () => { st.tid = b.dataset.tid; draw(); }));
-    box.querySelectorAll('[data-lv]').forEach((b) => (b.onclick = () => { st.level = b.dataset.lv; box.querySelectorAll('[data-lv]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
+        </div>` : '');
+    box.querySelectorAll('[data-tid]').forEach((b) => (b.onclick = () => { st.tid = b.dataset.tid; st.level = ''; draw(); }));
     const nm = $('#qrNm', d), dt = $('#qrD', d);
-    if (nm) nm.oninput = () => { st.name = nm.value; if (!st.level) { st.level = guessLevel(nm.value) || ''; box.querySelectorAll('[data-lv]').forEach((x) => x.setAttribute('aria-pressed', x.dataset.lv === st.level)); } };
+    if (nm) nm.oninput = () => { st.name = nm.value; if (!st.level) { st.level = guessLevel(nm.value) || ''; d.querySelectorAll('[data-lv]:not(:disabled)').forEach((x) => x.setAttribute('aria-pressed', x.dataset.lv === st.level)); } };
     if (dt) dt.onchange = () => { st.start = dt.value; };
   };
   const wire = () => {
     const q = $('#qrQ', d); if (q) { q.oninput = () => { st.q = q.value; listFound(); }; listFound(); }
-    if ($('#qrT0', d)) $('#qrT0', d).onclick = () => { st.tid = ''; draw(); };
+    if ($('#qrT0', d)) $('#qrT0', d).onclick = () => { st.tid = ''; st.level = ''; draw(); };
+    d.querySelectorAll('[data-lv]:not(:disabled)').forEach((b) => (b.onclick = () => { st.level = b.dataset.lv; d.querySelectorAll('[data-lv]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
     d.querySelectorAll('[data-ev]').forEach((b) => (b.onclick = () => { st.ev = b.dataset.ev; st.pk = ''; draw(); }));
     d.querySelectorAll('[data-gr]').forEach((b) => (b.onclick = () => { st.grade = b.dataset.gr; d.querySelectorAll('[data-gr]').forEach((x) => x.setAttribute('aria-pressed', x === b)); }));
     d.querySelectorAll('[data-pk]').forEach((b) => (b.onclick = () => { st.pk = b.dataset.pk; draw(); if (st.pk === '__name') setTimeout(() => $('#qrPN', d) && $('#qrPN', d).focus(), 30); }));
@@ -1126,6 +1236,7 @@ function quickRecord(prefill = {}) {
       const err = $('.mErr', d), say = (m) => { err.textContent = m; err.style.display = 'block'; };
       if (!st.tid) { st.name = ($('#qrNm', d) && $('#qrNm', d).value.trim()) || ''; st.start = ($('#qrD', d) && $('#qrD', d).value) || ''; }
       if (!st.tid && (!st.name || !st.start)) return say('대회를 고르거나, 새 대회 이름과 날짜를 적어 주세요.');
+      if (!st.tid && !st.level) return say('대회 규모를 골라 주세요. 구대회 · 시대회 · 전국대회 · 기타 중 하나예요.');
       if (!st.tid && st.start >= todayStr()) return say('지난 대회만 여기서 기록해요. 다가오는 대회는 신청 탭에서 담아요.');
       if (!st.grade) return say('급수를 골라 주세요.');
       let partner = null;
@@ -1151,6 +1262,7 @@ function quickRecord(prefill = {}) {
         const out = cur ? { ...cur, entries: merged ? cur.entries : [...(cur.entries || []), e], updated: new Date().toISOString() }
           : { id: nid(), by: ME, name: st.name.slice(0, 40), start: st.start, end: '', level: st.level || guessLevel(st.name) || null, place: '', host: '', link: '', memo: '', entries: [e], updated: new Date().toISOString() };
         out.people = peopleOf(out.entries);
+        if (cur && !cur.level && st.level) out.level = st.level;
         if (!(await put('tourneys/' + out.id, out))) throw new Error('저장하지 못했어요. 인터넷 연결을 확인해 주세요.');
         ST.T[out.id] = out;
         st.saved.push(out.id);
@@ -1266,10 +1378,16 @@ function womenShort(r) {
   if (!out.length) { const n = (r.notes || []).find((x) => /여성|여자|여복/.test(x) && !isForeign(x)); return n ? '여성: ' + cut(n) : ''; }
   return `여복(${out.join(' · ')})`;
 }
-function applyCard(t) {
+function applyCard(t, compact) {
   const s = applySummary(t), rr = t.rb && rbById(t.rb) ? rbById(t.rb).rules || {} : null;
   const conds = rr ? [foreignShort(rr), womenShort(rr)].filter(Boolean) : [];
-  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="tag ${s.cls}">${esc(s.tag)}</span></div>
+  if (compact) return `<details class="tcard cfold"><summary><span><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span>${t.deadline && t.deadline >= todayStr() ? ` <span class="muted" style="font-size:13px;white-space:nowrap">신청 마감 ${t.deadline.slice(5).replace('-', '.')} (${dDay(t.deadline)})</span>` : ''}</span><span class="n">${esc(t.name)}${t.place ? ` <span style="font-size:12px;font-weight:400;color:var(--dim)">/ ${esc(String(t.place).replace(/\s*[\(（].*$/, '').trim() || t.place)}</span>` : ''}</span></summary>
+    <div class="cbody"><span class="tag ${s.cls}">${esc(s.tag)}</span>
+    ${conds.length ? `<div class="row" style="gap:6px;margin:6px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
+    ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 15px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
+    <div class="muted" style="white-space:pre-line">${esc([s.text, t.deadline && t.deadline >= todayStr() ? `신청 마감 ${t.deadline.slice(5).replace('-', '.')} (${dDay(t.deadline)})` : ''].filter(Boolean).join('\n'))}</div>
+    <a class="btn sm lime" style="margin-top:8px" href="#td-${esc(t.id)}">급수 근거 보고 신청 ›</a></div></details>`;
+  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="tag ${s.cls}">${esc(s.tag)}</span></div>
     <div class="n">${esc(t.name)}</div>
     ${conds.length ? `<div class="row" style="gap:6px;margin:2px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
     ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 17px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
@@ -1282,7 +1400,7 @@ function renderApplyList() {
   $('#view').innerHTML = `<div class="between"><h1>대회</h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
   <p class="sub">나갈 대회의 요강을 올리면, 지금까지 기록으로 <b>가장 낮게 나갈 수 있는 급수</b>를 알려 주고 신청까지 챙겨요.</p>
   ${up.length ? (() => { const todo = up.filter((t) => !appliedT(t)), done = up.filter(appliedT);
-    return `<h2>신청 가능 대회 ${todo.length}</h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 대회를 눌러 근거를 보고 신청할 종목을 골라요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 위꾹 같은 대회 접수 플랫폼에서 꼭 확인해 주세요.</p>' : ''}${todo.map(applyCard).join('') || '<p class="muted">신청 가능 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
+    return `<h2>신청 가능 대회 : 총 ${todo.length}개</h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 대회를 눌러 근거를 보고 신청할 종목을 골라요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 위꾹 같은 대회 접수 플랫폼에서 꼭 확인해 주세요.</p>' : ''}${todo.length ? `<div class="card clist">${todo.map((t) => applyCard(t, true)).join('')}</div>` : '<p class="muted">신청 가능 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
   ${up.length ? '' : `<div class="card"><b>다가오는 대회가 없어요</b><p class="muted" style="margin:4px 0 10px">다른 사람이 올린 대회에서 찾거나, 요강 캡처·PDF로 새 대회를 올려 주세요.</p><div class="row"><a class="btn lime" href="#cat">대회 찾기</a><button class="btn ghost" id="aNew2">+ 새 대회 올리기</button></div></div>`}
   ${fr.length ? `<h2>크루가 나가는 대회</h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
   <div class="between"><h2>전국 대회 ${allUp.length}</h2><a class="btn ghost sm" href="#cat">목록 보기</a></div>
@@ -2092,10 +2210,13 @@ function renderFriend(u) {
   const ts = tourneysOf({ uid: u }).sort(sortDesc), gs = meDoc().guests;
   $('#view').innerHTML = `<p><a href="#crew">← 크루</a></p><h1>${esc(p.name)}</h1><p class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${ts.length}개 · 급수 계산 기록 ${historyOf({ uid: u }).length}개</p>
   ${gs.length ? `<div class="card"><label class="f">예전에 앱 밖 친구로 적은 사람이 ${esc(p.name)}님이면 연결해요<span class="row" style="flex-wrap:nowrap"><select id="lkG">${gs.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><button class="btn ghost" id="lkGo">연결</button></span></label></div>` : ''}
+  <div class="between"><h2>${esc(p.name)}님과 한마디</h2><button class="btn sm lime" id="fMsg">+ 한마디·부탁</button></div>
+  ${(() => { const ms = crewMsgs().filter((m) => m.from === u || m.to === u).slice(0, 8); return ms.length ? `<div class="card"><ul class="retro" style="list-style:none;margin:0;padding:0">${ms.map((m) => `<li><span style="white-space:pre-line">${esc(m.body)}<br><span class="muted" style="font-size:12px">${m.from === ME ? '나 →' : esc(p.name) + ' →'} ${m.kind === 'ask' ? '부탁' : '한마디'} · ${nDate(m.at)}</span></span></li>`).join('')}</ul></div>` : '<p class="muted">서로 해주는 말, 봐줬으면 하는 것을 남겨 보세요. 홈 \'연습 노트\'에서도 볼 수 있어요.</p>'; })()}
   <h2>대회 기록</h2>${ts.map(tCard).join('') || '<p class="muted">기록이 없어요.</p>'}
   <div class="row" style="margin:20px 0"><button class="btn del" id="unF">연결 끊기</button></div>`;
+  $('#fMsg').onclick = () => sendCrew({ to: u });
   if ($('#lkGo')) $('#lkGo').onclick = () => offerLink(gs.find((g) => g.id === $('#lkG').value), u);
-  $('#unF').onclick = () => modal(`<h2 style="margin-top:0">${esc(p.name)}님과 크루 연결을 끊을까요?</h2><p class="muted">같이 적은 대회 기록은 그대로 남아요.</p>`, async () => { await del('links/' + linkId(ME, u)); ST.L = ST.L.filter((l) => linkId(l.a, l.b) !== linkId(ME, u)); location.hash = '#crew'; return true; }, '끊기');
+  $('#unF').onclick = () => modal(`<h2 style="margin-top:0">${esc(p.name)}님과 크루 연결을 끊을까요?</h2><p class="muted">같이 적은 대회 기록은 그대로 남아요. 서로 남긴 한마디는 지워져요.</p>`, async () => { await del('links/' + linkId(ME, u)); ST.L = ST.L.filter((l) => linkId(l.a, l.b) !== linkId(ME, u)); location.hash = '#crew'; return true; }, '끊기');
 }
 function renderGuest(gid) {
   const g = meDoc().guests.find((x) => x.id === gid);
@@ -2236,7 +2357,7 @@ async function importOwd(x, meOwd, map) {
   const col = (path, key, apply) => DB.collection(path).onSnapshot((snap) => { if (snap.metadata?.fromCache && !snap.docs.length && !ST.loaded[key]) return; apply(snap.docs.map((d) => clone(d.data())), snap.docs); ST.loaded[key] = true; ok(); }, fail);
   col('profiles', 'P', (ds) => { ST.P = Object.fromEntries(ds.filter((d) => d && d.uid).map((d) => [d.uid, d])); });
   col('links', 'L', (ds) => { ST.L = ds.filter((d) => d && d.a && d.b); });
-  col('tourneys', 'T', (ds) => { ST.T = Object.fromEntries(ds.filter((d) => d && d.id && Array.isArray(d.entries)).map((d) => [d.id, d])); });
+  col('tourneys', 'T', (ds) => { ST.T = Object.fromEntries(ds.filter((d) => d && d.id && Array.isArray(d.entries)).map((d) => { if (d.place) d.place = normPlace(d.place); return [d.id, d]; })); });
   col('rulebooks', 'R', (ds) => { ST.R = ds.filter((d) => d && d.id && d.rules); });
   DB.collection('reads').onSnapshot((snap) => { ST.Q = Object.fromEntries(snap.docs.map((x) => [x.id, clone(x.data())]).filter(([, v]) => v && v.id)); reroute(); }, () => {});
   DB.collection('config').onSnapshot((snap) => { const c = snap.docs.find((x) => x.id === 'app'); ST.CFG = { admins: [], ...(c ? clone(c.data()) : {}) }; reroute(); }, () => {});
