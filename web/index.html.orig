@@ -115,13 +115,14 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 .htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}.htab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:68px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;font-size:14px;cursor:pointer}.htab b{font:italic 800 24px/1.1 Archivo,sans-serif}.htab[aria-selected=true]{border-color:var(--lime);box-shadow:inset 0 0 0 2px var(--lime)}.hlist{margin-bottom:6px}
 .clist{padding:2px 14px}.clist .tcard{margin:0;padding:10px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:14px}.clist .tcard:last-child{border-bottom:0}.clist .tcard .n{font-size:15px;margin:2px 0 4px}.clist .tcard .d{font-size:12px}.clist .tcard .muted{font-size:13px}.clist .tcard b[style*="17px"]{font-size:15px!important}
 .cfold>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px}.cfold>summary::-webkit-details-marker{display:none}.clist .cfold .d{font-size:15px}.clist .cfold .n{font-size:16px;margin:0}.cfold>summary .n::after{content:' ▸';color:var(--dim);font-weight:400}.cfold[open]>summary .n::after{content:' ▾'}.cbody{padding:8px 0 2px}
+.tcard.closed{background:transparent;color:var(--dim);font-size:13px;padding:8px 12px}.tcard.closed .n{font-size:14px;font-weight:700;color:var(--dim);margin:2px 0}.tcard.closed .d{font-size:12px}.tcard.closed b,.tcard.closed .muted{color:var(--dim)!important}.tcard.closed .muted{font-size:12px}.tcard.closed b[style*="17px"]{font-size:13px!important}
 .tcard.applied{opacity:.5}.tcard.applied:focus-visible{opacity:.85}@media (hover:hover){.tcard.applied:hover{opacity:.85}}
 .entry{border-top:1px solid var(--line);padding:10px 0}
 .entry:first-child{border-top:0}
 .match{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:8px;font-size:14px;padding:4px 0;align-items:baseline}
 .match .s{font:700 14px Archivo;white-space:nowrap}
 .match .W{color:var(--ok)}.match .L{color:var(--bad)}
-.medal{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font:italic 800 12px Archivo;color:#0E0F12}
+.medal{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:18px;line-height:1}
 .medal.m1{background:#E9C64B}.medal.m2{background:#C9CDD3}.medal.m3{background:#D49A6A}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0 4px}
 .seg button{border:0;background:transparent;min-height:40px;font-weight:700;cursor:pointer}
@@ -786,7 +787,7 @@ function wireNotes() {
   document.querySelectorAll('[data-mreply]').forEach((b) => (b.onclick = () => sendCrew({ kind: 'tip', to: b.dataset.mreply })));
   document.querySelectorAll('[data-mdel]').forEach((b) => (b.onclick = () => modal('<h2 style="margin-top:0">이 글을 지울까요?</h2><p class="muted">상대 크루 화면에서도 사라져요.</p>', async () => { const [u, id] = b.dataset.mdel.split('|'); await patchLink(u, (l) => { l.msgs = l.msgs.filter((x) => x.id !== id); }); toast('지웠어요'); return true; }, '지우기')));
 }
-function medal(e) { const k = RES[e.result]; return k && k <= 3 ? `<span class="medal m${k}" aria-label="${RESULT_ALL[e.result]}">${k}</span>` : ''; }
+function medal(e) { const k = RES[e.result]; return k && k <= 3 ? `<span class="medal" role="img" aria-label="${RESULT_ALL[e.result]}">${['🥇', '🥈', '🥉'][k - 1]}</span>` : ''; }
 function tCard(t) {
   const es = t.entries.filter((e) => hasPlayer(e, { uid: ME }));
   const shown = es.length ? es : t.entries;
@@ -1474,7 +1475,8 @@ function applyCard(t, compact) {
     ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 15px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
     <div class="muted" style="white-space:pre-line">${esc([s.text, t.deadline && t.deadline >= todayStr() ? `신청 마감 ${t.deadline.slice(5).replace('-', '.')} (${dDay(t.deadline)})` : ''].filter(Boolean).join('\n'))}</div>
     <a class="btn sm lime" style="margin-top:8px" href="#td-${esc(t.id)}">급수 근거 보고 신청 ›</a></div></details>`;
-  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="tag ${s.cls}">${esc(s.tag)}</span></div>
+  const closed = t.deadline && t.deadline < todayStr();
+  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}${closed ? ' closed' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${closed ? '<span class="tag">신청 마감</span>' : ''}<span class="tag ${s.cls}">${esc(s.tag)}</span></span></div>
     <div class="n">${esc(t.name)}</div>
     ${conds.length ? `<div class="row" style="gap:6px;margin:2px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
     ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 17px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
@@ -1723,7 +1725,8 @@ function renderCatalog() {
   const mine = new Set(myUpcoming().map((t) => t.id));
   const card = (t) => {
     const n = new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid).map((p) => p.uid))).size, pn = friendIds().filter((u) => t.entries.some((e) => hasPlayer(e, { uid: u }))).length;
-    return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${mine.has(t.id) ? '<span class="tag lime">내 대회</span>' : ''}<span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></span></div>
+    const closed = t.deadline && t.deadline < today;
+    return `<a class="card tcard${appliedT(t) ? ' applied' : ''}${closed ? ' closed' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${closed ? '<span class="tag">신청 마감</span>' : ''}${mine.has(t.id) ? '<span class="tag lime">내 대회</span>' : ''}<span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></span></div>
       <div class="n">${esc(t.name)}</div>
       <div class="muted">${[regionLabel(t), levelLabel(t), t.rb && rbById(t.rb) ? '급수 규칙 있음' : '요강 필요'].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="muted" style="font-size:13px">${t.by ? esc(nameOf({ uid: t.by })) + '님이 올림' : ''}${n ? ` · 참가 예정 ${n}명` : ''}${pn ? ` (크루 ${pn}명)` : ''}${t.deadline && t.deadline >= today ? ` · 마감 ${dDay(t.deadline)}` : ''}</div></a>`;
