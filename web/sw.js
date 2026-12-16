@@ -1,6 +1,6 @@
 // 앱 화면 파일만 저장해 두고(끊겨도 열리게), 기록은 늘 서버에서 새로 받아요.
 // 화면 파일을 고칠 때마다 VERSION 을 올리면 폰의 앱도 새 버전으로 바뀌어요.
-const VERSION = 'movplay-v1.4.1';
+const VERSION = 'movplay-v1.5.0';
 const SHELL = ['./', './index.html', './sb.js', './config.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', (e) => {
