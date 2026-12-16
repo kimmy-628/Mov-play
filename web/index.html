@@ -100,6 +100,7 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 /* 대회 */
 .tcard .d{font:italic 800 14px Archivo;color:var(--dim)}
 .tcard .n{font-weight:700;margin:2px 0}
+.tcard.applied{opacity:.5}.tcard.applied:focus-visible{opacity:.85}@media (hover:hover){.tcard.applied:hover{opacity:.85}}
 .entry{border-top:1px solid var(--line);padding:10px 0}
 .entry:first-child{border-top:0}
 .match{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:8px;font-size:14px;padding:4px 0;align-items:baseline}
@@ -550,7 +551,7 @@ function renderHome() {
   ${fnew.length ? `<div class="card" style="border-color:var(--lime)"><div class="between"><b>${fnew.length > 3 ? `파트너가 같이 나간 대회 ${fnew.length}개를 기록에 넣었어요` : '파트너가 같이 나간 기록을 올렸어요'}</b><button class="btn sm ghost" id="seenAll">확인</button></div>${fnew.length > 3 ? `<p class="muted" style="margin:4px 0 0">${esc([...new Set(fnew.map((t) => nameOf({ uid: t.by })))].join(', '))}님 · <a href="#t">기록 탭에서 보기</a></p>` : `<ul style="margin:6px 0;padding-left:18px">${fnew.map((t) => `<li><a href="#td-${esc(t.id)}">${esc(t.name)}</a> <span class="muted">· ${esc(nameOf({ uid: t.by }))}</span></li>`).join('')}</ul>`}</div>` : ''}
   ${soon.length ? `<div class="unsure"><b>신청 마감 임박</b> ${soon.map((t) => `<a href="#td-${esc(t.id)}">${esc(t.name)}</a> (${dDay(t.deadline)})`).join(', ')}</div>` : ''}
   <div class="between"><h2>신청할 대회</h2><button class="btn sm lime" id="hNew">+ 새 대회</button></div>
-  ${ups.length ? ups.slice(0, 4).map(applyCard).join('') + (ups.length > 4 ? `<p><a href="#apply">${ups.length - 4}개 더 보기</a></p>` : '') : `<a class="card" href="#apply" style="background:var(--top);color:#F4F3EE;border-color:var(--top)"><b style="color:var(--lime)">다음 대회, 몇 급수로 나갈까?</b><br><span style="font-size:14px;color:#A6ABB3">요강 캡처만 올리면 지금까지 기록으로 가장 낮게 나갈 수 있는 급수를 알려 줘요.</span></a>`}
+  ${ups.length ? [...ups.filter((t) => !appliedT(t)), ...ups.filter(appliedT)].slice(0, 4).map(applyCard).join('') + (ups.length > 4 ? `<p><a href="#apply">${ups.length - 4}개 더 보기</a></p>` : '') : `<a class="card" href="#apply" style="background:var(--top);color:#F4F3EE;border-color:var(--top)"><b style="color:var(--lime)">다음 대회, 몇 급수로 나갈까?</b><br><span style="font-size:14px;color:#A6ABB3">요강 캡처만 올리면 지금까지 기록으로 가장 낮게 나갈 수 있는 급수를 알려 줘요.</span></a>`}
   ${waiting.length ? `<h2>결과 입력 기다리는 대회</h2>${waiting.sort(sortDesc).slice(0, 3).map(tCard).join('')}` : ''}
   <div class="between"><h2>${year}년 기록</h2><select id="hY" style="width:auto;min-height:36px;padding:4px 8px">${years.map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
   <div class="stats"><div class="stat hi"><b>${yr.length}</b><span>출전 대회</span></div><div class="stat"><b>${medals[1] + medals[2] + medals[3]}</b><span>입상 (🥇${medals[1]} 🥈${medals[2]} 🥉${medals[3]})</span></div><div class="stat"><b>${w + l ? Math.floor((w * 100) / (w + l)) + '%' : '—'}</b><span>${w}승 ${l}패</span></div></div>
@@ -1029,6 +1030,7 @@ const isUpcoming = (t) => (t.end || t.start) >= todayStr();
 const dDay = (date) => { const n = Math.round((Date.parse(date + 'T00:00:00Z') - Date.parse(todayStr() + 'T00:00:00Z')) / 864e5); return n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`; };
 const myUpcoming = () => tourneysOf({ uid: ME }).filter(isUpcoming).sort((a, b) => (a.start < b.start ? -1 : 1));
 const statusOf = (e) => e.status || 'applied';
+const appliedT = (t) => (t.entries || []).some((e) => hasPlayer(e, { uid: ME }));
 /* 그 종목에서 같이 나간 횟수 많은 순 → 최근 순 → 나머지 */
 function rankPartners(selfRef, ev) {
   const cands = partnerCands(selfRef, ev), score = {};
@@ -1045,7 +1047,7 @@ function applySummary(t) {
   if (!t.rb || !rbById(t.rb)) return { tag: '요강 필요', cls: 'warn', text: '요강을 올리면 출전 가능 급수를 알려 줘요' };
   if (!mine.length) return { tag: '급수 확인', cls: 'lime', text: '출전 가능 급수를 확인하고 신청할 종목을 골라요' };
   const left = mine.filter((e) => statusOf(e) === 'plan').length;
-  return { tag: left ? `접수 전 ${left}` : '접수 완료', cls: left ? 'warn' : 'ok', text: mine.map((e) => `${EVENT[e.event]} ${e.grade} · ${e.players.filter((p) => p.uid !== ME).map(nameOf).join('') || '단식'} · ${STATUS.find(([k]) => k === statusOf(e))[1]}`).join('\n') };
+  return { tag: left ? `신청함 · 접수 전 ${left}` : '신청함 · 접수 완료', cls: 'ok', text: mine.map((e) => `${EVENT[e.event]} ${e.grade} · ${e.players.filter((p) => p.uid !== ME).map(nameOf).join('') || '단식'} · ${STATUS.find(([k]) => k === statusOf(e))[1]}`).join('\n') };
 }
 const cut = (s, n = 18) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 function foreignShort(r) {
@@ -1064,7 +1066,7 @@ function womenShort(r) {
 function applyCard(t) {
   const s = applySummary(t), rr = t.rb && rbById(t.rb) ? rbById(t.rb).rules || {} : null;
   const conds = rr ? [foreignShort(rr), womenShort(rr)].filter(Boolean) : [];
-  return `<a class="card tcard" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="tag ${s.cls}">${esc(s.tag)}</span></div>
+  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="tag ${s.cls}">${esc(s.tag)}</span></div>
     <div class="n">${esc(t.name)}</div>
     ${conds.length ? `<div class="row" style="gap:6px;margin:2px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
     <div class="muted" style="white-space:pre-line">${esc(s.text)}${t.deadline && t.deadline >= todayStr() ? `\n신청 마감 ${esc(t.deadline.slice(5).replace('-', '.'))} (${dDay(t.deadline)})` : ''}</div></a>`;
@@ -1075,7 +1077,9 @@ function renderApplyList() {
   const fr = liveT().filter((t) => isUpcoming(t) && !up.includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid)))).sort((a, b) => (a.start < b.start ? -1 : 1));
   $('#view').innerHTML = `<div class="between"><h1>신청</h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
   <p class="sub">나갈 대회의 요강을 올리면, 지금까지 기록으로 <b>가장 낮게 나갈 수 있는 급수</b>를 알려 주고 신청까지 챙겨요.</p>
-  ${up.map(applyCard).join('') || `<div class="card"><b>다가오는 대회가 없어요</b><p class="muted" style="margin:4px 0 10px">다른 사람이 올린 대회에서 찾거나, 요강 캡처·PDF로 새 대회를 올려 주세요.</p><div class="row"><a class="btn lime" href="#cat">대회 찾기</a><button class="btn ghost" id="aNew2">+ 새 대회 올리기</button></div></div>`}
+  ${up.length ? (() => { const todo = up.filter((t) => !appliedT(t)), done = up.filter(appliedT);
+    return `<h2>신청할 대회 ${todo.length}</h2>${todo.map(applyCard).join('') || '<p class="muted">신청할 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
+  ${up.length ? '' : `<div class="card"><b>다가오는 대회가 없어요</b><p class="muted" style="margin:4px 0 10px">다른 사람이 올린 대회에서 찾거나, 요강 캡처·PDF로 새 대회를 올려 주세요.</p><div class="row"><a class="btn lime" href="#cat">대회 찾기</a><button class="btn ghost" id="aNew2">+ 새 대회 올리기</button></div></div>`}
   ${fr.length ? `<h2>파트너가 나가는 대회</h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
   <div class="between"><h2>전국 대회 ${allUp.length}</h2><a class="btn ghost sm" href="#cat">목록 보기</a></div>
   <p class="how" style="margin:-4px 0 6px">지역을 누르면 그 지역 대회로 확대해요.${mineOn ? ` 내 지역(${esc(myR.join('·'))}) 밖은 흐리게 보여요.` : ''}</p>
@@ -1309,7 +1313,7 @@ function renderCatalog() {
   const mine = new Set(myUpcoming().map((t) => t.id));
   const card = (t) => {
     const n = new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid).map((p) => p.uid))).size, pn = friendIds().filter((u) => t.entries.some((e) => hasPlayer(e, { uid: u }))).length;
-    return `<a class="card tcard" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${mine.has(t.id) ? '<span class="tag lime">내 대회</span>' : ''}<span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></span></div>
+    return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${mine.has(t.id) ? '<span class="tag lime">내 대회</span>' : ''}<span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></span></div>
       <div class="n">${esc(t.name)}</div>
       <div class="muted">${[regionLabel(t), levelLabel(t), t.rb && rbById(t.rb) ? '급수 규칙 있음' : '요강 필요'].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="muted" style="font-size:13px">${t.by ? esc(nameOf({ uid: t.by })) + '님이 올림' : ''}${n ? ` · 참가 예정 ${n}명` : ''}${pn ? ` (파트너 ${pn}명)` : ''}${t.deadline && t.deadline >= today ? ` · 마감 ${dDay(t.deadline)}` : ''}</div></a>`;
