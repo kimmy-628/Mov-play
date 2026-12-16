@@ -100,7 +100,7 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 /* 대회 */
 .tcard .d{font:italic 800 14px Archivo;color:var(--dim)}
 .tcard .n{font-weight:700;margin:2px 0}
-.qr{margin:0 0 14px}.qr>b{font-size:15px}
+.ask{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.qr{margin:0 0 14px}.qr>b{font-size:15px}
 .htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}.htab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:68px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;font-size:14px;cursor:pointer}.htab b{font:italic 800 24px/1.1 Archivo,sans-serif}.htab[aria-selected=true]{border-color:var(--lime);box-shadow:inset 0 0 0 2px var(--lime)}.hlist{margin-bottom:6px}
 .tcard.applied{opacity:.5}.tcard.applied:focus-visible{opacity:.85}@media (hover:hover){.tcard.applied:hover{opacity:.85}}
 .entry{border-top:1px solid var(--line);padding:10px 0}
@@ -431,7 +431,35 @@ const linkId = (a, b) => [a, b].sort().join('_');
 const CODE_CH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 function newCode() { for (;;) { let c = ''; for (let i = 0; i < 6; i++) c += CODE_CH[Math.floor(Math.random() * CODE_CH.length)]; if (!Object.values(ST.P).some((p) => p.code === c)) return c; } }
 const liveT = () => Object.values(ST.T).filter((t) => !t.deleted);
-const hasPlayer = (e, ref) => (e.players || []).some((p) => (ref.uid ? p.uid === ref.uid : ref.gid ? p.gid === ref.gid : false));
+// 파트너 승인: 남이 올린 종목에 내가 들어 있으면 내가 '추가'를 눌러야 내 기록이 돼요 (by 없는 옛 기록은 그대로 인정)
+const okFor = (e, uid) => !e.by || e.by === uid || (e.ok || []).includes(uid);
+const noFor = (e, uid) => (e.no || []).includes(uid);
+const inEntry = (e, uid) => (e.players || []).some((p) => p.uid === uid);
+const hasPlayer = (e, ref) => (e.players || []).some((p) => (ref.uid ? p.uid === ref.uid && okFor(e, ref.uid) : ref.gid ? p.gid === ref.gid : false));
+const stamp = (e) => ({ ...e, by: ME, ok: [ME] });
+const asksFor = () => liveT().flatMap((t) => (t.entries || []).filter((e) => inEntry(e, ME) && !okFor(e, ME) && !noFor(e, ME)).map((e) => ({ t, e }))).sort((a, b) => (a.t.start < b.t.start ? 1 : -1));
+async function answerAsks(list, yes) {
+  const by = {};
+  for (const { t, e } of list) (by[t.id] ||= []).push(e.id);
+  for (const [tid, ids] of Object.entries(by)) {
+    await patchT(tid, (x) => { for (const e of x.entries) if (ids.includes(e.id)) { if (yes) { e.ok = [...new Set([...(e.ok || []), ME])]; e.no = (e.no || []).filter((u) => u !== ME); } else e.no = [...new Set([...(e.no || []), ME])]; } x.people = peopleOf(x.entries); });
+    UI.seen = { ...(UI.seen || {}), [tid]: 1 };
+  }
+  saveUI();
+  toast(yes ? (list.length > 1 ? `${list.length}개를 내 기록에 추가했어요` : '내 기록에 추가했어요') : '내 기록에서 뺐어요');
+  reroute();
+}
+function askLine({ t, e }) {
+  const others = e.players.filter((p) => p.uid !== ME).map((p) => nameOf(p)), rec = e.by && !others.includes(nameOf({ uid: e.by })) ? ` · ${nameOf({ uid: e.by })}님이 올림` : '';
+  return `<div class="ask"><div><b>${esc(t.name)}</b> <span class="muted">${esc(t.start)}</span><br><span class="muted">${esc(others.join('·') || '혼자')}${others.length ? '님과' : ''} ${EVENT[e.event] || esc(e.event)} ${esc(e.grade)} · ${esc(RESULT_ALL[e.result] || '결과 전')}${esc(rec)}</span></div>
+    <div class="row" style="flex-wrap:nowrap"><button class="btn sm ghost" data-askno="${esc(t.id)}|${esc(e.id)}">내 기록 아님</button><button class="btn sm lime" data-askok="${esc(t.id)}|${esc(e.id)}">추가</button></div></div>`;
+}
+function wireAsks(list) {
+  const pick = (v) => { const [tid, eid] = v.split('|'); return list.filter((a) => a.t.id === tid && a.e.id === eid); };
+  document.querySelectorAll('[data-askok]').forEach((b) => (b.onclick = () => { b.disabled = true; answerAsks(pick(b.dataset.askok), true); }));
+  document.querySelectorAll('[data-askno]').forEach((b) => (b.onclick = () => modal('<h2>내 기록이 아닌가요?</h2><p class="muted">이 종목은 내 기록과 급수 계산에 넣지 않아요. 올린 사람에게는 "아니라고 함"으로 보여요.</p>', async () => { await answerAsks(pick(b.dataset.askno), false); return true; }, '내 기록 아니에요', '돌아가기')));
+  if ($('#askAll')) $('#askAll').onclick = () => { $('#askAll').disabled = true; answerAsks(list, true); };
+}
 const tourneysOf = (ref) => liveT().filter((t) => (t.entries || []).some((e) => hasPlayer(e, ref)) || (ref.uid && (t.watch || []).includes(ref.uid) && (t.end || t.start) >= todayStr()));
 const sortDesc = (a, b) => (a.start < b.start ? 1 : -1);
 const todayStr = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -570,11 +598,12 @@ function renderHome() {
   for (const { t, e } of es) { const r = entryRec(e); w += r.won; l += r.lost; const k = RES[e.result]; if (k && k <= 3) medals[k]++; fee += priv(t.id).fees?.[e.id] || 0; }
   const years = [...new Set([+today.slice(0, 4), ...mine.map((t) => +t.start.slice(0, 4))])].sort((a, b) => b - a);
   const tries = mine.flatMap((t) => (priv(t.id).retros || []).filter((r) => r.kind === 'try' && r.status !== 'done').map((r) => ({ t, r })));
-  const fnew = mine.filter((t) => t.by !== ME && !(UI.seen || {})[t.id]);
+  const fnew = mine.filter((t) => t.by !== ME && !(UI.seen || {})[t.id] && t.entries.some((e) => hasPlayer(e, { uid: ME }) && !e.by)), asks = asksFor();
   const ups = myUpcoming(), waiting = mine.filter((t) => !isUpcoming(t) && t.entries.some((x) => hasPlayer(x, { uid: ME }) && (!x.result || x.result === 'pending')));
   const soon = ups.filter((t) => t.deadline && t.deadline >= today && dDay(t.deadline).match(/^D-(\d)$|^D-DAY$/));
   $('#view').innerHTML = `<h1>${esc(me.name)}님, 오늘도 MoV!</h1>
   ${isAdmin() && waitReads().length ? `<a class="unsure" style="display:block;color:inherit" href="#reads"><b>요강 읽기 대기 ${waitReads().length}개</b> — 눌러서 읽고 등록해 주세요</a>` : ''}
+  ${asks.length ? `<div class="card" style="border-color:var(--lime)"><b>파트너가 나와 같이 나간 대회를 올렸어요</b><p class="muted" style="margin:2px 0 4px">'추가'를 누르면 내 기록과 급수 계산에 들어가요.</p>${asks.slice(0, 5).map(askLine).join('')}${asks.length > 5 ? `<p class="muted" style="margin:6px 0 0">외 ${asks.length - 5}개</p>` : ''}${asks.length > 1 ? `<button class="btn lime" id="askAll" style="width:100%;margin-top:8px">${asks.length}개 모두 추가</button>` : ''}</div>` : ''}
   ${fnew.length ? `<div class="card" style="border-color:var(--lime)"><div class="between"><b>${fnew.length > 3 ? `파트너가 같이 나간 대회 ${fnew.length}개를 기록에 넣었어요` : '파트너가 같이 나간 기록을 올렸어요'}</b><button class="btn sm ghost" id="seenAll">확인</button></div>${fnew.length > 3 ? `<p class="muted" style="margin:4px 0 0">${esc([...new Set(fnew.map((t) => nameOf({ uid: t.by })))].join(', '))}님 · <a href="#t">기록 탭에서 보기</a></p>` : `<ul style="margin:6px 0;padding-left:18px">${fnew.map((t) => `<li><a href="#td-${esc(t.id)}">${esc(t.name)}</a> <span class="muted">· ${esc(nameOf({ uid: t.by }))}</span></li>`).join('')}</ul>`}</div>` : ''}
   ${soon.length ? `<div class="unsure"><b>신청 마감 임박</b> ${soon.map((t) => `<a href="#td-${esc(t.id)}">${esc(t.name)}</a> (${dDay(t.deadline)})`).join(', ')}</div>` : ''}
   <div class="between"><h2>내 대회</h2><button class="btn sm lime" id="hNew">+ 새 대회</button></div>
@@ -587,6 +616,7 @@ function renderHome() {
   $('#hNew').onclick = () => editTourney(null, { plan: true });
   if ($('#hQuick')) $('#hQuick').onclick = () => quickRecord();
   document.querySelectorAll('[data-htab]').forEach((b) => (b.onclick = () => { HTAB = HTAB === b.dataset.htab ? '' : b.dataset.htab; renderHome(); }));
+  wireAsks(asks);
   if ($('#seenAll')) $('#seenAll').onclick = () => { UI.seen = { ...(UI.seen || {}), ...Object.fromEntries(fnew.map((t) => [t.id, 1])) }; saveUI(); renderHome(); };
   $('#hY').onchange = (e) => { UI.year = +e.target.value; saveUI(); renderHome(); };
   document.querySelectorAll('[data-done]').forEach((b) => (b.onclick = () => { const [tid, rid] = b.dataset.done.split('|'); const p = clone(priv(tid)); const r = p.retros.find((x) => x.id === rid); r.status = 'done'; r.done_at = todayStr(); savePriv(tid, p); renderHome(); }));
@@ -710,16 +740,16 @@ function renderTDetail(id) {
   if (!t || t.deleted) { $('#view').innerHTML = '<p class="muted">대회를 찾을 수 없어요. <a href="#t">기록</a></p>'; return; }
   if (isUpcoming(t)) return renderApplyDetail(t);
   if (t.by !== ME && !(UI.seen || {})[id]) { UI.seen = { ...(UI.seen || {}), [id]: 1 }; saveUI(); }
-  const mineIn = t.entries.some((e) => hasPlayer(e, { uid: ME })), canEdit = mineIn || t.by === ME;
+  const mineIn = t.entries.some((e) => hasPlayer(e, { uid: ME })), canEdit = mineIn || t.by === ME, tAsks = asksFor().filter((a) => a.t.id === id);
   const p = priv(id);
   const ent = (e) => `<div class="entry"><div class="between"><b>${medal(e)} ${EVENT[e.event] || esc(e.event)} ${esc(e.grade)}${e.age ? ` <span class="muted">${esc(e.age)}</span>` : ''}</b><span class="tag ${e.result === 'pending' ? '' : 'ok'}">${esc(RESULT_ALL[e.result] || '결과 전')}</span></div>
-    <div class="muted">${e.players.map((pp) => `${esc(nameOf(pp))}${pp.uid && pp.uid !== ME && isFriend(pp.uid) ? ' <span class="tag lime">파트너</span>' : pp.gid ? ' <span class="tag">친구</span>' : ''}`).join(' + ')}</div>
+    <div class="muted">${e.players.map((pp) => `${esc(nameOf(pp))}${pp.uid && pp.uid !== ME && isFriend(pp.uid) ? ' <span class="tag lime">파트너</span>' : pp.gid ? ' <span class="tag">친구</span>' : ''}${pp.uid && pp.uid !== ME && !okFor(e, pp.uid) ? (noFor(e, pp.uid) ? ' <span class="tag warn">아니라고 함</span>' : ' <span class="tag">확인 전</span>') : ''}`).join(' + ')}</div>
     <div class="muted">${[e.format === 'league' ? '풀리그' : [e.group_no ? `예선 ${e.group_no}조` : '', e.group_rank ? `조 ${e.group_rank}위` : '', ADVANCE[e.advance] || ''].filter(Boolean).join(' · '), e.teams ? `참가 ${e.teams}팀` : '', recordText(e)].filter(Boolean).map(esc).join(' · ')}</div>
     ${(e.matches || []).map((m) => `<div class="match"><span class="muted">${esc(m.round || '')}</span><span>${esc(m.club)}${m.names ? ` <span class="muted">${esc(m.names)}</span>` : ''}</span><span class="s ${matchWon(m) ? 'W' : 'L'}">${matchWon(m) ? '승' : '패'} ${esc(formatScore(m))}</span></div>`).join('')}
     ${mineIn && hasPlayer(e, { uid: ME }) && p.fees?.[e.id] ? `<div class="how">참가비 ${won(p.fees[e.id])} (나만 보임)</div>` : ''}</div>`;
   const R = { good: '잘한 점', bad: '부족한 점', try: '개선할 점' };
   const needRes = mineIn && t.entries.some((e) => hasPlayer(e, { uid: ME }) && (!e.result || e.result === 'pending'));
-  $('#view').innerHTML = `<p><a href="#t">← 기록</a></p>${needRes ? '<div class="unsure"><b>대회 끝!</b> 결과와 경기 점수를 넣어 주세요. 다음 대회 급수 계산에 쓰여요. <button class="btn sm lime" id="resGo">결과 입력</button></div>' : ''}<p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} ${t.level ? '· ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
+  $('#view').innerHTML = `<p><a href="#t">← 기록</a></p>${tAsks.length ? `<div class="card" style="border-color:var(--lime)"><b>파트너가 나도 같이 나갔다고 올렸어요</b>${tAsks.map(askLine).join('')}</div>` : ''}${needRes ? '<div class="unsure"><b>대회 끝!</b> 결과와 경기 점수를 넣어 주세요. 다음 대회 급수 계산에 쓰여요. <button class="btn sm lime" id="resGo">결과 입력</button></div>' : ''}<p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} ${t.level ? '· ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
   <p class="muted">${[t.place, t.host, t.by !== ME ? nameOf({ uid: t.by }) + '님이 기록' : ''].filter(Boolean).map(esc).join(' · ')}</p>
   ${t.link && /^https:\/\//.test(t.link) ? `<p><a href="${esc(t.link)}" target="_blank" rel="noopener">요강 · 대회 링크</a></p>` : ''}
   ${t.memo ? `<div class="card">${esc(t.memo)}</div>` : ''}
@@ -728,7 +758,7 @@ function renderTDetail(id) {
   ${videoSection(t, canEdit)}
   ${mineIn ? `<h2>회고 <span class="muted" style="font-size:13px;font-weight:400">나만 보임</span></h2><div class="card retro">${Object.entries(R).map(([k, lab]) => `<h3>${lab}</h3><ul style="list-style:none;margin:0;padding:0">${(p.retros || []).filter((r) => r.kind === k).map((r) => `<li><span class="${r.status === 'done' ? 'done' : ''}">${esc(r.body)}</span><span class="row" style="flex:none">${k === 'try' ? `<button class="btn sm ghost" data-rt="${esc(r.id)}">${r.status === 'done' ? '다시 연습' : '좋아졌어요'}</button>` : ''}<button class="btn sm del" data-rd="${esc(r.id)}" aria-label="지우기">✕</button></span></li>`).join('')}</ul>
     <div class="row" style="flex-wrap:nowrap"><input data-ra="${k}" maxlength="200" placeholder="${lab} 적기"><button class="btn sm ghost" data-rb="${k}">추가</button></div>`).join('')}</div>` : ''}`;
-  wireVideos(t);
+  wireVideos(t); wireAsks(tAsks);
   if ($('#tEdit')) $('#tEdit').onclick = () => editTourney(t);
   if ($('#resGo')) $('#resGo').onclick = () => editTourney(t);
   if ($('#tJoin')) $('#tJoin').onclick = () => editTourney(t, { joinOnly: true });
@@ -872,7 +902,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
     }
     const origIds = new Set(joinOnly ? [] : base.entries.map((e) => e.id));
     const keep = (cur ? cur.entries : []).filter((e) => !origIds.has(e.id) && !read.some((r) => r.id === e.id));
-    const out = { ...(cur || base), ...info, id: target, by: cur ? cur.by : ME, entries: [...keep, ...read.map(({ _fee, ...e }) => e)], updated: new Date().toISOString() };
+    const out = { ...(cur || base), ...info, id: target, by: cur ? cur.by : ME, entries: [...keep, ...read.map(({ _fee, ...e }) => (e.by || origIds.has(e.id) || (cur && cur.entries.some((c) => c.id === e.id)) ? e : stamp(e)))], updated: new Date().toISOString() };
     if (!joinOnly && !out.level) out.level = guessLevel(out.name);
     out.people = peopleOf(out.entries);
     if (!joinOnly && (out.end || out.start) >= todayStr()) out.watch = [...new Set([...(out.watch || []), ME])];
@@ -964,7 +994,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
       const names = (e.players || []).map(norm), partner = cands.find((c) => names.includes(norm(c.name)) && norm(c.name) !== norm(profile(ME).name));
       const ms = (Array.isArray(e.matches) ? e.matches : []).slice(0, 20).map((m) => ({ round: ROUNDS.includes(m.round) ? m.round : m.round === '준결승' ? '4강' : '예선', club: String(m.club || '').slice(0, 20) || '?', names: String(m.names || '').slice(0, 30), us: (m.us || []).map(Number), them: (m.them || []).map(Number) }))
         .filter((m) => { try { parseScore(formatScore(m)); return m.us.length === m.them.length; } catch (er) { return false; } });
-      entries.push({ id: nid(), event: e.event, grade: String(e.grade || '').replace(/조$/, '').slice(0, 10) || 'D', age: String(e.age || '').slice(0, 16), players: [{ uid: ME }, ...(partner && e.event !== 'SG' ? [partner] : [])], result: RESULT_ALL[e.result] ? e.result : 'pending', teams: +e.teams || null, group_no: +e.group_no || null, group_rank: +e.group_rank || null, format: e.matches?.some((m) => m.round === '풀리그') ? 'league' : 'groups', matches: ms });
+      entries.push({ by: ME, ok: [ME], id: nid(), event: e.event, grade: String(e.grade || '').replace(/조$/, '').slice(0, 10) || 'D', age: String(e.age || '').slice(0, 16), players: [{ uid: ME }, ...(partner && e.event !== 'SG' ? [partner] : [])], result: RESULT_ALL[e.result] ? e.result : 'pending', teams: +e.teams || null, group_no: +e.group_no || null, group_rank: +e.group_rank || null, format: e.matches?.some((m) => m.round === '풀리그') ? 'league' : 'groups', matches: ms });
     }
     draw();
   }
@@ -1031,7 +1061,7 @@ function quickRecord(prefill = {}) {
     <div class="qr"><b>② 종목</b><div class="row" style="margin-top:6px">${evs.map((e) => chip('ev', e, EVENT[e], st.ev === e)).join('')}</div></div>
     <div class="qr"><b>③ 급수</b><div class="row" style="margin-top:6px">${QR_GRADES.map((g) => chip('gr', g, g, st.grade === g)).join('')}</div></div>
     ${st.ev === 'SG' ? '' : `<div class="qr"><b>④ 파트너</b><div class="row" style="margin-top:6px">${parts.map((r) => chip('pk', refKey(r), esc(nameOf(r)), st.pk === refKey(r))).join('')}${chip('pk', '__name', '+ 이름으로', st.pk === '__name')}</div>
-      ${st.pk === '__name' ? `<label class="f" style="margin-top:6px">파트너 이름<input id="qrPN" value="${esc(st.pname)}" maxlength="12" placeholder="앱을 안 써도 돼요"></label>` : ''}</div>`}
+      ${st.pk === '__name' ? `<label class="f" style="margin-top:6px">파트너 이름<input id="qrPN" value="${esc(st.pname)}" maxlength="12" placeholder="앱을 안 써도 돼요"></label>` : ''}<p class="how" style="margin:4px 0 0">파트너 탭에서 코드로 연결된 파트너를 고르면, 파트너 앱에도 '같이 나간 대회 — 추가할까요?'가 떠요.</p></div>`}
     <div class="qr"><b>${st.ev === 'SG' ? '④' : '⑤'} 결과</b><div class="row" style="margin-top:6px">${QR_RESULTS.map(([k, v]) => chip('rs', k, v, st.result === k)).join('')}</div></div>
     <div class="qr"><label class="f">참가 팀 수 (선택)<input id="qrN" type="number" inputmode="numeric" min="2" max="999" value="${esc(st.teams)}" placeholder="모르면 비워요"></label><p class="how" style="margin:4px 0 0">대회마다 '몇 팀 이상일 때 입상 인정'이 달라서, 알면 더 정확해요.</p></div>
     <p class="how" style="margin:12px 0 0">경기 점수·참가비·영상까지 남기려면 <a href="javascript:void 0" id="qrFull">자세히 입력</a></p>
@@ -1073,26 +1103,33 @@ function quickRecord(prefill = {}) {
       if (!st.grade) return say('급수를 골라 주세요.');
       let partner = null;
       if (st.ev !== 'SG') {
-        if (st.pk === '__name') { const n = (st.pname || '').trim(); if (!n) return say('파트너 이름을 적어 주세요.'); partner = { name: n }; }
+        if (st.pk === '__name') { const n = (st.pname || '').trim(); if (!n) return say('파트너 이름을 적어 주세요.'); const fu = friendIds().filter((u) => (profile(u)?.name || '').replace(/\s/g, '') === n.replace(/\s/g, '')); partner = fu.length === 1 ? { uid: fu[0], name: profile(fu[0]).name } : { name: n }; }
         else if (st.pk) { const r = keyRef(st.pk); partner = { ...r, name: nameOf(r) }; }
         else return say('파트너를 골라 주세요. 목록에 없으면 ‘+ 이름으로’를 눌러요.');
       }
       if (!st.result) return say('결과를 골라 주세요.');
       const btns = d.querySelectorAll('button[value=ok],button[value=more]'); btns.forEach((b) => (b.disabled = true)); $('#qrOk', d).textContent = '저장 중…';
       try {
-        const e = { id: nid(), event: st.ev, grade: st.grade, players: [{ uid: ME, name: me.name }, ...(partner ? [partner] : [])], result: st.result, teams: parseInt(st.teams, 10) || null, format: '', age: '', matches: [] };
+        const e = stamp({ id: nid(), event: st.ev, grade: st.grade, players: [{ uid: ME, name: me.name }, ...(partner ? [partner] : [])], result: st.result, teams: parseInt(st.teams, 10) || null, format: '', age: '', matches: [] });
         let target = st.tid;
         if (!target) { const dup = liveT().find((x) => x.start === st.start && normName(x.name) && normName(x.name) === normName(st.name)); if (dup) target = dup.id; }
         let cur = null;
         if (target) { const f = await DB.doc('tourneys/' + target).get(); cur = f.exists ? clone(f.data()) : clone(ST.T[target]); }
-        const out = cur ? { ...cur, entries: [...(cur.entries || []), e], updated: new Date().toISOString() }
+        let merged = false;
+        if (cur) {   // 파트너가 이미 올린 같은 종목이면 새로 만들지 않고 '추가(승인)'로 합쳐요
+          const same = (cur.entries || []).find((x) => x.event === st.ev && inEntry(x, ME));
+          if (same && okFor(same, ME)) throw new Error(`이 대회 ${EVENT[st.ev]}은 이미 내 기록에 있어요. 고치려면 기록 탭에서 대회를 눌러요.`);
+          if (same) { same.ok = [...new Set([...(same.ok || []), ME])]; same.no = (same.no || []).filter((u) => u !== ME); if (!same.teams && e.teams) same.teams = e.teams; merged = true; }
+        }
+        const out = cur ? { ...cur, entries: merged ? cur.entries : [...(cur.entries || []), e], updated: new Date().toISOString() }
           : { id: nid(), by: ME, name: st.name.slice(0, 40), start: st.start, end: '', level: st.level || guessLevel(st.name) || null, place: '', host: '', link: '', memo: '', entries: [e], updated: new Date().toISOString() };
         out.people = peopleOf(out.entries);
         if (!(await put('tourneys/' + out.id, out))) throw new Error('저장하지 못했어요. 인터넷 연결을 확인해 주세요.');
         ST.T[out.id] = out;
         st.saved.push(out.id);
-        if (how === 'more') { toast('저장했어요 — 다음 대회를 적어요'); Object.assign(st, { tid: '', q: '', name: '', start: '', level: '', result: '', teams: '' }); draw(); setTimeout(() => $('#qrQ', d) && $('#qrQ', d).focus(), 30); return; }
-        toast(st.saved.length > 1 ? `대회 ${st.saved.length}개를 기록했어요` : '대회 기록을 저장했어요');
+        if (merged) UI.seen = { ...(UI.seen || {}), [out.id]: 1 };
+        if (how === 'more') { toast(merged ? '파트너가 올린 기록과 합쳤어요 — 다음 대회를 적어요' : '저장했어요 — 다음 대회를 적어요'); Object.assign(st, { tid: '', q: '', name: '', start: '', level: '', result: '', teams: '' }); draw(); setTimeout(() => $('#qrQ', d) && $('#qrQ', d).focus(), 30); return; }
+        toast(st.saved.length > 1 ? `대회 ${st.saved.length}개를 기록했어요` : merged ? '파트너가 올린 기록과 합쳤어요' : '대회 기록을 저장했어요');
         d.close();
       } catch (x) { say((x && x.message) || '저장하지 못했어요.'); btns.forEach((b) => (b.disabled = false)); $('#qrOk', d).textContent = '저장'; }
     };
@@ -1312,7 +1349,7 @@ function renderApplyDetail(t) {
     const lastAge = tourneysOf(meRef).sort(sortDesc).flatMap((x) => x.entries).find((e) => e.event === evn && hasPlayer(e, meRef) && e.age)?.age || '';
     b.disabled = true;
     await patchT(t.id, (x) => {
-      const e = { id: nid(), event: evn, grade, age: lastAge, players: [{ uid: ME, name: profile(ME).name }, ...(pr ? [{ ...pr, name: nameOf(pr) }] : [])], result: 'pending', status: 'plan', matches: [] };
+      const e = { by: ME, ok: [ME], id: nid(), event: evn, grade, age: lastAge, players: [{ uid: ME, name: profile(ME).name }, ...(pr ? [{ ...pr, name: nameOf(pr) }] : [])], result: 'pending', status: 'plan', matches: [] };
       x.entries.push(e); x.people = peopleOf(x.entries);
     });
     toast(`${EVENT[evn]} ${grade} — 신청 목록에 넣었어요`);
