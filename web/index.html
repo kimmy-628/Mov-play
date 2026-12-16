@@ -114,8 +114,9 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 .ask{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.qr{margin:0 0 14px}.qr>b{font-size:15px}
 .htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}.htab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:68px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;font-size:14px;cursor:pointer}.htab b{font:italic 800 24px/1.1 Archivo,sans-serif}.htab[aria-selected=true]{border-color:var(--lime);box-shadow:inset 0 0 0 2px var(--lime)}.hlist{margin-bottom:6px}
 .clist{padding:2px 14px}.clist .tcard{margin:0;padding:10px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:14px}.clist .tcard:last-child{border-bottom:0}.clist .tcard .n{font-size:15px;margin:2px 0 4px}.clist .tcard .d{font-size:12px}.clist .tcard .muted{font-size:13px}.clist .tcard b[style*="17px"]{font-size:15px!important}
-.cfold>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px}.cfold>summary::-webkit-details-marker{display:none}.clist .cfold .d{font-size:15px}.clist .cfold .n{font-size:16px;margin:0}.cfold>summary .n::after{content:' ▸';color:var(--dim);font-weight:400}.cfold[open]>summary .n::after{content:' ▾'}.cbody{padding:8px 0 2px}
+.cfold>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px}.cfold>summary::-webkit-details-marker{display:none}.clist .cfold .d{font-size:15px}.clist .cfold .n{font-size:16px;margin:0}.cfold>summary .n::after{content:' ▸';color:var(--dim);font-weight:400}.cfold[open]>summary .n::after{content:' ▾'}.cfold:not(.closed)>summary .n{align-self:flex-start;background:color-mix(in srgb,var(--lime) 20%,var(--card));color:var(--ink);padding:2px 8px;border-radius:8px;-webkit-box-decoration-break:clone;box-decoration-break:clone}.cfold:not(.closed)>summary .n span,.cfold:not(.closed)>summary .n::after{color:var(--dim)!important;opacity:1}.cbody{padding:8px 0 2px}
 .tcard.closed{background:transparent;color:var(--dim);font-size:13px;padding:8px 12px}.tcard.closed .n{font-size:14px;font-weight:700;color:var(--dim);margin:2px 0}.tcard.closed .d{font-size:12px}.tcard.closed b,.tcard.closed .muted{color:var(--dim)!important}.tcard.closed .muted{font-size:12px}.tcard.closed b[style*="17px"]{font-size:13px!important}
+.hrow{display:flex;align-items:center;gap:8px}.hrow>.tcard{flex:1}.clist .hrow{border-bottom:1px solid var(--line)}.clist .hrow:last-child{border-bottom:0}.clist .hrow>.tcard{border-bottom:0}.hbtn{color:var(--dim);font-size:13px;padding:4px 10px;min-height:32px}
 .tcard.applied{opacity:.5}.tcard.applied:focus-visible{opacity:.85}@media (hover:hover){.tcard.applied:hover{opacity:.85}}
 .entry{border-top:1px solid var(--line);padding:10px 0}
 .entry:first-child{border-top:0}
@@ -187,6 +188,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 dialog.phbox{padding:10px;max-width:min(96vw,900px)}dialog.phbox img{display:block;max-width:100%;max-height:78vh;margin:0 auto;border-radius:10px}dialog.phbox::backdrop{background:rgb(0 0 0/.8)}
 .rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.rxb{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 8px;min-height:30px;font-size:13px;cursor:pointer}.rxb span{font-size:11px;color:var(--dim)}.rxb[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime);background:color-mix(in srgb,var(--lime) 18%,var(--card))}.rxb.sh{font-size:12px}.rxs{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--lime) 16%,transparent);min-height:26px}
 .retro .done{text-decoration:line-through;color:var(--dim)}
+.retro li .btn.sm{min-height:30px;padding:3px 10px;font-size:12px;border-radius:9px}
 /* 대회 지도 — 시·도 블록 지도, 누르면 시·군·구로 확대 */
 .kmap{width:100%;max-width:440px;display:block;margin:0 auto}
 .kmap g{cursor:pointer;outline:none}
@@ -197,6 +199,8 @@ dialog.phbox{padding:10px;max-width:min(96vw,900px)}dialog.phbox img{display:blo
 .kmap g.hot rect{fill:var(--top);stroke:var(--top)}.kmap g.hot .nm{fill:#A6ABB3}.kmap g.hot .ct{fill:var(--lime)}
 .kmap g.sel rect,.kmap g:focus-visible rect{stroke:var(--ink);stroke-width:4}
 .kmap g.off{opacity:.3}
+.xh1{display:flex;align-items:baseline;gap:10px}.xh1 .en{font:italic 800 38px/1 Archivo;letter-spacing:-.02em}.xh1 .ko{font-size:16px;font-weight:700;color:var(--dim)}
+.xh2{display:flex;align-items:center;gap:6px}.xh2 .cnt{font:italic 800 18px/1 Archivo;color:var(--on-lime);background:var(--lime);border-radius:8px;padding:3px 8px}.xh2 .em{font-size:18px}
 .zh{font:italic 800 22px Archivo,var(--font),"Noto Sans KR"}
 .sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:6px;margin-top:10px}
 .stile{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);padding:8px 10px;min-height:64px;cursor:pointer;font-size:13px;font-weight:700}
@@ -639,14 +643,14 @@ function renderHome() {
   const fnew = mine.filter((t) => t.by !== ME && !(UI.seen || {})[t.id] && t.entries.some((e) => hasPlayer(e, { uid: ME }) && !e.by)), asks = asksFor();
   const ups = myUpcoming(), waiting = mine.filter((t) => !isUpcoming(t) && t.entries.some((x) => hasPlayer(x, { uid: ME }) && (!x.result || x.result === 'pending')));
   const soon = ups.filter((t) => t.deadline && t.deadline >= today && dDay(t.deadline).match(/^D-(\d)$|^D-DAY$/));
-  $('#view').innerHTML = `<h1>${esc(me.name)}님, 오늘도 MoV!</h1>
+  $('#view').innerHTML = `<h1 class="xh1"><span class="en">HOME</span></h1><p class="sub" style="padding-left:14px"><b style="color:var(--ink);font-size:16px">${esc(me.name)}님, 오늘도 MoV!</b></p>
   ${isAdmin() && waitReads().length ? `<a class="unsure" style="display:block;color:inherit" href="#reads"><b>요강 읽기 대기 ${waitReads().length}개</b> — 눌러서 읽고 등록해 주세요</a>` : ''}
   ${asks.length ? `<div class="card" style="border-color:var(--lime)"><b>파트너가 나와 같이 나간 대회를 올렸어요</b><p class="muted" style="margin:2px 0 4px">'추가'를 누르면 내 기록과 급수 계산에 들어가요.</p>${asks.slice(0, 5).map(askLine).join('')}${asks.length > 5 ? `<p class="muted" style="margin:6px 0 0">외 ${asks.length - 5}개</p>` : ''}${asks.length > 1 ? `<button class="btn lime" id="askAll" style="width:100%;margin-top:8px">${asks.length}개 모두 추가</button>` : ''}</div>` : ''}
   ${fnew.length ? `<div class="card" style="border-color:var(--lime)"><div class="between"><b>${fnew.length > 3 ? `파트너가 같이 나간 대회 ${fnew.length}개를 기록에 넣었어요` : '파트너가 같이 나간 기록을 올렸어요'}</b><button class="btn sm ghost" id="seenAll">확인</button></div>${fnew.length > 3 ? `<p class="muted" style="margin:4px 0 0">${esc([...new Set(fnew.map((t) => nameOf({ uid: t.by })))].join(', '))}님 · <a href="#t">기록 탭에서 보기</a></p>` : `<ul style="margin:6px 0;padding-left:18px">${fnew.map((t) => `<li><a href="#td-${esc(t.id)}">${esc(t.name)}</a> <span class="muted">· ${esc(nameOf({ uid: t.by }))}</span></li>`).join('')}</ul>`}</div>` : ''}
   ${soon.length ? `<div class="unsure"><b>신청 마감 임박</b> ${soon.map((t) => `<a href="#td-${esc(t.id)}">${esc(t.name)}</a> (${dDay(t.deadline)})`).join(', ')}</div>` : ''}
-  <div class="between"><h2>내 대회</h2><button class="btn sm lime" id="hNew">+ 새 대회</button></div>
+  <div class="between"><h2 class="xh2"><span class="em">🏸</span>내 대회</h2><button class="btn sm lime" id="hNew">+ 새 대회</button></div>
   ${homeTabs(ups, mine, waiting)}
-  <div class="between"><h2>${year}년 기록</h2><select id="hY" style="width:auto;min-height:36px;padding:4px 8px">${years.map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
+  <div class="between"><h2 class="xh2"><span class="em">📊</span>${year}년 기록</h2><select id="hY" style="width:auto;min-height:36px;padding:4px 8px">${years.map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
   <div class="stats"><div class="stat hi"><b>${yr.length}</b><span>출전 대회</span></div><div class="stat"><b>${medals[1] + medals[2] + medals[3]}</b><span>입상 (🥇${medals[1]} 🥈${medals[2]} 🥉${medals[3]})</span></div><div class="stat"><b>${w + l ? Math.floor((w * 100) / (w + l)) + '%' : '—'}</b><span>${w}승 ${l}패</span></div></div>
   <div class="card between"><span class="muted">참가비 합계 (나만 보임)</span><b>${won(fee)}</b></div>
   ${notesBoard(mine)}`;
@@ -688,7 +692,7 @@ function notesBoard(mine) {
       + box('내가 크루에게 부탁한 것', myAsks.map((m) => li(m.body, `→ ${nameOf({ uid: m.to })} · ${nDate(m.at)}`, `<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`, null, reactRow('m', m.id, ME))), '"다음 게임에서 내 백핸드 좀 봐줘"처럼 크루에게 부탁해 보세요.')
       + (sent.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">내가 보낸 말 ${sent.length}</summary><div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${sent.map((m) => li(m.body, `→ ${nameOf({ uid: m.to })} · ${nDate(m.at)}`, `<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`, null, reactRow('m', m.id, ME))).join('')}</ul></div></details>` : '');
   }
-  return `<div class="between"><h2>연습 노트</h2><button class="btn sm lime" id="nAdd">${NTAB === 'mine' ? '+ 적기' : '+ 크루에게'}</button></div>
+  return `<div class="between"><h2 class="xh2"><span class="em">📝</span>연습 노트</h2><button class="btn sm lime" id="nAdd">${NTAB === 'mine' ? '+ 적기' : '+ 크루에게'}</button></div>
   <div class="seg" role="group" aria-label="연습 노트"><button data-nt="mine" aria-pressed="${NTAB === 'mine'}">내 과제 ${open.length}</button><button data-nt="crew" aria-pressed="${NTAB === 'crew'}">크루 한마디 ${tips.length + asksMe.length}${fresh ? ` <span class="tag lime">새 ${fresh}</span>` : ''}</button></div>${body}`;
 }
 /* 크루 응원 이모지 — 크루 공개한 내 과제·회고와 크루 한마디에 크루가 눌러요. 크루 연결(links) 문서에 저장 */
@@ -807,14 +811,14 @@ function renderTList() {
   const focus = (t) => t.entries.filter((e) => (tab === 'mine' ? hasPlayer(e, { uid: ME }) : frPick ? hasPlayer(e, { uid: frPick }) : true));
   const medals = past.reduce((n, t) => n + focus(t).filter((e) => RES[e.result] && RES[e.result] <= 3).length, 0);
   const span = past.length ? `${past[past.length - 1].start.slice(0, 7).replace('-', '.')} ~ ${past[0].start.slice(0, 7).replace('-', '.')}` : '';
-  $('#view').innerHTML = `<div class="between"><h1>기록</h1><div class="row" style="justify-content:flex-end"><button class="btn ghost sm" id="lAdd">+ 레슨·연습</button><button class="btn ghost sm" id="tAdd">+ 지난 대회 기록</button></div></div>
+  $('#view').innerHTML = `<div class="between"><h1 class="xh1"><span class="en">RECORD</span></h1><div class="row" style="justify-content:flex-end"><button class="btn ghost sm" id="lAdd">+ 레슨·연습</button><button class="btn ghost sm" id="tAdd">+ 지난 대회 기록</button></div></div>
   <div class="seg" role="group" aria-label="보기"><button data-tab="mine" aria-pressed="${tab === 'mine'}">내 대회</button><button data-tab="friends" aria-pressed="${tab === 'friends'}">크루 대회</button></div>
   ${tab === 'friends' && !friendIds().length ? '<p class="muted">아직 크루가 없어요. <a href="#crew">크루 탭</a>에서 초대 코드로 연결해 보세요.</p>' : ''}
   ${frs.length ? `<div class="row" style="margin:8px 0 0" role="group" aria-label="크루 고르기"><button class="chip" data-fr="" aria-pressed="${!frPick}">전체</button>${frs.map((u) => `<button class="chip" data-fr="${esc(u)}" aria-pressed="${frPick === u}">${esc(profile(u).name)} <span class="muted" style="color:inherit">${tourneysOf({ uid: u }).length}</span></button>`).join('')}</div>${frPick ? `<p class="how" style="margin:6px 0 0">${esc(profile(frPick).name)}님이 나간 대회예요. 나와 같이 나간 대회도 들어 있어요.</p>` : ''}` : ''}
   <div class="row" style="margin:8px 0 0" role="group" aria-label="보기 방식"><button class="chip" data-view="list" aria-pressed="${view === 'list'}">목록</button><button class="chip" data-view="cal" aria-pressed="${view === 'cal'}">달력</button><button class="chip" data-view="lesson" aria-pressed="${view === 'lesson'}">레슨·연습</button></div>
   ${view === 'lesson' ? lessonView(today) : view === 'cal' ? calendarView(list, today) : `
-  ${up.length && tab === 'mine' ? `<a class="card between" href="#apply"><span>다가오는 대회 ${up.length}개는 <b>신청</b> 탭에 있어요</span><span aria-hidden="true">›</span></a>` : up.length ? `<h2>다가오는 대회 ${up.length}</h2>${up.map(tCard).join('')}` : ''}
-  <h2>출전 기록 ${past.length}</h2>
+  ${up.length && tab === 'mine' ? `<a class="card between" href="#apply"><span>다가오는 대회 ${up.length}개는 <b>신청</b> 탭에 있어요</span><span aria-hidden="true">›</span></a>` : up.length ? `<h2 class="xh2"><span class="em">📅</span>다가오는 대회 <span class="cnt">${up.length}</span></h2>${up.map(tCard).join('')}` : ''}
+  <h2 class="xh2"><span class="em">🏆</span>출전 기록 <span class="cnt">${past.length}</span></h2>
   ${past.length ? `<p class="muted" style="margin:-4px 0 6px">${esc(span)} · 입상 ${medals}회</p>` : ''}
   ${past.length ? `<button type="button" class="btn ghost tbar" data-pastt aria-expanded="${TOPEN}">${TOPEN ? '접기 ▴' : `대회 ${past.length}개 모두 보기 ▾`}</button>${TOPEN ? past.map(tCard).join('') + (past.length > 3 ? '<button type="button" class="btn ghost tbar" data-pastt aria-expanded="true">접기 ▴</button>' : '') : ''}` : '<p class="muted">기록이 없어요.</p>'}`}`;
   document.querySelectorAll('[data-pastt]').forEach((b) => (b.onclick = () => { TOPEN = !TOPEN; renderTList(); if (!TOPEN) document.querySelector('[data-pastt]')?.scrollIntoView({ block: 'center' }); }));
@@ -1100,7 +1104,9 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
       <label class="f">장소<input id="tP" value="${esc(base.place || '')}" maxlength="40"></label>
       <label class="f">주최<input id="tH" value="${esc(base.host || '')}" maxlength="40"></label>
       <label class="f">요강 링크<input id="tK" type="url" value="${esc(base.link || '')}" placeholder="https://"></label>
-      <label class="f">신청 마감일<input id="tDl" type="date" value="${esc(base.deadline || '')}"></label>
+      <div style="display:flex;flex-direction:column;gap:4px"><label class="f">신청 마감일<input id="tDl" type="date" value="${esc(base.deadline || '')}" ${base.deadlineTbd ? 'disabled' : ''}></label>
+        <label class="row muted" style="gap:6px;font-size:13px;flex-wrap:nowrap"><input type="checkbox" id="tDlN" style="width:auto;min-height:0" ${base.deadlineTbd ? 'checked' : ''}> 아직 안 정해짐</label>
+        <label class="row muted" style="gap:6px;font-size:13px;flex-wrap:nowrap"><input type="checkbox" id="tEarly" style="width:auto;min-height:0" ${base.early ? 'checked' : ''}> 인원 차면 조기 마감</label></div>
       <label class="f">신청 링크<input id="tAp" type="url" value="${esc(base.apply || '')}" placeholder="https://"></label>
       <label class="f w">메모<textarea id="tM" maxlength="300">${esc(base.memo || '')}</textarea></label>
     </div>
@@ -1108,7 +1114,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
     <datalist id="ageList">${['20대', '30대', '40대', '50대', '10·20·30대', '20·30대', '30·40대'].map((a) => `<option value="${a}">`).join('')}</datalist>
     ${!isNew && !joinOnly && (t.by === ME) ? '<p style="margin-top:14px"><label class="row" style="gap:6px"><input type="checkbox" id="tDel" style="width:auto;min-height:0"> 이 대회 지우기</label></p>' : ''}`, async () => {
     const read = readEntries(d, entries); if (typeof read === 'string') return read;
-    const info = joinOnly ? {} : { name: $('#tN', d).value.trim(), start: $('#tS', d).value, end: $('#tE', d).value || '', level: $('#tL', d).value || null, levelName: $('#tL', d).value === 'other' ? $('#tLN', d).value.trim() : '', place: $('#tP', d).value.trim(), sido: $('#tSd', d).value, sigungu: $('#tSg', d).value.trim(), host: $('#tH', d).value.trim(), link: $('#tK', d).value.trim(), memo: $('#tM', d).value.trim(), deadline: $('#tDl', d).value || '', apply: $('#tAp', d).value.trim() };
+    const info = joinOnly ? {} : { name: $('#tN', d).value.trim(), start: $('#tS', d).value, end: $('#tE', d).value || '', level: $('#tL', d).value || null, levelName: $('#tL', d).value === 'other' ? $('#tLN', d).value.trim() : '', place: $('#tP', d).value.trim(), sido: $('#tSd', d).value, sigungu: $('#tSg', d).value.trim(), host: $('#tH', d).value.trim(), link: $('#tK', d).value.trim(), memo: $('#tM', d).value.trim(), deadline: $('#tDlN', d).checked ? '' : $('#tDl', d).value || '', deadlineTbd: $('#tDlN', d).checked, early: $('#tEarly', d).checked, apply: $('#tAp', d).value.trim() };
     if (!read.length && !($('#tDel', d) && $('#tDel', d).checked) && (joinOnly || ((info.end || info.start) < todayStr()))) return '종목을 하나 이상 넣어 주세요';
     if (info.apply && !/^https:\/\//.test(info.apply)) return '신청 링크는 https:// 로 시작해야 해요';
     if (!joinOnly && (!info.name || !info.start)) return '대회 이름과 날짜를 넣어 주세요';
@@ -1162,6 +1168,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
   $('#eAdd', d).onclick = () => { sync(); const used = entries.filter((x) => hasPlayer(x, { uid: ME })).map((x) => x.event), ev = eventsFor(genderOf({ uid: ME })).find((k) => !used.includes(k)) || 'XD'; entries.push({ id: nid(), event: ev, grade: entries[0]?.grade || 'D', players: [{ uid: ME }], result: 'pending', matches: [] }); draw(); };
   const lvRefresh = () => { const v = $('#tL', d).value; d.querySelectorAll('[data-lv]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.lv === v))); $('#tLNw', d).hidden = v !== 'other'; };
   d.querySelectorAll('[data-lv]').forEach((c) => (c.onclick = () => { $('#tL', d).value = $('#tL', d).value === c.dataset.lv ? '' : c.dataset.lv; lvRefresh(); }));
+  $('#tDlN', d).onchange = (ev) => { $('#tDl', d).disabled = ev.target.checked; if (ev.target.checked) $('#tDl', d).value = ''; };
   $('#tN', d).addEventListener('change', () => { if (!$('#tL', d).value && guessLevel($('#tN', d).value)) { $('#tL', d).value = guessLevel($('#tN', d).value); lvRefresh(); } });
   /* 이미 있는 대회인지 — 같은 날(±1일)이고 이름이 비슷하면 먼저 보여 줘요 */
   const dupCheck = () => {
@@ -1470,13 +1477,13 @@ function applyCard(t, compact) {
   const s = applySummary(t), rr = t.rb && rbById(t.rb) ? rbById(t.rb).rules || {} : null;
   const conds = rr ? [foreignShort(rr), womenShort(rr)].filter(Boolean) : [];
   if (compact) return `<details class="tcard cfold"><summary><span><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span>${t.deadline && t.deadline >= todayStr() ? ` <span class="muted" style="font-size:13px;white-space:nowrap">신청 마감 ${t.deadline.slice(5).replace('-', '.')} (${dDay(t.deadline)})</span>` : ''}</span><span class="n">${esc(t.name)}${t.place ? ` <span style="font-size:12px;font-weight:400;color:var(--dim)">/ ${esc(String(t.place).replace(/\s*[\(（].*$/, '').trim() || t.place)}</span>` : ''}</span></summary>
-    <div class="cbody"><span class="tag ${s.cls}">${esc(s.tag)}</span>
+    <div class="cbody"><span class="tag ${s.cls}">${esc(s.tag)}</span>${t.early ? ' <span class="tag warn">조기 마감 가능</span>' : ''}
     ${conds.length ? `<div class="row" style="gap:6px;margin:6px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
     ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 15px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
     <div class="muted" style="white-space:pre-line">${esc([s.text, t.deadline && t.deadline >= todayStr() ? `신청 마감 ${t.deadline.slice(5).replace('-', '.')} (${dDay(t.deadline)})` : ''].filter(Boolean).join('\n'))}</div>
     <a class="btn sm lime" style="margin-top:8px" href="#td-${esc(t.id)}">급수 근거 보고 신청 ›</a></div></details>`;
   const closed = t.deadline && t.deadline < todayStr();
-  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}${closed ? ' closed' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${closed ? '<span class="tag">신청 마감</span>' : ''}<span class="tag ${s.cls}">${esc(s.tag)}</span></span></div>
+  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}${closed ? ' closed' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${closed ? '<span class="tag">신청 마감</span>' : t.early ? '<span class="tag warn">조기 마감 가능</span>' : ''}<span class="tag ${s.cls}">${esc(s.tag)}</span></span></div>
     <div class="n">${esc(t.name)}</div>
     ${conds.length ? `<div class="row" style="gap:6px;margin:2px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
     ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 17px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
@@ -1485,22 +1492,28 @@ function applyCard(t, compact) {
 function renderApplyList() {
   const up = myUpcoming();
   const allUp = liveT().filter((t) => isUpcoming(t) && t.name), myR = UI.myRegions || [], mineOn = !!(UI.cat && UI.cat.mine && myR.length);
+  let listUp = [], hidUp = [], openUp = [], closedUp = [];
+  const hItem = (t) => `<div class="hrow">${applyCard(t)}<button type="button" class="btn sm ghost hbtn" data-hide="${esc(t.id)}" aria-label="${esc(t.name)} 숨기기">숨기기</button></div>`;
   const fr = liveT().filter((t) => isUpcoming(t) && !up.includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid)))).sort((a, b) => (a.start < b.start ? -1 : 1));
-  $('#view').innerHTML = `<div class="between"><h1>대회</h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
-  <p class="sub">나갈 대회의 요강을 올리면, 지금까지 기록으로 <b>가장 낮게 나갈 수 있는 급수</b>를 알려 주고 신청까지 챙겨요.</p>
+  $('#view').innerHTML = `<div class="between"><h1 class="xh1"><span class="en">MATCH</span></h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
+  <p class="sub">요강만 올리면 <b>나갈 수 있는 최저 급수</b> 확인부터 신청까지!</p>
   ${up.length ? (() => { const todo = up.filter((t) => !appliedT(t)), done = up.filter(appliedT);
-    return `<h2>신청 가능 대회 : 총 ${todo.length}개</h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 대회를 눌러 근거를 보고 신청할 종목을 골라요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 대회 접수처에서 꼭 확인해 주세요.</p>' : ''}${todo.length ? `<div class="card clist">${todo.map((t) => applyCard(t, true)).join('')}</div>` : '<p class="muted">신청 가능 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2>신청한 대회 ${done.length}</h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
+    return `<h2 class="xh2"><span class="em">🔥</span>신청 가능 대회 <span class="cnt">${todo.length}</span></h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회마다 지금 기록으로 나갈 수 있는 급수예요. 대회를 눌러 근거를 보고 신청할 종목을 골라요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 대회 접수처에서 꼭 확인해 주세요.</p>' : ''}${todo.length ? `<div class="card clist">${todo.map((t) => applyCard(t, true)).join('')}</div>` : '<p class="muted">신청 가능 대회가 없어요. 대회 찾기에서 나갈 대회를 담아 보세요.</p>'}${done.length ? `<h2 class="xh2"><span class="em">✅</span>신청한 대회 <span class="cnt">${done.length}</span></h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
   ${up.length ? '' : `<div class="card"><b>다가오는 대회가 없어요</b><p class="muted" style="margin:4px 0 10px">다른 사람이 올린 대회에서 찾거나, 요강 캡처·PDF로 새 대회를 올려 주세요.</p><div class="row"><a class="btn lime" href="#cat">대회 찾기</a><button class="btn ghost" id="aNew2">+ 새 대회 올리기</button></div></div>`}
-  ${fr.length ? `<h2>크루가 나가는 대회</h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
-  <div class="between"><h2>전국 대회 ${allUp.length}</h2><span class="row"><button type="button" class="btn ghost sm" data-maptog aria-pressed="${!UI.noMap}">${UI.noMap ? '지도 보기' : '지도 숨기기'}</button><a class="btn ghost sm" href="#cat">목록 보기</a></span></div>
+  ${fr.length ? `<h2 class="xh2"><span class="em">👀</span>크루가 나가는 대회 <span class="cnt">${fr.length}</span></h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
+  ${(() => { const hid = new Set(meDoc().hidden || []), cl = (t) => t.deadline && t.deadline < todayStr(); listUp = allUp.filter((t) => !hid.has(t.id)).sort((a, b) => (a.start < b.start ? -1 : 1)); hidUp = allUp.filter((t) => hid.has(t.id)); openUp = listUp.filter((t) => !cl(t)); closedUp = listUp.filter(cl); return ''; })()}
+  <div class="between"><h2 class="xh2"><span class="em">🗺️</span>전국 대회 <span class="cnt">${listUp.length}</span></h2><span class="row"><button type="button" class="btn ghost sm" data-maptog aria-pressed="${!UI.noMap}">${UI.noMap ? '지도 보기' : '지도 숨기기'}</button><a class="btn ghost sm" href="#cat">목록 보기</a></span></div>
   ${UI.noMap ? '' : `<p class="how" style="margin:-4px 0 6px">지역을 누르면 그 지역 대회로 확대해요.${mineOn ? ` 내 지역(${esc(myR.join('·'))}) 밖은 흐리게 보여요.` : ''}</p>`}
-  <div class="${UI.noMap ? '' : 'catwrap apwrap'}">${UI.noMap ? '' : `<div class="catside"><div class="card">${regionMap(regionCounts(allUp), '', mineOn ? new Set(myR) : null)}</div></div>`}
-  <div class="catlist">${allUp.slice().sort((a, b) => (a.start < b.start ? -1 : 1)).map(applyCard).join('') || '<p class="muted">아직 올라온 대회가 없어요.</p>'}</div></div>
+  <div class="${UI.noMap ? '' : 'catwrap apwrap'}">${UI.noMap ? '' : `<div class="catside"><div class="card">${regionMap(regionCounts(listUp), '', mineOn ? new Set(myR) : null)}</div></div>`}
+  <div class="catlist">${openUp.length ? `<div class="card clist">${openUp.map(hItem).join('')}</div>` : ''}${closedUp.length ? `<p class="how" style="margin:12px 0 0">신청 마감된 대회</p>${closedUp.map(hItem).join('')}` : ''}${listUp.length ? '' : '<p class="muted">아직 올라온 대회가 없어요.</p>'}
+  ${hidUp.length ? `<details class="card" style="padding:10px 14px"><summary class="muted" style="cursor:pointer;min-height:32px">숨긴 대회 ${hidUp.length}</summary>${hidUp.map((t) => `<div class="between" style="padding:6px 0;border-top:1px solid var(--line)"><span class="muted">${esc(t.start)} · ${esc(t.name)}</span><button type="button" class="btn sm ghost" data-unhide="${esc(t.id)}">다시 보기</button></div>`).join('')}</details>` : ''}</div></div>
   <a class="card between" href="#find"><span><b>빠른 계산</b><br><span class="muted">대회 추가 없이 요강만 골라 급수 계산해 보기</span></span><span aria-hidden="true">›</span></a>`;
   $('#aNew').onclick = () => editTourney(null, { plan: true });
   if ($('#aNew2')) $('#aNew2').onclick = () => editTourney(null, { plan: true });
   wireMap($('#view'), (sd) => { const c = UI.cat || { when: 'all', level: '' }; UI.cat = { ...c, sido: sd, sgg: '', mine: !!(c.mine && myR.includes(sd)) }; saveUI(); location.hash = '#cat'; });
   document.querySelectorAll('[data-maptog]').forEach((b) => (b.onclick = () => { UI.noMap = !UI.noMap; saveUI(); route('keep'); }));
+  document.querySelectorAll('[data-hide]').forEach((b) => (b.onclick = async () => { const m = clone(meDoc()); m.hidden = [...new Set([...(m.hidden || []), b.dataset.hide])]; await saveMe(m); toast('숨겼어요 — 맨 아래 "숨긴 대회"에서 다시 볼 수 있어요'); route('keep'); }));
+  document.querySelectorAll('[data-unhide]').forEach((b) => (b.onclick = async () => { const m = clone(meDoc()); m.hidden = (m.hidden || []).filter((x) => x !== b.dataset.unhide); await saveMe(m); toast('다시 보이게 했어요'); route('keep'); }));
   document.querySelectorAll('[data-watch]').forEach((b) => (b.onclick = async () => { await patchT(b.dataset.watch, (x) => { x.watch = [...new Set([...(x.watch || []), ME])]; }); location.hash = '#td-' + b.dataset.watch; }));
 }
 /* 신청 화면 (대회 전) */
@@ -1546,7 +1559,8 @@ function renderApplyDetail(t) {
   ${!watching ? '<div class="card between" style="border-color:var(--lime)"><span>이 대회에 나갈 생각이면 <b>내 대회</b>로 담아 두세요. 대회 탭과 홈에 보여요.</span><button class="btn lime sm" id="watchMe">내 대회로 담기</button></div>' : ''}
   ${infoStatusCard(t)}
   <div class="card">
-    <div class="between"><span>신청 마감</span><b>${t.deadline ? `${esc(t.deadline)} <span class="tag ${t.deadline >= todayStr() ? 'warn' : ''}">${dDay(t.deadline)}</span>` : '<span class="muted">모름</span>'}</b></div>
+    <div class="between"><span>신청 마감</span><b>${t.deadline ? `${esc(t.deadline)} <span class="tag ${t.deadline >= todayStr() ? 'warn' : ''}">${dDay(t.deadline)}</span>` : t.deadlineTbd ? '<span class="muted">미정</span>' : '<span class="muted">모름</span>'}</b></div>
+    ${t.early ? '<p class="how" style="margin:6px 0 0;color:var(--warn)">인원이 차면 마감일 전에 조기 마감될 수 있어요.</p>' : ''}
     <div class="row" style="margin-top:10px">${/^https:\/\//.test(t.apply || '') ? `<a class="btn lime sm" href="${esc(t.apply)}" target="_blank" rel="noopener">신청하러 가기 ↗</a>` : ''}${/^https:\/\//.test(t.link || '') ? `<a class="btn ghost sm" href="${esc(t.link)}" target="_blank" rel="noopener">요강 보기 ↗</a>` : ''}<button class="btn ghost sm" id="tEdit">대회 정보 고치기</button></div>
     ${!t.deadline || !t.apply ? '<p class="how" style="margin:8px 0 0">마감일과 신청 링크를 넣어 두면 홈에서 마감을 알려 주고 바로 신청하러 갈 수 있어요.</p>' : ''}
   </div>
@@ -2264,15 +2278,15 @@ function renderRuleEdit(id) {
 /* ================= 파트너 ================= */
 function renderCrew() {
   const me = profile(ME), fr = friendIds(), gs = meDoc().guests;
-  $('#view').innerHTML = `<h1>크루</h1><p class="sub"><b style="color:var(--ink);font-size:16px">코드 하나로 크루 연결.</b><br>같이 나간 대회는 한 명만 적으면 끝!  급수도 둘이 같이 볼 수 있어요 ♡</p>
+  $('#view').innerHTML = `<h1 class="xh1"><span class="en">CREW</span></h1><p class="sub" style="padding-left:14px"><b style="color:var(--ink);font-size:16px">코드 하나로 크루 연결</b><br>같이 나간 대회는 한 명만 적으면 끝!  급수도 둘이 같이 볼 수 있어요 ♡</p>
   ${matchGuests().map(([g, u]) => `<div class="unsure"><b>연결할까요?</b> 앱 밖 친구 '${esc(g.name)}'과 크루 '${esc(profile(u).name)}'이 같은 사람이면 연결하세요. <button class="btn sm ghost" data-lk="${esc(g.id)}|${esc(u)}">연결</button></div>`).join('')}
   ${LOCAL ? '<div class="unsure"><b>이 기기 저장 중</b> — 크루 기능은 로그인한 MoV-play 화면에서 서로 연결돼요.</div>' : ''}
-  <h2>크루 ${fr.length}</h2>
+  <h2 class="xh2"><span class="em" aria-hidden="true">🤝</span>크루 <span class="cnt">${fr.length}</span></h2>
   ${fr.map((u) => { const p = profile(u), n = tourneysOf({ uid: u }).length, both = tourneysOf({ uid: u }).filter((t) => t.entries.some((e) => hasPlayer(e, { uid: u }) && hasPlayer(e, { uid: ME }))).length; return `<a class="card between" href="#f-${esc(u)}"><span><b>${esc(p.name)}</b> <span class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${n} · 같이 ${both}</span></span><span aria-hidden="true">›</span></a>`; }).join('') || '<p class="muted">아직 파트너가 없어요.</p>'}
-  <div class="between"><h2>앱 밖 친구 ${gs.length}</h2><button class="btn sm ghost" id="gAdd">+ 앱 밖 친구 추가</button></div>
+  <div class="between"><h2 class="xh2"><span class="em" aria-hidden="true">🙌</span>앱 밖 친구 <span class="cnt">${gs.length}</span></h2><button class="btn sm ghost" id="gAdd">+ 앱 밖 친구 추가</button></div>
   <p class="muted" style="margin-top:0">앱에 가입하지 않은 사람이에요. 나만 보여요.</p>
   ${gs.map((g) => `<a class="card between" href="#g-${esc(g.id)}"><span><b>${esc(g.name)}</b> <span class="muted">${g.gender === 'F' ? '여' : g.gender === 'M' ? '남' : ''} · 기록 ${historyOf({ gid: g.id }).length}</span></span><span aria-hidden="true">›</span></a>`).join('')}
-  <h2>크루 초대</h2>
+  <h2 class="xh2"><span class="em" aria-hidden="true">✉️</span>크루 초대</h2>
   <div class="card"><div class="muted">내 초대 코드</div><div class="row" style="margin-top:6px"><span class="code" id="myCode">${esc(me.code)}</span><button class="btn ghost sm" id="cCopy">복사</button></div>
   <p class="how" style="margin:8px 0 0">상대가 MoV-play 크루 탭에서 이 코드를 넣으면 바로 크루로 연결돼요.</p></div>
   <div class="card"><label class="f">크루 코드 넣기<span class="row" style="flex-wrap:nowrap"><input id="cIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="예: K7M2QX" style="text-transform:uppercase;letter-spacing:.1em"><button class="btn lime" id="cAdd">크루 연결</button></span></label></div>`;
