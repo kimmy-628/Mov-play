@@ -115,13 +115,14 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 .htabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 8px}.htab{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:68px;padding:10px 6px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:inherit;font:inherit;font-size:14px;cursor:pointer}.htab b{font:italic 800 24px/1.1 Archivo,sans-serif}.htab[aria-selected=true]{border-color:var(--lime);box-shadow:inset 0 0 0 2px var(--lime)}.hlist{margin-bottom:6px}
 .clist{padding:2px 14px}.clist .tcard{margin:0;padding:10px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;font-size:14px}.clist .tcard:last-child{border-bottom:0}.clist .tcard .n{font-size:15px;margin:2px 0 4px}.clist .tcard .d{font-size:12px}.clist .tcard .muted{font-size:13px}.clist .tcard b[style*="17px"]{font-size:15px!important}
 .cfold>summary{list-style:none;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:44px}.cfold>summary::-webkit-details-marker{display:none}.clist .cfold .d{font-size:15px}.clist .cfold .n{font-size:16px;margin:0}.cfold>summary .n::after{content:' ▸';color:var(--dim);font-weight:400}.cfold[open]>summary .n::after{content:' ▾'}.cbody{padding:8px 0 2px}
+.tcard.closed{background:transparent;color:var(--dim);font-size:13px;padding:8px 12px}.tcard.closed .n{font-size:14px;font-weight:700;color:var(--dim);margin:2px 0}.tcard.closed .d{font-size:12px}.tcard.closed b,.tcard.closed .muted{color:var(--dim)!important}.tcard.closed .muted{font-size:12px}.tcard.closed b[style*="17px"]{font-size:13px!important}
 .tcard.applied{opacity:.5}.tcard.applied:focus-visible{opacity:.85}@media (hover:hover){.tcard.applied:hover{opacity:.85}}
 .entry{border-top:1px solid var(--line);padding:10px 0}
 .entry:first-child{border-top:0}
 .match{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:8px;font-size:14px;padding:4px 0;align-items:baseline}
 .match .s{font:700 14px Archivo;white-space:nowrap}
 .match .W{color:var(--ok)}.match .L{color:var(--bad)}
-.medal{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font:italic 800 12px Archivo;color:#0E0F12}
+.medal{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;font-size:18px;line-height:1}
 .medal.m1{background:#E9C64B}.medal.m2{background:#C9CDD3}.medal.m3{background:#D49A6A}
 .seg{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:6px 0 4px}
 .seg button{border:0;background:transparent;min-height:40px;font-weight:700;cursor:pointer}
@@ -184,6 +185,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 .retro li>span:first-child{flex:1}.retro li{display:flex;gap:8px;align-items:flex-start;justify-content:space-between;padding:4px 0}
 .phgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:6px 0 10px}.ph{padding:0;border:0;aspect-ratio:1;border-radius:8px;overflow:hidden;background:var(--line);cursor:pointer}.ph img{width:100%;height:100%;object-fit:cover;display:block}
 dialog.phbox{padding:10px;max-width:min(96vw,900px)}dialog.phbox img{display:block;max-width:100%;max-height:78vh;margin:0 auto;border-radius:10px}dialog.phbox::backdrop{background:rgb(0 0 0/.8)}
+.rx{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}.rxb{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:2px 8px;min-height:30px;font-size:13px;cursor:pointer}.rxb span{font-size:11px;color:var(--dim)}.rxb[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime);background:color-mix(in srgb,var(--lime) 18%,var(--card))}.rxb.sh{font-size:12px}.rxs{display:inline-flex;align-items:center;gap:3px;font-size:12px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--lime) 16%,transparent);min-height:26px}
 .retro .done{text-decoration:line-through;color:var(--dim)}
 /* 대회 지도 — 시·도 블록 지도, 누르면 시·군·구로 확대 */
 .kmap{width:100%;max-width:440px;display:block;margin:0 auto}
@@ -660,8 +662,8 @@ function renderHome() {
 let NTAB = 'mine', NDONE = false;
 const nDate = (iso) => String(iso || '').slice(5, 10).replace('-', '.');
 function myNotes(mine) {
-  const own = (meDoc().notes || []).map((n) => ({ key: 'n|' + n.id, body: n.body, sub: n.from ? `${nameOf({ uid: n.from })}님이 해준 말` : '내가 적음', at: n.at || '', done: n.status === 'done', msg: n.msg }));
-  const rt = mine.flatMap((t) => (priv(t.id).retros || []).filter((r) => r.kind === 'try').map((r) => ({ key: `r|${t.id}|${r.id}`, body: r.body, sub: t.name.slice(0, 16) + ' 회고', at: t.start, done: r.status === 'done' })));
+  const own = (meDoc().notes || []).map((n) => ({ key: 'n|' + n.id, body: n.body, sub: n.from ? `${nameOf({ uid: n.from })}님이 해준 말` : '내가 적음', at: n.at || '', done: n.status === 'done', msg: n.msg, shared: n.shared !== false }));
+  const rt = mine.flatMap((t) => (priv(t.id).retros || []).filter((r) => r.kind === 'try').map((r) => ({ key: `r|${t.id}|${r.id}`, body: r.body, sub: t.name.slice(0, 16) + ' 회고', at: t.start, done: r.status === 'done', shared: !!r.shared })));
   return [...own, ...rt].sort((a, b) => (a.at < b.at ? 1 : -1));
 }
 const crewMsgs = () => ST.L.filter((l) => l.a === ME || l.b === ME).flatMap((l) => (l.msgs || []).filter((m) => (m.from === ME || m.to === ME) && profile(m.from === ME ? m.to : m.from))).sort((a, b) => (a.at < b.at ? 1 : -1));
@@ -669,38 +671,73 @@ function notesBoard(mine) {
   const ns = myNotes(mine), open = ns.filter((n) => !n.done), done = ns.filter((n) => n.done);
   const ms = crewMsgs(), tips = ms.filter((m) => m.to === ME && m.kind === 'tip'), asksMe = ms.filter((m) => m.to === ME && m.kind === 'ask'), myAsks = ms.filter((m) => m.from === ME && m.kind === 'ask'), sent = ms.filter((m) => m.from === ME && m.kind === 'tip');
   const fresh = [...tips, ...asksMe].filter((m) => m.at > (UI.msgSeen || '')).length;
-  const li = (body, sub, btns, key) => `<li><span style="white-space:pre-line${key ? ';cursor:pointer' : ''}"${key ? ` data-nedit="${esc(key)}" role="button" tabindex="0" title="눌러서 고치기"` : ''}>${esc(body)}<br><span class="muted" style="font-size:12px">${esc(sub)}</span></span><span class="row" style="flex-wrap:nowrap;gap:6px">${btns}</span></li>`;
+  const li = (body, sub, btns, key, extra = '') => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line${key ? ';cursor:pointer' : ''}"${key ? ` data-nedit="${esc(key)}" role="button" tabindex="0" title="눌러서 고치기"` : ''}>${esc(body)}<br><span class="muted" style="font-size:12px">${esc(sub)}</span></span>${extra}</span><span class="row" style="flex-wrap:nowrap;gap:6px">${btns}</span></li>`;
   const box = (title, arr, how) => `<h3 style="margin:14px 0 4px;font-size:15px">${title} <span class="muted">${arr.length}</span></h3>${arr.length ? `<div class="card" style="margin:4px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${arr.join('')}</ul></div>` : `<p class="muted" style="margin:2px 0 6px">${how}</p>`}`;
   const takenIds = new Set((meDoc().notes || []).map((n) => n.msg).filter(Boolean));
   const other = (m) => (m.from === ME ? m.to : m.from), mk = (m) => `${esc(other(m))}|${esc(m.id)}`;
   let body;
   if (NTAB === 'mine') {
-    body = `${open.length ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${open.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nedit="${esc(n.key)}">고치기</button><button class="btn sm lime" data-ndone="${esc(n.key)}">좋아졌어요</button>`, n.key)).join('')}</ul></div>` : '<p class="muted">레슨에서 들은 것, 고치고 싶은 습관을 자유롭게 적어요. 대회 회고의 "개선할 점"도 여기 모여요.</p>'}
-    ${done.length ? `<button type="button" class="btn ghost sm" id="nDoneT" style="margin-top:4px">${NDONE ? '좋아진 것 접기 ▴' : `좋아진 것 ${done.length}개 보기 ▾`}</button>${NDONE ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${done.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nundo="${esc(n.key)}">다시 연습</button><button class="btn sm ghost" data-nedit="${esc(n.key)}">고치기</button>`, n.key)).join('')}</ul></div>` : ''}` : ''}`;
+    body = `${open.length ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${open.map((n) => li(n.body, n.sub, `<button class="btn sm lime" data-ndone="${esc(n.key)}">좋아졌어요</button>`, n.key, shareRow(n))).join('')}</ul></div>` : '<p class="muted">레슨에서 들은 것, 고치고 싶은 습관을 자유롭게 적어요. 대회 회고의 "개선할 점"도 여기 모여요.</p>'}
+    ${done.length ? `<button type="button" class="btn ghost sm" id="nDoneT" style="margin-top:4px">${NDONE ? '좋아진 것 접기 ▴' : `좋아진 것 ${done.length}개 보기 ▾`}</button>${NDONE ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${done.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nundo="${esc(n.key)}">다시 연습</button>`, n.key, shareRow(n))).join('')}</ul></div>` : ''}` : ''}`;
   } else if (!friendIds().length) {
     body = '<p class="muted">크루를 연결하면 서로 해주는 말과, 크루가 봐줬으면 하는 것을 여기서 나눠요. <a href="#crew">크루 탭에서 연결하기</a></p>';
   } else {
-    body = box('크루가 나에게 해준 말', tips.map((m) => li(m.body, `${nameOf({ uid: m.from })} · ${nDate(m.at)}`, `${takenIds.has(m.id) ? '<span class="muted" style="font-size:13px">과제에 담음</span>' : `<button class="btn sm lime" data-mtake="${mk(m)}">과제로 담기</button>`}<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`)), '크루가 조언·칭찬을 남기면 여기 보여요.')
-      + box('크루가 나에게 부탁한 것', asksMe.map((m) => li(m.body, `${nameOf({ uid: m.from })} · ${nDate(m.at)}`, `<button class="btn sm lime" data-mreply="${esc(m.from)}">한마디 해주기</button><button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`)), '크루가 "이거 봐줘" 하고 부탁하면 여기 보여요.')
-      + box('내가 크루에게 부탁한 것', myAsks.map((m) => li(m.body, `→ ${nameOf({ uid: m.to })} · ${nDate(m.at)}`, `<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`)), '"다음 게임에서 내 백핸드 좀 봐줘"처럼 크루에게 부탁해 보세요.')
-      + (sent.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">내가 보낸 말 ${sent.length}</summary><div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${sent.map((m) => li(m.body, `→ ${nameOf({ uid: m.to })} · ${nDate(m.at)}`, `<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`)).join('')}</ul></div></details>` : '');
+    body = box('크루가 나에게 해준 말', tips.map((m) => li(m.body, `${nameOf({ uid: m.from })} · ${nDate(m.at)}`, `${takenIds.has(m.id) ? '<span class="muted" style="font-size:13px">과제에 담음</span>' : `<button class="btn sm lime" data-mtake="${mk(m)}">과제로 담기</button>`}<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`, null, reactRow('m', m.id, m.from))), '크루가 조언·칭찬을 남기면 여기 보여요.')
+      + box('크루가 나에게 부탁한 것', asksMe.map((m) => li(m.body, `${nameOf({ uid: m.from })} · ${nDate(m.at)}`, `<button class="btn sm lime" data-mreply="${esc(m.from)}">한마디 해주기</button><button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`, null, reactRow('m', m.id, m.from))), '크루가 "이거 봐줘" 하고 부탁하면 여기 보여요.')
+      + crewNotesBox()
+      + box('내가 크루에게 부탁한 것', myAsks.map((m) => li(m.body, `→ ${nameOf({ uid: m.to })} · ${nDate(m.at)}`, `<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`, null, reactRow('m', m.id, ME))), '"다음 게임에서 내 백핸드 좀 봐줘"처럼 크루에게 부탁해 보세요.')
+      + (sent.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">내가 보낸 말 ${sent.length}</summary><div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${sent.map((m) => li(m.body, `→ ${nameOf({ uid: m.to })} · ${nDate(m.at)}`, `<button class="btn sm ghost" data-mdel="${mk(m)}">지우기</button>`, null, reactRow('m', m.id, ME))).join('')}</ul></div></details>` : '');
   }
   return `<div class="between"><h2>연습 노트</h2><button class="btn sm lime" id="nAdd">${NTAB === 'mine' ? '+ 적기' : '+ 크루에게'}</button></div>
   <div class="seg" role="group" aria-label="연습 노트"><button data-nt="mine" aria-pressed="${NTAB === 'mine'}">내 과제 ${open.length}</button><button data-nt="crew" aria-pressed="${NTAB === 'crew'}">크루 한마디 ${tips.length + asksMe.length}${fresh ? ` <span class="tag lime">새 ${fresh}</span>` : ''}</button></div>${body}`;
+}
+/* 크루 응원 이모지 — 크루 공개한 내 과제·회고와 크루 한마디에 크루가 눌러요. 크루 연결(links) 문서에 저장 */
+const EMO = [['heart', '❤️', '하트'], ['best', '👍', '짱'], ['cool', '😎', '멋져'], ['moved', '🥹', '감동'], ['fight', '💪', '화이팅']];
+const myLinks = () => ST.L.filter((l) => l.a === ME || l.b === ME);
+const linkWith = (u) => myLinks().find((l) => l.a === u || l.b === u);
+function reactsOn(owner, key) { const out = {}; for (const l of myLinks()) Object.assign(out, (l.react || {})[owner + '#' + key] || {}); return out; }
+function reactRow(owner, key, author) {
+  // author: 글을 쓴 사람. 내가 쓴 글이면 받은 응원만 보여 주고, 크루가 쓴 글이면 내가 누를 버튼을 보여 줘요
+  const r = reactsOn(owner, key), who = Object.entries(r).filter(([u]) => profile(u));
+  if (author === ME) return who.length ? `<div class="rx">${EMO.filter(([id]) => who.some(([, e]) => e === id)).map(([id, ic]) => `<span class="rxs" title="${esc(who.filter(([, e]) => e === id).map(([u]) => nameOf({ uid: u })).join(', '))}">${ic} ${esc(who.filter(([, e]) => e === id).map(([u]) => nameOf({ uid: u })).join('·'))}</span>`).join('')}</div>` : '';
+  return `<div class="rx" role="group" aria-label="응원 남기기">${EMO.map(([id, ic, lb]) => { const n = who.filter(([, e]) => e === id).length; return `<button type="button" class="rxb" data-rx="${esc(owner)}~${esc(key)}~${esc(author)}~${id}" aria-pressed="${r[ME] === id}" title="${lb}">${ic}<span>${n ? n : lb}</span></button>`; }).join('')}</div>`;
+}
+const shareRow = (n) => `<div class="rx"><button type="button" class="rxb sh" data-nshare="${esc(n.key)}" aria-pressed="${!!n.shared}">${n.shared ? '👥 크루 공개' : '🔒 나만 보기'}</button>${n.shared ? reactRow(ME, n.key, ME).replace(/^<div class="rx">|<\/div>$/g, '') : ''}</div>`;
+function crewNotesBox() {
+  const items = friendIds().flatMap((u) => ((linkWith(u) || {}).shared || {})[u] ? linkWith(u).shared[u].map((x) => ({ u, ...x })) : []).filter((x) => !x.done).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 12);
+  return `<h3 style="margin:14px 0 4px;font-size:15px">크루의 연습 과제 <span class="muted">${items.length}</span></h3>${items.length ? `<div class="card" style="margin:4px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${items.map((x) => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line">${esc(x.body)}<br><span class="muted" style="font-size:12px">${esc(nameOf({ uid: x.u }))} · ${esc(x.sub || '')}</span></span>${reactRow(x.u, x.k, x.u)}</span></li>`).join('')}</ul></div>` : '<p class="muted" style="margin:2px 0 6px">크루가 연습 과제를 공개하면 여기 보여요. 응원 이모지를 눌러 주세요.</p>'}`;
+}
+let SYNCED = false;
+document.addEventListener('click', async (ev) => {
+  const b = ev.target.closest && ev.target.closest('[data-rx]'); if (!b) return;
+  ev.preventDefault(); ev.stopPropagation(); if (b.disabled) return;
+  const [owner, key, author, emo] = b.dataset.rx.split('~'); if (!author || author === ME) return;
+  b.disabled = true;
+  try { await patchLink(author, (l) => { l.react ||= {}; const r = (l.react[owner + '#' + key] ||= {}); if (r[ME] === emo) delete r[ME]; else r[ME] = emo; }); } catch (e) { toast((e && e.message) || '누르지 못했어요'); }
+  reroute();
+}, true);
+async function syncShared() {
+  const list = myNotes(tourneysOf({ uid: ME })).filter((n) => n.shared).slice(0, 30).map((n) => ({ k: n.key, body: n.body, sub: n.sub, at: n.at, done: n.done }));
+  for (const u of friendIds()) {
+    const cur = ((linkWith(u) || {}).shared || {})[ME] || [];
+    if (JSON.stringify(cur) !== JSON.stringify(list)) { try { await patchLink(u, (l) => { l.shared ||= {}; l.shared[ME] = list; }); } catch (e) {} }
+  }
 }
 async function noteSet(key, fn) {
   const [k, a, b] = key.split('|');
   if (k === 'n') { const m = clone(meDoc()); m.guests ||= []; m.notes ||= []; const i = m.notes.findIndex((x) => x.id === a); if (i < 0) return; m.notes = fn(m.notes[i], m.notes) || m.notes; await saveMe(m); }
   else { const p = clone(priv(a)); p.retros ||= []; const i = p.retros.findIndex((x) => x.id === b); if (i < 0) return; p.retros = fn(p.retros[i], p.retros) || p.retros; await savePriv(a, p); }
+  syncShared();
 }
 function editNote(key, preset = {}) {
   const cur = key ? myNotes(tourneysOf({ uid: ME })).find((n) => n.key === key) : null;
   const d = modal(`<h2 style="margin-top:0">${cur ? '과제 고치기' : '연습 과제 적기'}</h2>${cur ? `<p class="muted" style="margin:0 0 6px">${esc(cur.sub)}</p>` : ''}
     <label class="f">무엇을 연습할까요?<textarea id="nB" rows="4" maxlength="400" placeholder="예: 백쪽으로 오는 앞볼 — 라켓 먼저 내밀기">${esc(cur ? cur.body : preset.body || '')}</textarea></label>
+    ${cur ? '' : '<label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="nSh" checked style="width:auto;min-height:0"> 크루에게 공개 (크루가 응원 이모지를 남길 수 있어요)</label>'}
     ${cur ? '<p style="margin:10px 0 0"><button type="button" class="btn sm del" id="nDel">이 과제 지우기</button></p>' : ''}`, async () => {
     const v = $('#nB').value.trim(); if (!v) return '내용을 적어 주세요';
     if (cur) await noteSet(key, (x) => { x.body = v; });
-    else { const m = clone(meDoc()); m.guests ||= []; m.notes = [{ id: nid(), body: v, at: new Date().toISOString(), status: 'open', ...(preset.from ? { from: preset.from, msg: preset.msg } : {}) }, ...(m.notes || [])]; await saveMe(m); }
+    else { const m = clone(meDoc()); m.guests ||= []; m.notes = [{ id: nid(), body: v, at: new Date().toISOString(), status: 'open', shared: $('#nSh').checked, ...(preset.from ? { from: preset.from, msg: preset.msg } : {}) }, ...(m.notes || [])]; await saveMe(m); syncShared(); }
     toast(cur ? '고쳤어요' : '과제에 적었어요'); return true;
   });
   if ($('#nDel', d)) $('#nDel', d).onclick = async () => { await noteSet(key, (x, arr) => arr.filter((y) => y !== x)); toast('지웠어요'); d.close(); };
@@ -742,13 +779,15 @@ function wireNotes() {
   if ($('#nDoneT')) $('#nDoneT').onclick = () => { NDONE = !NDONE; re(); };
   document.querySelectorAll('[data-nedit]').forEach((b) => { b.onclick = () => editNote(b.dataset.nedit); if (b.tagName === 'SPAN') b.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); editNote(b.dataset.nedit); } }; });
   document.querySelectorAll('[data-ndone]').forEach((b) => (b.onclick = async () => { b.disabled = true; await noteSet(b.dataset.ndone, (x) => { x.status = 'done'; x.done_at = todayStr(); }); toast('좋아졌어요! 👏'); re(); }));
+  document.querySelectorAll('[data-nshare]').forEach((b) => (b.onclick = async () => { b.disabled = true; const on = b.getAttribute('aria-pressed') !== 'true'; await noteSet(b.dataset.nshare, (x) => { x.shared = on; }); toast(on ? '크루에게 공개했어요' : '나만 보기로 바꿨어요'); re(); }));
+  if (!SYNCED && friendIds().length) { SYNCED = true; syncShared(); }
   document.querySelectorAll('[data-nundo]').forEach((b) => (b.onclick = async () => { b.disabled = true; await noteSet(b.dataset.nundo, (x) => { x.status = 'open'; delete x.done_at; }); re(); }));
   const findMsg = (v) => { const [u, id] = v.split('|'); return { u, m: crewMsgs().find((x) => x.id === id) }; };
   document.querySelectorAll('[data-mtake]').forEach((b) => (b.onclick = () => { const { m } = findMsg(b.dataset.mtake); if (m) editNote(null, { body: m.body, from: m.from, msg: m.id }); }));
   document.querySelectorAll('[data-mreply]').forEach((b) => (b.onclick = () => sendCrew({ kind: 'tip', to: b.dataset.mreply })));
   document.querySelectorAll('[data-mdel]').forEach((b) => (b.onclick = () => modal('<h2 style="margin-top:0">이 글을 지울까요?</h2><p class="muted">상대 크루 화면에서도 사라져요.</p>', async () => { const [u, id] = b.dataset.mdel.split('|'); await patchLink(u, (l) => { l.msgs = l.msgs.filter((x) => x.id !== id); }); toast('지웠어요'); return true; }, '지우기')));
 }
-function medal(e) { const k = RES[e.result]; return k && k <= 3 ? `<span class="medal m${k}" aria-label="${RESULT_ALL[e.result]}">${k}</span>` : ''; }
+function medal(e) { const k = RES[e.result]; return k && k <= 3 ? `<span class="medal" role="img" aria-label="${RESULT_ALL[e.result]}">${['🥇', '🥈', '🥉'][k - 1]}</span>` : ''; }
 function tCard(t) {
   const es = t.entries.filter((e) => hasPlayer(e, { uid: ME }));
   const shown = es.length ? es : t.entries;
@@ -1436,7 +1475,8 @@ function applyCard(t, compact) {
     ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 15px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
     <div class="muted" style="white-space:pre-line">${esc([s.text, t.deadline && t.deadline >= todayStr() ? `신청 마감 ${t.deadline.slice(5).replace('-', '.')} (${dDay(t.deadline)})` : ''].filter(Boolean).join('\n'))}</div>
     <a class="btn sm lime" style="margin-top:8px" href="#td-${esc(t.id)}">급수 근거 보고 신청 ›</a></div></details>`;
-  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="tag ${s.cls}">${esc(s.tag)}</span></div>
+  const closed = t.deadline && t.deadline < todayStr();
+  return `<a class="card tcard${appliedT(t) ? ' applied' : ''}${closed ? ' closed' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} / <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${closed ? '<span class="tag">신청 마감</span>' : ''}<span class="tag ${s.cls}">${esc(s.tag)}</span></span></div>
     <div class="n">${esc(t.name)}</div>
     ${conds.length ? `<div class="row" style="gap:6px;margin:2px 0 4px">${conds.map((c) => `<span class="tag" style="white-space:normal">${esc(c)}</span>`).join('')}</div>` : ''}
     ${s.elig && s.elig.length ? `<div class="row" style="gap:6px 14px;margin:4px 0 2px">${s.elig.map((x) => `<span style="white-space:nowrap"><span class="muted">${EVENT[x.ev]}</span> <b style="font:italic 800 17px Archivo,'Noto Sans KR',sans-serif">${esc(x.grade || '불가')}</b>${x.who ? `<span class="muted" style="font-size:13px"> w.${esc(x.who)}</span>` : ''}</span>`).join('')}</div>` : ''}
@@ -1685,7 +1725,8 @@ function renderCatalog() {
   const mine = new Set(myUpcoming().map((t) => t.id));
   const card = (t) => {
     const n = new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid).map((p) => p.uid))).size, pn = friendIds().filter((u) => t.entries.some((e) => hasPlayer(e, { uid: u }))).length;
-    return `<a class="card tcard${appliedT(t) ? ' applied' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${mine.has(t.id) ? '<span class="tag lime">내 대회</span>' : ''}<span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></span></div>
+    const closed = t.deadline && t.deadline < today;
+    return `<a class="card tcard${appliedT(t) ? ' applied' : ''}${closed ? ' closed' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${closed ? '<span class="tag">신청 마감</span>' : ''}${mine.has(t.id) ? '<span class="tag lime">내 대회</span>' : ''}<span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></span></div>
       <div class="n">${esc(t.name)}</div>
       <div class="muted">${[regionLabel(t), levelLabel(t), t.rb && rbById(t.rb) ? '급수 규칙 있음' : '요강 필요'].filter(Boolean).map(esc).join(' · ')}</div>
       <div class="muted" style="font-size:13px">${t.by ? esc(nameOf({ uid: t.by })) + '님이 올림' : ''}${n ? ` · 참가 예정 ${n}명` : ''}${pn ? ` (크루 ${pn}명)` : ''}${t.deadline && t.deadline >= today ? ` · 마감 ${dDay(t.deadline)}` : ''}</div></a>`;
@@ -2261,8 +2302,9 @@ function renderFriend(u) {
   const ts = tourneysOf({ uid: u }).sort(sortDesc), gs = meDoc().guests;
   $('#view').innerHTML = `<p><a href="#crew">← 크루</a></p><h1>${esc(p.name)}</h1><p class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${ts.length}개 · 급수 계산 기록 ${historyOf({ uid: u }).length}개</p>
   ${gs.length ? `<div class="card"><label class="f">예전에 앱 밖 친구로 적은 사람이 ${esc(p.name)}님이면 연결해요<span class="row" style="flex-wrap:nowrap"><select id="lkG">${gs.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join('')}</select><button class="btn ghost" id="lkGo">연결</button></span></label></div>` : ''}
+  ${(() => { const xs = (((linkWith(u) || {}).shared || {})[u] || []).filter((x) => !x.done); return `<h2>${esc(p.name)}님의 연습 과제 <span class="muted" style="font-size:13px;font-weight:400">${xs.length}</span></h2>${xs.length ? `<div class="card"><ul class="retro" style="list-style:none;margin:0;padding:0">${xs.map((x) => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line">${esc(x.body)}<br><span class="muted" style="font-size:12px">${esc(x.sub || '')}</span></span>${reactRow(u, x.k, u)}</span></li>`).join('')}</ul></div>` : `<p class="muted">${esc(p.name)}님이 연습 과제를 크루에게 공개하면 여기 보여요.</p>`}`; })()}
   <div class="between"><h2>${esc(p.name)}님과 한마디</h2><button class="btn sm lime" id="fMsg">+ 한마디·부탁</button></div>
-  ${(() => { const ms = crewMsgs().filter((m) => m.from === u || m.to === u).slice(0, 8); return ms.length ? `<div class="card"><ul class="retro" style="list-style:none;margin:0;padding:0">${ms.map((m) => `<li><span style="white-space:pre-line">${esc(m.body)}<br><span class="muted" style="font-size:12px">${m.from === ME ? '나 →' : esc(p.name) + ' →'} ${m.kind === 'ask' ? '부탁' : '한마디'} · ${nDate(m.at)}</span></span></li>`).join('')}</ul></div>` : '<p class="muted">서로 해주는 말, 봐줬으면 하는 것을 남겨 보세요. 홈 \'연습 노트\'에서도 볼 수 있어요.</p>'; })()}
+  ${(() => { const ms = crewMsgs().filter((m) => m.from === u || m.to === u).slice(0, 8); return ms.length ? `<div class="card"><ul class="retro" style="list-style:none;margin:0;padding:0">${ms.map((m) => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line">${esc(m.body)}<br><span class="muted" style="font-size:12px">${m.from === ME ? '나 →' : esc(p.name) + ' →'} ${m.kind === 'ask' ? '부탁' : '한마디'} · ${nDate(m.at)}</span></span>${reactRow('m', m.id, m.from)}</span></li>`).join('')}</ul></div>` : '<p class="muted">서로 해주는 말, 봐줬으면 하는 것을 남겨 보세요. 홈 \'연습 노트\'에서도 볼 수 있어요.</p>'; })()}
   <h2>대회 기록</h2>${ts.map(tCard).join('') || '<p class="muted">기록이 없어요.</p>'}
   <div class="row" style="margin:20px 0"><button class="btn del" id="unF">연결 끊기</button></div>`;
   $('#fMsg').onclick = () => sendCrew({ to: u });
