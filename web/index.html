@@ -243,6 +243,9 @@ details[open]>summary .vchev{transform:rotate(180deg)}
 .entry+.entry{border-top:2px solid var(--line)}
 .entry>.between>b .evb{background:var(--ink);color:var(--bg,#fff);padding:2px 9px;border-radius:999px;font-size:.9em;margin-right:2px}
 mark.date{background:#FFE14D;color:#0E0F12;font-weight:900;padding:0 .18em;border-radius:.18em;line-height:1.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.rbox{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:14px 16px;border-radius:14px;background:#F2FBCF;border:2px solid var(--lime);color:#0E0F12;text-decoration:none;min-height:44px}
+.rbox:hover{background:#EAF8B5;color:#0E0F12}.rbox b{font-size:17px;display:block}.rbox .rbs{display:block;font-size:13px;color:#4A4F57;margin-top:2px}.rbox .rba{font:900 22px/1 Archivo,sans-serif}
+.btn.xs{min-height:32px;padding:3px 12px;font-size:13px;font-weight:500}
 </style>
 </head>
 <body>
@@ -1700,8 +1703,8 @@ function renderApplyDetail(t) {
   <div class="card">
     <div class="between"><span>신청 마감</span><b>${t.deadline ? `${esc(t.deadline)} <span class="tag ${t.deadline >= todayStr() ? 'warn' : ''}">${dDay(t.deadline)}</span>` : t.deadlineTbd ? '<span class="muted">미정</span>' : '<span class="muted">모름</span>'}</b></div>
     ${t.early ? '<p class="how" style="margin:6px 0 0;color:var(--warn)">인원이 차면 마감일 전에 조기 마감될 수 있어요.</p>' : ''}
-    <div class="row" style="margin-top:10px">${/^https:\/\//.test(t.apply || '') ? `<a class="btn lime sm" href="${esc(t.apply)}" target="_blank" rel="noopener">신청하러 가기 ↗</a>` : ''}${/^https:\/\//.test(t.link || '') ? `<a class="btn ghost sm" href="${esc(t.link)}" target="_blank" rel="noopener">요강 보기 ↗</a>` : ''}<button class="btn ghost sm" id="tEdit">대회 정보 고치기</button></div>
-    ${!t.deadline || !t.apply ? '<p class="how" style="margin:8px 0 0">마감일과 신청 링크를 넣어 두면 홈에서 마감을 알려 주고 바로 신청하러 갈 수 있어요.</p>' : ''}
+    <div class="row" style="margin-top:10px">${/^https:\/\//.test(t.apply || '') ? `<a class="btn lime sm" href="${esc(t.apply)}" target="_blank" rel="noopener">신청하러 가기 ↗</a>` : ''}${/^https:\/\//.test(t.link || '') ? `<a class="btn ghost sm" href="${esc(t.link)}" target="_blank" rel="noopener">요강 보기 ↗</a>` : ''}${isAdmin() || t.by === ME ? '<button class="btn ghost sm" id="tEdit">대회 정보 고치기</button>' : ''}</div>
+    ${(isAdmin() || t.by === ME) && (!t.deadline || !t.apply) ? '<p class="how" style="margin:8px 0 0">마감일과 신청 링크를 넣어 두면 홈에서 마감을 알려 주고 바로 신청하러 갈 수 있어요.</p>' : ''}
   </div>
   ${t.start <= todayStr() && mine.length ? '<div class="unsure"><b>대회 날이에요!</b> 끝나면 결과와 경기 점수를 넣어 주세요. <button class="btn sm lime" id="resNow">결과 입력</button></div>' : ''}
   <h2>① 출전 가능 급수</h2>
@@ -1717,7 +1720,7 @@ function renderApplyDetail(t) {
   <datalist id="ageList2">${['20대', '30대', '40대', '50대', '10·20·30대', '20·30대', '30·40대'].map((a) => `<option value="${a}">`).join('')}</datalist>
   ${others.length ? `<h2>같은 대회 나가는 크루 <span class="muted" style="font-size:13px;font-weight:400">크루 종목</span></h2><div class="card">${others.map((e) => `<div>${EVENT[e.event]} ${esc(e.grade)} · ${e.players.map((pp) => esc(nameOf(pp))).join(' + ')}</div>`).join('')}</div>` : ''}
   <p class="how" style="margin:16px 0 30px">대회가 끝나면 이 화면이 결과 입력 화면으로 바뀌고, 결과는 기록 탭으로 넘어가요.</p>`;
-  $('#tEdit').onclick = () => editTourney(t);
+  if ($('#tEdit')) $('#tEdit').onclick = () => editTourney(t);
   wireInfoStatus(t);
   if ($('#watchMe')) $('#watchMe').onclick = () => patchT(t.id, (x) => { x.watch = [...new Set([...(x.watch || []), ME])]; });
   if ($('#resNow')) $('#resNow').onclick = () => editTourney(t);
@@ -1938,7 +1941,9 @@ function infoStatusCard(t) {
     <p class="muted" style="margin:4px 0 0">${t.by ? esc(byLabel(t.by) + ((ST.CFG.admins || []).includes(t.by) ? '가' : '이')) + ' 올림' : ''}${conf.length ? ` · 요강과 같다고 확인 ${conf.length}명` : ''}${verified(t) && t.verifiedBy ? ` · 관리자 확인 ${esc(String(t.verifiedAt || '').slice(0, 10))}` : ''}</p>
     ${!verified(t) ? '<p class="how" style="margin:6px 0 0">아직 관리자가 확인하지 않은 정보예요. 요강 원문과 다르면 계산이 틀릴 수 있어요.</p>' : ''}
     ${reps.length ? `<div class="unsure"><b>고쳐 달라는 의견 ${reps.length}</b><ul style="margin:4px 0;padding-left:18px">${reps.map((r) => `<li>${esc(r.text)} <span class="muted">· ${esc(nameOf({ uid: r.by }))}</span>${isAdmin() ? ` <button class="btn sm ghost" data-repdone="${esc(r.id)}">반영함</button>` : ''}</li>`).join('')}</ul></div>` : ''}
-    <div class="row" style="margin-top:8px">${!verified(t) ? `<button class="btn sm ${iConf ? 'lime' : 'ghost'}" id="iConf">${iConf ? '👍 같아요 (확인함)' : '👍 요강과 같아요'}</button>` : ''}<button class="btn sm ghost" id="iRep">고쳐 주세요</button>${isAdmin() ? (verified(t) ? '<button class="btn sm ghost" id="iUnver">확인 취소</button>' : `<button class="btn sm lime" id="iVer">관리자 확인 완료</button>`) : ''}${rb ? `<a class="btn sm ghost" href="#rules-${esc(rb.id)}">규칙 표 보기</a>` : ''}</div>
+    ${!verified(t) ? `<div class="row" style="margin-top:8px"><button class="btn sm ${iConf ? 'lime' : 'ghost'}" id="iConf">${iConf ? '👍 같아요 (확인함)' : '👍 요강과 같아요'}</button>${isAdmin() ? '<button class="btn sm lime" id="iVer">관리자 확인 완료</button>' : ''}</div>` : ''}
+    ${rb ? `<a class="rbox" href="#rules-${esc(rb.id)}"><span><b>📋 규칙 표 보기</b><span class="rbs">급수 기준 · 이력 인정 기간을 한눈에</span></span><span class="rba" aria-hidden="true">→</span></a>` : ''}
+    <div class="row" style="margin-top:8px;gap:6px"><button class="btn xs ghost" id="iRep">고쳐 주세요</button>${isAdmin() && verified(t) ? '<button class="btn xs ghost" id="iUnver">확인 취소</button>' : ''}</div>
   </div>`;
 }
 function wireInfoStatus(t) {
