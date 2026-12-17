@@ -727,6 +727,7 @@ function crewNotesBox() {
   return `<h3 style="margin:14px 0 4px;font-size:15px">크루의 연습 과제 <span class="muted">${items.length}</span></h3>${items.length ? `<div class="card" style="margin:4px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${items.map((x) => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line">${esc(x.body)}<br><span class="muted" style="font-size:12px">${esc(nameOf({ uid: x.u }))} · ${esc(x.sub || '')}</span></span>${reactRow(x.u, x.k, x.u, x.r)}</span></li>`).join('')}</ul></div>` : '<p class="muted" style="margin:2px 0 6px">크루가 연습 과제를 공개하면 여기 보여요. 응원 이모지를 눌러 주세요.</p>'}`;
 }
 let SYNCED = false;
+document.addEventListener('click', async (ev) => { const b = ev.target.closest && ev.target.closest('[data-admcopy]'); if (!b) return; try { await navigator.clipboard.writeText(readPrompt()); toast('읽기 문구를 복사했어요'); } catch (e) { toast('복사하지 못했어요'); } });
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest && ev.target.closest('[data-rx]'); if (!b) return;
   ev.preventDefault(); ev.stopPropagation(); if (b.disabled) return;
@@ -1109,7 +1110,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
       <label class="f" style="margin-top:8px">대회 링크<input id="aU" type="url" placeholder="https://" value="${esc(base.link || '')}"></label>
       <details style="margin-top:6px"><summary class="muted" style="cursor:pointer">링크 내용 붙여넣기</summary><p class="how" style="margin:4px 0">앱이 링크를 직접 열 수는 없어요. 페이지 글을 복사해 붙여넣거나 화면을 캡처해 올려 주세요.</p><textarea id="aT" placeholder="대회 페이지 글"></textarea></details>
       <div class="row" style="margin-top:8px"><button type="button" class="btn lime sm" id="aGo">읽어서 채우기</button><span class="muted" id="aMsg"></span></div>
-      <div id="aMore"></div></div>
+      <div id="aMore"></div>${isAdmin() && !LOCAL ? `<div class="card" style="margin:10px 0 0;border:2px solid var(--ink)"><b>🔑 관리자 바로 등록</b><p class="how" style="margin:2px 0 8px">요청·승인 없이 바로 등록해요. ① '읽기 문구 복사' → ② Claude 채팅에 문구와 요강 캡처를 같이 올리기 → ③ 받은 결과({ 로 시작)를 붙여넣기</p><div class="row"><button type="button" class="btn sm ghost" data-admcopy>읽기 문구 복사</button></div><textarea id="aJ" placeholder='{"tournament": …, "rules": …}' style="margin-top:8px;min-height:90px"></textarea><div class="row" style="margin-top:8px"><button type="button" class="btn sm lime" id="aJGo">결과로 채우기</button><span class="muted" id="aJMsg"></span></div></div>` : ''}</div>
     <div id="dupBox"></div>
     <div class="grid2" ${joinOnly ? 'hidden' : ''}>
       <label class="f w">대회 이름<input id="tN" value="${esc(base.name)}" maxlength="40" required></label>
@@ -1167,8 +1168,9 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
       if (assets) for (const f of imgs.slice(0, MAX_PHOTOS)) { try { const r = await assets.upload(await shrinkImg(f)); ph.push({ id: r.id, by: ME, at: new Date().toISOString() }); } catch (e) {} }
       if (ph.length) await patchT(target, (x) => { x.photos = [...(x.photos || []), ...ph].slice(0, MAX_PHOTOS); });
       toast(ph.length ? `저장했어요 · 캡처 ${ph.length}장을 대회 사진에 올렸어요` : '대회 기록을 저장했어요 · 캡처는 올리지 못했어요');
+    } else if (d._adminJson) { const r = await registerRead({ tid: target }, d._adminJson, [{ tid: target }]); toast(r === true ? '저장했어요 · 요강까지 바로 등록했어요 (확인됨)' : '저장했어요 · 요강은 등록 못 했어요: ' + r);
     } else if (d._readFiles) { try { await queueRead({ kind: 'tourney', files: d._readFiles, txt: d._readTxt || '', tid: target, title: out.name }); toast('저장했어요 · 관리자에게 요강 읽기를 부탁했어요'); } catch (e) { toast('저장했어요 · ' + ((e && e.message) || '요강은 보내지 못했어요')); } }
-    if (!d._readFiles) toast(isNew ? '대회 기록을 저장했어요' : '저장했어요');
+    if (!d._readFiles && !d._adminJson) toast(isNew ? '대회 기록을 저장했어요' : '저장했어요');
     
     location.hash = '#td-' + target; return true;
   });
@@ -1206,6 +1208,14 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
   };
   if (isNew) { $('#tN', d).addEventListener('input', dupCheck); $('#tS', d).addEventListener('change', dupCheck); }
   $('#aU', d).onchange = (ev) => { if (/^https:\/\//.test(ev.target.value.trim())) $('#tK', d).value = ev.target.value.trim(); };
+  if ($('#aJGo', d)) $('#aJGo', d).onclick = () => {
+    const txt = $('#aJ', d).value.trim(), m = $('#aJMsg', d); let j;
+    try { j = parseJson(txt); } catch (e) { m.textContent = '결과를 읽지 못했어요. { 부터 } 까지 그대로 붙여넣어 주세요'; return; }
+    if (!j || (!j.tournament && !j.rules)) { m.textContent = 'tournament나 rules가 없어요'; return; }
+    if (j.tournament) fillTourney(d, { tournament: j.tournament }, '');
+    d._adminJson = txt; d._readFiles = null;
+    m.textContent = '채웠어요 — 확인하고 저장하면 급수 규칙까지 바로 등록돼요';
+  };
   $('#aGo', d).onclick = async () => {
     const files = [...($('#aF', d).files || [])], txt = $('#aT', d).value.trim(), url = $('#aU', d).value.trim(), msg = $('#aMsg', d), btn = $('#aGo', d);
     if (!files.length && !txt) { msg.textContent = url ? '링크만으로는 못 읽어요. 페이지 글을 붙여넣거나 캡처를 올려 주세요.' : '스크린샷·PDF를 고르거나 글을 붙여넣어 주세요.'; return; }
@@ -1637,6 +1647,7 @@ function renderApplyDetail(t) {
   : `<div class="card"><b>이 대회 요강이 아직 없어요</b><p class="muted" style="margin:4px 0 10px">요강 캡처나 PDF를 올려 주세요. 급수 규칙으로 정리되면 바로 계산돼요.</p>${readPending(t.id) ? `<div class="unsure" style="margin:0 0 10px"><b>요강 읽기 기다리는 중</b> — ${pendingMsg(t.id)}</div>` : `
     <label class="f">요강 캡처 · PDF (사진 10장 · PDF 4개까지)<input id="rbF" type="file" accept="image/*,application/pdf,.pdf" multiple></label>
     <div class="row" style="margin-top:8px"><button class="btn lime" id="rbRead">요강 읽기</button><span class="muted" id="rbMsg"></span></div>`}
+    ${isAdmin() && !LOCAL ? `<div class="card" style="margin:10px 0 0;border:2px solid var(--ink)"><b>🔑 관리자 바로 등록</b><p class="how" style="margin:2px 0 8px">요청·승인 없이 바로 등록해요. ① '읽기 문구 복사' → ② Claude 채팅에 문구와 요강 캡처를 같이 올리기 → ③ 받은 결과({ 로 시작)를 붙여넣기</p><div class="row"><button type="button" class="btn sm ghost" data-admcopy>읽기 문구 복사</button></div><textarea id="rbJ" placeholder='{"tournament": …, "rules": …}' style="margin-top:8px;min-height:90px"></textarea><div class="row" style="margin-top:8px"><button type="button" class="btn sm lime" id="rbJGo">바로 등록</button><span class="muted" id="rbJMsg"></span></div></div>` : ''}
     ${rulebooks().length ? `<label class="f" style="margin-top:12px">또는 저장된 요강 쓰기<span class="row" style="flex-wrap:nowrap"><select id="rbSel">${rulebooks().map((r) => `<option value="${esc(r.id)}">${esc(r.title)}</option>`).join('')}</select><button class="btn ghost" id="rbUse">쓰기</button></span></label>` : ''}</div>`}
   <h2>② 내 신청 ${mine.length ? mine.length : ''}</h2>
   ${mine.map(myCard).join('') || '<p class="muted">위에서 "이 급수로 신청"을 누르면 여기 들어와요.</p>'}
@@ -1649,6 +1660,11 @@ function renderApplyDetail(t) {
   if ($('#resNow')) $('#resNow').onclick = () => editTourney(t);
   if ($('#rbChange')) $('#rbChange').onclick = () => patchT(t.id, (x) => { delete x.rb; });
   if ($('#rbUse')) $('#rbUse').onclick = () => patchT(t.id, (x) => { x.rb = $('#rbSel').value; });
+  if ($('#rbJGo')) $('#rbJGo').onclick = async () => {
+    const b = $('#rbJGo'); b.disabled = true;
+    const r = await registerRead({ tid: t.id }, $('#rbJ').value.trim(), [{ tid: t.id }]);
+    if (r === true) { toast('요강을 바로 등록했어요 (확인됨)'); reroute(); } else { $('#rbJMsg').textContent = r; b.disabled = false; }
+  };
   if ($('#rbRead')) $('#rbRead').onclick = async () => {
     const files = [...($('#rbF').files || [])], msg = $('#rbMsg'); if (!files.length) { msg.textContent = '요강 캡처나 PDF를 골라 주세요'; return; }
     $('#rbRead').disabled = true;
@@ -1797,7 +1813,8 @@ function renderCatalog() {
   if (f.sido) list = list.filter((t) => t.sido === f.sido || (!t.sido && f.sido === '?'));
   const zoom = !!f.sido && f.sido !== '?';
   if (zoom && f.sgg) list = list.filter((t) => (f.sgg === '__none' ? !t.sigungu : t.sigungu === f.sgg));
-  list.sort((a, b) => (a.start < b.start ? -1 : 1));
+  const clz = (t) => (t.deadline && t.deadline < todayStr() ? 1 : 0);
+  list.sort((a, b) => clz(a) - clz(b) || (a.start < b.start ? -1 : 1));
   const sgc = {}; if (zoom) base.filter((t) => t.sido === f.sido).forEach((t) => { const k = t.sigungu || '__none'; sgc[k] = (sgc[k] || 0) + 1; });
   const zoomHtml = zoom ? `<div class="between"><button class="btn sm ghost" id="cBack">← 전체 지도</button><b class="zh">${esc(f.sido)} <span class="muted" style="font:500 14px var(--font)">대회 ${counts[f.sido] || 0}개</span></b></div>
     <div class="sgrid" role="group" aria-label="${esc(f.sido)} 시·군·구">${[['', '전체', counts[f.sido] || 0], ...Object.entries(sgc).sort((a, b) => b[1] - a[1]).map(([k, n]) => [k, k === '__none' ? '시·군·구 미입력' : k, n])].map(([k, lab, n]) => `<button class="stile${n && k ? ' has' : ''}" data-sgg="${esc(k)}" aria-pressed="${f.sgg === k}"><span>${esc(lab)}</span><b>${n}</b></button>`).join('')}</div>
@@ -2078,7 +2095,7 @@ async function registerRead(q, text, group = [q]) {
       x.verified = true; x.verifiedBy = ME; x.verifiedAt = new Date().toISOString();
     });
   }
-  for (const g of group) await finishRead(g);
+  for (const g of group) if (g.id) await finishRead(g);
   return true;
 }
 function renderReads() {
