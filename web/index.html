@@ -1618,6 +1618,7 @@ function renderApplyDetail(t) {
   $('#view').innerHTML = `<p><a href="#apply">← 대회</a></p>
   <p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} · <b style="color:var(--ink)">${dDay(t.start)}</b>${t.level ? ' · ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
   <p class="muted">${[regionLabel(t), t.place, t.host].filter(Boolean).map(esc).join(' · ')}</p>
+  ${t.memo ? `<div class="unsure" style="white-space:pre-line"><b>📌 관리자 안내</b><br>${esc(t.memo)}</div>` : ''}
   ${watching ? '<div class="row" style="justify-content:flex-end;margin:-6px 0 8px"><button class="btn sm ghost" id="unwatchMe">내 대회에서 빼기</button></div>' : ''}
   ${!watching ? '<div class="card between" style="border-color:var(--lime)"><span>이 대회에 나갈 생각이면 <b>찜</b>해 두세요. 대회 탭과 홈의 신청 예정 대회에 보여요.</span><button class="btn lime sm" id="watchMe">♡ 찜하기</button></div>' : ''}
   ${infoStatusCard(t)}
@@ -2069,6 +2070,7 @@ async function registerRead(q, text, group = [q]) {
         if (/^https:\/\//.test(info.link || '')) x.link = info.link;
         if (SIDO.includes(info.sido)) x.sido = info.sido;
         if (has(info.sigungu)) x.sigungu = String(info.sigungu).slice(0, 10);
+        if (has(info.memo)) x.memo = String(info.memo).slice(0, 300);
       }
       if (rb) x.rb = rb.id;
       x.verified = true; x.verifiedBy = ME; x.verifiedAt = new Date().toISOString();
