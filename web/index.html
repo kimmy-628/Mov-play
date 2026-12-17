@@ -959,8 +959,10 @@ function renderTDetail(arg) {
     ${(e.matches || []).map((m) => `<div class="match"><span class="muted">${esc(m.round || '')}</span><span>${esc(m.club)}${m.names ? ` <span class="muted">${esc(m.names)}</span>` : ''}</span><span class="s ${matchWon(m) ? 'W' : 'L'}">${matchWon(m) ? '승' : '패'} ${esc(formatScore(m))}</span></div>`).join('')}
     ${mineIn && hasPlayer(e, { uid: ME }) && p.fees?.[e.id] ? `<div class="how">참가비 ${won(p.fees[e.id])} (나만 보임)</div>` : ''}</div>`;
   const R = { good: '잘한 점', bad: '부족한 점', try: '개선할 점' };
+  const dupKey = (e) => e.event + '|' + e.players.map(refKey).sort().join(',');
+  const dups = []; { const seen = {}; t.entries.filter((e) => e.players.some((pp) => pp.uid === ME)).forEach((e) => { const k = dupKey(e); if (seen[k]) dups.push([seen[k], e]); else seen[k] = e; }); }
   const needRes = mineIn && t.entries.some((e) => hasPlayer(e, { uid: ME }) && (!e.result || e.result === 'pending'));
-  $('#view').innerHTML = `<p><a href="#t">← 기록</a></p>${tAsks.length ? `<div class="card" style="border-color:var(--lime)"><b>파트너가 나도 같이 나갔다고 올렸어요</b>${tAsks.map(askLine).join('')}</div>` : ''}${needRes ? '<div class="unsure"><b>대회 끝!</b> 결과와 경기 점수를 넣어 주세요. 다음 대회 급수 계산에 쓰여요. <button class="btn sm lime" id="resGo">결과 입력</button></div>' : ''}<p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} ${t.level ? '· ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
+  $('#view').innerHTML = `<p><a href="#t">← 기록</a></p>${tAsks.length ? `<div class="card" style="border-color:var(--lime)"><b>파트너가 나도 같이 나갔다고 올렸어요</b>${tAsks.map(askLine).join('')}</div>` : ''}${dups.map(([a, b], i) => `<div class="unsure" style="border:3px solid var(--lime)"><b>🔁 같은 종목이 두 번 들어가 있어요</b> ${EVENT[a.event]} ${esc(a.players.map(nameOf).join('+'))} — 내가 적은 것과 크루가 적은 것이 겹친 것 같아요. 합치면 경기 기록이 더 많은 쪽을 남기고, 빈 칸은 다른 쪽 내용으로 채워요. <button class="btn sm lime" data-dupm="${i}">하나로 합치기</button></div>`).join('')}${needRes ? '<div class="unsure"><b>대회 끝!</b> 결과와 경기 점수를 넣어 주세요. 다음 대회 급수 계산에 쓰여요. <button class="btn sm lime" id="resGo">결과 입력</button></div>' : ''}<p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} ${t.level ? '· ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
   <p class="muted">${[t.place, t.host, t.by !== ME ? byLabel(t.by) + ((ST.CFG.admins || []).includes(t.by) ? '가' : '이') + ' 기록' : ''].filter(Boolean).map(esc).join(' · ')}</p>
   ${t.link && /^https:\/\//.test(t.link) ? `<p><a href="${esc(t.link)}" target="_blank" rel="noopener">요강 · 대회 링크</a></p>` : ''}
   ${t.memo ? `<div class="card">${esc(t.memo)}</div>` : ''}
@@ -971,6 +973,20 @@ function renderTDetail(arg) {
   ${mineIn ? `<h2>회고 <span class="muted" style="font-size:13px;font-weight:400">나만 보임</span></h2><div class="card retro">${Object.entries(R).map(([k, lab]) => `<h3>${lab}</h3><ul style="list-style:none;margin:0;padding:0">${(p.retros || []).filter((r) => r.kind === k).map((r) => `<li><span class="${r.status === 'done' ? 'done' : ''}">${esc(r.body)}</span><span class="row" style="flex:none">${k === 'try' ? `<button class="btn sm ghost" data-rt="${esc(r.id)}">${r.status === 'done' ? '다시 연습' : '좋아졌어요'}</button>` : ''}<button class="btn sm del" data-rd="${esc(r.id)}" aria-label="지우기">✕</button></span></li>`).join('')}</ul>
     <div class="row" style="flex-wrap:nowrap"><input data-ra="${k}" maxlength="200" placeholder="${lab} 적기"><button class="btn sm ghost" data-rb="${k}">추가</button></div>`).join('')}</div>` : ''}`;
   wireVideos(t); wirePhotos(t); wireAsks(tAsks);
+  document.querySelectorAll('[data-dupm]').forEach((b) => (b.onclick = async () => {
+    const [x, y] = dups[+b.dataset.dupm]; b.disabled = true;
+    const fresh = await DB.doc('tourneys/' + id).get(); if (!fresh.exists) return;
+    const cur = clone(fresh.data()); const A = cur.entries.find((e) => e.id === x.id), B = cur.entries.find((e) => e.id === y.id); if (!A || !B) { renderTDetail(arg); return; }
+    const score = (e) => (e.matches || []).length * 10 + (e.result && e.result !== 'pending' ? 2 : 0) + (e.by === ME ? 1 : 0);
+    const [keep, drop] = score(A) >= score(B) ? [A, B] : [B, A];
+    for (const k of Object.keys(drop)) if (!['id', 'by', 'ok', 'no', 'players', 'matches'].includes(k) && (keep[k] === undefined || keep[k] === '' || keep[k] === null || (k === 'result' && keep.result === 'pending'))) keep[k] = drop[k];
+    if (!(keep.matches || []).length && (drop.matches || []).length) keep.matches = drop.matches;
+    keep.ok = [...new Set([...(keep.ok || []), ...(drop.ok || []), keep.by, drop.by].filter(Boolean))];
+    keep.no = (keep.no || []).filter((u) => !keep.ok.includes(u));
+    cur.entries = cur.entries.filter((e) => e.id !== drop.id); cur.people = peopleOf(cur.entries); cur.updated = new Date().toISOString();
+    const pv = clone(priv(id)); if (pv.fees?.[drop.id] && !pv.fees[keep.id]) { pv.fees[keep.id] = pv.fees[drop.id]; delete pv.fees[drop.id]; await savePriv(id, pv); }
+    if (await put('tourneys/' + id, cur)) { toast('하나로 합쳤어요'); renderTDetail(arg); }
+  }));
   if ($('#tEdit')) $('#tEdit').onclick = () => editTourney(t);
   if ($('#resGo')) $('#resGo').onclick = () => editTourney(t);
   if ($('#tJoin')) $('#tJoin').onclick = () => editTourney(t, { joinOnly: true });
@@ -1108,7 +1124,10 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
   const isNew = !t;
   const base = t ? clone(t) : { id: nid(), name: '', start: todayStr(), end: '', place: '', host: '', link: '', memo: '', level: null, entries: [] };
   const p = priv(base.id);
-  let entries = joinOnly ? [] : base.entries.map((e) => ({ ...clone(e), _fee: p.fees?.[e.id] || '' }));
+  // 고치기에서는 내가 나간 종목 + 내가 적은 종목만 보여요. 크루가 따로 적은 남의 종목은 건드리지 않고 그대로 둬요
+  const mineE = (e) => e.by === ME || e.players.some((pp) => pp.uid === ME) || (!e.by && base.by === ME && !e.players.some((pp) => pp.uid && pp.uid !== ME));
+  const hiddenN = joinOnly ? 0 : base.entries.filter((e) => !mineE(e)).length;
+  let entries = joinOnly ? [] : base.entries.filter(mineE).map((e) => ({ ...clone(e), _fee: p.fees?.[e.id] || '' }));
   const others = joinOnly ? base.entries : [];
   const hideEntries = plan || (t && isUpcoming(t) && !joinOnly && !entries.length);
   if (!entries.length && !hideEntries) entries.push({ id: nid(), event: 'XD', grade: 'D', players: [{ uid: ME }], result: 'pending', matches: [] });
@@ -1140,7 +1159,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
       <label class="f">신청 링크<input id="tAp" type="url" value="${esc(base.apply || '')}" placeholder="https://"></label>
       <label class="f w">메모<textarea id="tM" maxlength="300">${esc(base.memo || '')}</textarea></label>
     </div>
-    <div ${hideEntries ? 'hidden' : ''}><div id="eList"></div><button type="button" class="btn ghost" id="eAdd">+ 종목 추가</button></div>
+    <div ${hideEntries ? 'hidden' : ''}>${hiddenN ? `<p class="how" style="margin:10px 0 4px">크루가 적은 다른 종목 ${hiddenN}개는 여기서 안 보여요. 그대로 남아 있어요.</p>` : ''}<div id="eList"></div><button type="button" class="btn ghost" id="eAdd">+ 종목 추가</button></div>
     <datalist id="ageList">${['20대', '30대', '40대', '50대', '10·20·30대', '20·30대', '30·40대'].map((a) => `<option value="${a}">`).join('')}</datalist>
     ${!isNew && !joinOnly && (t.by === ME) ? '<p style="margin-top:14px"><label class="row" style="gap:6px"><input type="checkbox" id="tDel" style="width:auto;min-height:0"> 이 대회 지우기</label></p>' : ''}`, async () => {
     const read = readEntries(d, entries); if (typeof read === 'string') return read;
@@ -1160,7 +1179,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
       else { await put('tourneys/' + target, { ...(cur || base), deleted: true, deletedBy: ME, updated: new Date().toISOString() }); }
       location.hash = '#t'; return true;
     }
-    const origIds = new Set(joinOnly ? [] : base.entries.map((e) => e.id));
+    const origIds = new Set(joinOnly ? [] : base.entries.filter(mineE).map((e) => e.id));
     const keep = (cur ? cur.entries : []).filter((e) => !origIds.has(e.id) && !read.some((r) => r.id === e.id));
     const out = { ...(cur || base), ...info, id: target, by: cur ? cur.by : ME, entries: [...keep, ...read.map(({ _fee, ...e }) => (e.by || origIds.has(e.id) || (cur && cur.entries.some((c) => c.id === e.id)) ? e : stamp(e)))], updated: new Date().toISOString() };
     if (!joinOnly && !out.level) out.level = guessLevel(out.name);
