@@ -2226,13 +2226,16 @@ async function renderJoin(keep) {
   let rows = [];
   try { rows = await window.MOVPLAY.waitlist(); } catch (e) { $('#view').innerHTML = `<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1><p class="muted">불러오지 못했어요: ${esc((e && e.message) || e)}</p>`; return; }
   if (location.hash !== '#join') return;
+  // 신청 이메일로 가입·로그인한 사람은 자동으로 '가입함'
+  const auto = rows.filter((r) => (r.status === 'wait' || r.status === 'invited' || !r.status) && ST.JOIN && ST.JOIN.has(String(r.email || '').toLowerCase()));
+  if (auto.length) { for (const r of auto) { try { await window.MOVPLAY.setWait(r.id, 'joined'); r.status = 'joined'; } catch (e) {} } toast(`${auto.map((r) => r.name).join(', ')}님 가입 확인!`); WAITAT = 0; }
   const cnt = (k) => rows.filter((r) => r.status === k).length, by = (f) => { const m = {}; rows.forEach((r) => { const v = r[f] || '—'; m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} ${v}`).join(' · '); };
   $('#view').innerHTML = `<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1>
   <p class="sub">신청 ${rows.length}명</p><div class="row" style="gap:6px;margin:0 0 10px">${Object.entries(WST).map(([k, v]) => `<span class="card wst" data-st="${k}" style="margin:0;padding:6px 14px;border-radius:999px;background:var(--wb);opacity:1"><b>${v}</b> ${cnt(k)}</span>`).join('')}</div>
   <div class="card"><b>신청 폼 주소</b><p class="muted" style="margin:4px 0 8px;word-break:break-all">${esc(JOIN_URL())}</p>
     <div class="row"><button class="btn sm ghost" data-copy="${esc(JOIN_URL() + '?from=인스타그램')}">인스타용 주소 복사</button><a class="btn sm ghost" href="${esc(JOIN_URL())}" target="_blank" rel="noopener">폼 열기 ↗</a></div></div>
   ${rows.length ? `<div class="card"><p style="margin:0" class="how">급수: ${by('grade')}<br>지역: ${by('region')}<br>폰: ${by('device')}<br>유입: ${by('source')}</p></div>` : ''}
-  <div class="card"><b>초대 메시지</b><p class="muted" style="margin:4px 0 8px">'초대함'으로 바꾸기 전에 이 글을 복사해서 메일이나 DM으로 보내요. 초대한 사람이 <b>신청한 이메일로 가입해 앱에 로그인하면</b> 자동으로 '가입함'으로 바뀌어요.</p><button class="btn sm ghost" id="jMsg">초대 메시지 복사</button></div>
+  <div class="card"><b>초대 메시지</b><p class="muted" style="margin:4px 0 8px">'초대함'으로 바꾸기 전에 이 글을 복사해서 메일이나 DM으로 보내요. 초대한 사람이 <b>신청한 이메일로 가입해 앱을 한 번 열면</b>, 이 화면을 열 때 자동으로 '가입함'으로 바뀌어요.</p><button class="btn sm ghost" id="jMsg">초대 메시지 복사</button></div>
   ${(() => {
     if (!rows.length) return '<p class="muted">아직 신청한 사람이 없어요.</p>';
     const sel = (r) => `<select data-ws="${esc(r.id)}" style="width:auto;min-height:34px;padding:2px 8px">${Object.entries(WST).map(([k, v]) => `<option value="${k}" ${(r.status || 'wait') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
@@ -2667,7 +2670,9 @@ async function importOwd(x, meOwd, map) {
   col('links', 'L', (ds) => { ST.L = ds.filter((d) => d && d.a && d.b); });
   col('tourneys', 'T', (ds) => { ST.T = Object.fromEntries(ds.filter((d) => d && d.id && Array.isArray(d.entries)).map((d) => { if (d.place) d.place = normPlace(d.place); return [d.id, d]; })); });
   col('rulebooks', 'R', (ds) => { ST.R = ds.filter((d) => d && d.id && d.rules); });
-  DB.collection('reads').onSnapshot((snap) => { ST.Q = Object.fromEntries(snap.docs.map((x) => [x.id, clone(x.data())]).filter(([, v]) => v && v.id)); reroute(); }, () => {});
+  DB.collection('reads').onSnapshot((snap) => { ST.Q = Object.fromEntries(snap.docs.map((x) => [x.id, clone(x.data())]).filter(([, v]) => v && v.id)); ST.JOIN = new Set(snap.docs.map((x) => x.data()).filter((v) => v && v.kind === 'join' && v.email).map((v) => String(v.email).toLowerCase())); reroute(); }, () => {});
+  // 가입 확인용: 내 이메일을 관리자만 볼 수 있는 칸에 남겨요 (다른 사용자는 못 봐요). 예비사용자 목록이 이걸로 '가입함'을 알아채요
+  if (!LOCAL && user && typeof user.email === 'function') user.email().then((em) => { if (em) DB.doc('reads/join-' + ME).set({ kind: 'join', email: String(em).toLowerCase(), at: new Date().toISOString() }).catch(() => {}); }, () => {});
   DB.collection('config').onSnapshot((snap) => { const c = snap.docs.find((x) => x.id === 'app'); ST.CFG = { admins: [], ...(c ? clone(c.data()) : {}) }; reroute(); }, () => {});
   col(privPath(), 'M', (ds, docs) => { ST.PRIV = {}; ST.meDoc = null; docs.forEach((d, i) => { if (d.id === 'me') ST.meDoc = ds[i]; else if (d.id.startsWith('p-')) ST.PRIV[d.id.slice(2)] = ds[i]; }); if (ST.meDoc) ST.meDoc.guests = ST.meDoc.guests || []; });
 })();
