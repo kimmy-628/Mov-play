@@ -2232,7 +2232,7 @@ async function renderJoin(keep) {
   <div class="card"><b>신청 폼 주소</b><p class="muted" style="margin:4px 0 8px;word-break:break-all">${esc(JOIN_URL())}</p>
     <div class="row"><button class="btn sm ghost" data-copy="${esc(JOIN_URL() + '?from=인스타그램')}">인스타용 주소 복사</button><a class="btn sm ghost" href="${esc(JOIN_URL())}" target="_blank" rel="noopener">폼 열기 ↗</a></div></div>
   ${rows.length ? `<div class="card"><p style="margin:0" class="how">급수: ${by('grade')}<br>지역: ${by('region')}<br>폰: ${by('device')}<br>유입: ${by('source')}</p></div>` : ''}
-  <div class="card"><b>초대 메시지</b><p class="muted" style="margin:4px 0 8px">'초대함'으로 바꾸기 전에 이 글을 복사해서 메일이나 DM으로 보내요.</p><button class="btn sm ghost" id="jMsg">초대 메시지 복사</button></div>
+  <div class="card"><b>초대 메시지</b><p class="muted" style="margin:4px 0 8px">'초대함'으로 바꾸기 전에 이 글을 복사해서 메일이나 DM으로 보내요. 초대한 사람이 <b>신청한 이메일로 가입해 앱에 로그인하면</b> 자동으로 '가입함'으로 바뀌어요.</p><button class="btn sm ghost" id="jMsg">초대 메시지 복사</button></div>
   ${(() => {
     if (!rows.length) return '<p class="muted">아직 신청한 사람이 없어요.</p>';
     const sel = (r) => `<select data-ws="${esc(r.id)}" style="width:auto;min-height:34px;padding:2px 8px">${Object.entries(WST).map(([k, v]) => `<option value="${k}" ${(r.status || 'wait') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;

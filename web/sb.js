@@ -96,8 +96,12 @@
     const sb = await client();
     const { data } = await sb.auth.getSession();
     if (data.session && recovering) return authScreen(sb, 'newpw');
-    if (data.session) { if (/access_token=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#home'); return data.session.user; }
-    return authScreen(sb, 'in');
+    let u;
+    if (data.session) { if (/access_token=/.test(location.hash)) history.replaceState(null, '', location.pathname + '#home'); u = data.session.user; }
+    else u = await authScreen(sb, 'in');
+    // 예비사용자 신청 이메일로 가입했으면 관리자 목록에서 자동으로 '가입함' (함수가 아직 없으면 조용히 넘어감)
+    try { sb.rpc('movplay_mark_joined').then(() => {}, () => {}); } catch (e) {}
+    return u;
   })());
 
   /* ── movplay_docs 표: 경로 하나 = 문서 하나 (예: tourneys/abc, data/users/<내 id>/me) ── */

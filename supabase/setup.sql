@@ -162,3 +162,22 @@ create policy movplay_waitlist_admin_edit on public.movplay_waitlist for update 
 create policy movplay_waitlist_admin_del on public.movplay_waitlist for delete to authenticated using (public.movplay_is_admin());
 
 notify pgrst, 'reload schema';
+
+-- ── 예비사용자 자동 '가입함' ─────────────────────────────
+-- 앱에 로그인하면 내 이메일과 같은 신청서를 '가입함'으로 바꿔요 (내 것만, 대기·초대함일 때만)
+create or replace function public.movplay_mark_joined() returns void
+language sql security definer set search_path = public as $$
+  update public.movplay_waitlist set status = 'joined'
+  where lower(email) = lower(coalesce(auth.jwt() ->> 'email', ''))
+    and status in ('wait', 'invited');
+$$;
+revoke all on function public.movplay_mark_joined() from public, anon;
+grant execute on function public.movplay_mark_joined() to authenticated;
+
+-- 이미 가입해서 MoV-play를 쓰고 있는 사람은 지금 한 번에 반영
+update public.movplay_waitlist w set status = 'joined'
+from auth.users u
+where lower(u.email) = lower(w.email) and w.status in ('wait', 'invited')
+  and exists (select 1 from public.movplay_docs d where d.owner = u.id);
+
+notify pgrst, 'reload schema';
