@@ -563,7 +563,7 @@ function route(force) {
   const i = h.indexOf('-'), name = i < 0 ? h : h.slice(0, i), arg = i < 0 ? '' : decodeURIComponent(h.slice(i + 1));
   const fn = ROUTES[name] || renderHome;
   document.querySelector('.top .gear')?.setAttribute('aria-current', name === 'set' ? 'page' : 'false');
-  const navKey = name === 'td' && ST.T[arg] && isUpcoming(ST.T[arg]) ? 'apply' : NAVOF[name] || 'home';
+  const tdA = arg.split('~')[0], navKey = name === 'td' && ST.T[tdA] && isUpcoming(ST.T[tdA]) ? 'apply' : NAVOF[name] || 'home';
   document.querySelectorAll('.nav a').forEach((a) => a.setAttribute('aria-current', a.getAttribute('href') === '#' + navKey ? 'page' : 'false'));
   if (document.querySelector('dialog[open]')) return;     // 시트를 쓰는 중엔 다시 그리지 않음
   const y = force === 'keep' ? window.scrollY : 0;
@@ -801,10 +801,12 @@ function wireNotes() {
   document.querySelectorAll('[data-mdel]').forEach((b) => (b.onclick = () => modal('<h2 style="margin-top:0">이 글을 지울까요?</h2><p class="muted">상대 크루 화면에서도 사라져요.</p>', async () => { const [u, id] = b.dataset.mdel.split('|'); await patchLink(u, (l) => { l.msgs = l.msgs.filter((x) => x.id !== id); }); toast('지웠어요'); return true; }, '지우기')));
 }
 function medal(e) { const k = RES[e.result]; return k && k <= 3 ? `<span class="medal" role="img" aria-label="${RESULT_ALL[e.result]}">${['🥇', '🥈', '🥉'][k - 1]}</span>` : ''; }
-function tCard(t) {
-  const es = t.entries.filter((e) => hasPlayer(e, { uid: ME }));
-  const shown = es.length ? es : t.entries;
-  return `<a class="card tcard" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end.slice(5)) : ''}</span>${t.level ? `<span class="tag">${esc(levelLabel(t))}</span>` : '<span class="tag warn">규모?</span>'}</div>
+// who: 이 카드를 누구 기준으로 보여 줄지 (기본: 나). 'crew' = 내 크루 아무나. 그 사람이 나간 종목만 보여요
+const entriesFor = (t, who) => (t.entries || []).filter((e) => (who === 'crew' ? e.players.some((p) => p.uid && p.uid !== ME && isFriend(p.uid) && hasPlayer(e, { uid: p.uid })) : hasPlayer(e, who || { uid: ME })));
+function tCard(t, who) {
+  const shown = entriesFor(t, who);
+  const tail = who && who !== 'crew' && who.uid && who.uid !== ME ? '~' + encodeURIComponent(who.uid) : who === 'crew' ? '~crew' : '';
+  return `<a class="card tcard" href="#td-${esc(t.id)}${esc(tail)}"><div class="between"><span class="d">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end.slice(5)) : ''}</span>${t.level ? `<span class="tag">${esc(levelLabel(t))}</span>` : '<span class="tag warn">규모?</span>'}</div>
     <div class="n">${esc(t.name)}</div>
     ${shown.map((e) => `<div class="ln"><span class="ev">${EVENT[e.event] || esc(e.event)}</span>${medal(e)}<span class="gd">${esc(e.grade)}</span><span>${e.players.map((p) => esc(nameOf(p))).join('+')}${e.result && e.result !== 'pending' ? ' · ' + esc(RESULT_ALL[e.result] || '') : ''}</span></div>`).join('')}</a>`;
 }
@@ -815,6 +817,7 @@ function renderTList() {
   const tab = UI.tTab || 'mine', view = UI.tView || 'list', today = todayStr();
   const frs = tab === 'friends' ? friendIds() : [], frPick = frs.includes(UI.tFr) ? UI.tFr : '';
   const list = tab === 'mine' ? tourneysOf({ uid: ME }) : frPick ? tourneysOf({ uid: frPick }) : liveT().filter((t) => !tourneysOf({ uid: ME }).includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid))));
+  const cardWho = tab === 'mine' ? null : frPick ? { uid: frPick } : 'crew';
   const past0 = list.filter((t) => !(!t.entries.some((e) => hasPlayer(e, { uid: ME })) && tab === 'mine'));
   const up = list.filter((t) => (t.end || t.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1)), past = past0.filter((t) => (t.end || t.start) < today).sort(sortDesc);
   const focus = (t) => t.entries.filter((e) => (tab === 'mine' ? hasPlayer(e, { uid: ME }) : frPick ? hasPlayer(e, { uid: frPick }) : true));
@@ -826,10 +829,10 @@ function renderTList() {
   ${frs.length ? `<div class="row" style="margin:8px 0 0" role="group" aria-label="크루 고르기"><button class="chip" data-fr="" aria-pressed="${!frPick}">전체</button>${frs.map((u) => `<button class="chip" data-fr="${esc(u)}" aria-pressed="${frPick === u}">${esc(profile(u).name)} <span class="muted" style="color:inherit">${tourneysOf({ uid: u }).length}</span></button>`).join('')}</div>${frPick ? `<p class="how" style="margin:6px 0 0">${esc(profile(frPick).name)}님이 나간 대회예요. 나와 같이 나간 대회도 들어 있어요.</p>` : ''}` : ''}
   <div class="row" style="margin:8px 0 0" role="group" aria-label="보기 방식"><button class="chip" data-view="list" aria-pressed="${view === 'list'}">목록</button><button class="chip" data-view="cal" aria-pressed="${view === 'cal'}">달력</button><button class="chip" data-view="lesson" aria-pressed="${view === 'lesson'}">레슨·연습</button></div>
   ${view === 'lesson' ? lessonView(today) : view === 'cal' ? calendarView(list, today) : `
-  ${up.length && tab === 'mine' ? `<a class="card between" href="#apply"><span>다가오는 대회 ${up.length}개는 <b>신청</b> 탭에 있어요</span><span aria-hidden="true">›</span></a>` : up.length ? `<h2 class="xh2"><span class="em">📅</span>다가오는 대회 <span class="cnt">${up.length}</span></h2>${up.map(tCard).join('')}` : ''}
+  ${up.length && tab === 'mine' ? `<a class="card between" href="#apply"><span>다가오는 대회 ${up.length}개는 <b>신청</b> 탭에 있어요</span><span aria-hidden="true">›</span></a>` : up.length ? `<h2 class="xh2"><span class="em">📅</span>다가오는 대회 <span class="cnt">${up.length}</span></h2>${up.map((t) => tCard(t, cardWho)).join('')}` : ''}
   <h2 class="xh2"><span class="em">🏆</span>출전 기록 <span class="cnt">${past.length}</span></h2>
   ${past.length ? `<p class="muted" style="margin:-4px 0 6px">${esc(span)} · 입상 ${medals}회</p>` : ''}
-  ${past.length ? `<button type="button" class="btn ghost tbar" data-pastt aria-expanded="${TOPEN}">${TOPEN ? '접기 ▴' : `대회 ${past.length}개 모두 보기 ▾`}</button>${TOPEN ? past.map(tCard).join('') + (past.length > 3 ? '<button type="button" class="btn ghost tbar" data-pastt aria-expanded="true">접기 ▴</button>' : '') : ''}` : '<p class="muted">기록이 없어요.</p>'}`}`;
+  ${past.length ? `<button type="button" class="btn ghost tbar" data-pastt aria-expanded="${TOPEN}">${TOPEN ? '접기 ▴' : `대회 ${past.length}개 모두 보기 ▾`}</button>${TOPEN ? past.map((t) => tCard(t, cardWho)).join('') + (past.length > 3 ? '<button type="button" class="btn ghost tbar" data-pastt aria-expanded="true">접기 ▴</button>' : '') : ''}` : '<p class="muted">기록이 없어요.</p>'}`}`;
   document.querySelectorAll('[data-pastt]').forEach((b) => (b.onclick = () => { TOPEN = !TOPEN; renderTList(); if (!TOPEN) document.querySelector('[data-pastt]')?.scrollIntoView({ block: 'center' }); }));
   document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { UI.tTab = b.dataset.tab; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-fr]').forEach((b) => (b.onclick = () => { UI.tFr = b.dataset.fr; TOPEN = false; saveUI(); renderTList(); }));
@@ -925,7 +928,8 @@ function lessonView(today) {
   <div class="stats" style="margin-top:12px"><div class="stat hi"><b>${mon.length}</b><span>이번 달 레슨·연습</span></div><div class="stat"><b>${mins ? Math.round(mins / 6) / 10 : 0}</b><span>이번 달 시간</span></div><div class="stat"><b>${ls.length}</b><span>전체 기록</span></div></div>
   ${ls.length ? Object.entries(groups).map(([m, arr]) => `<h2>${+m.slice(0, 4)}년 ${+m.slice(5)}월 · ${arr.length}회</h2>${arr.map(card).join('')}`).join('') : '<p class="muted">평일 레슨이나 대회 없는 날 연습을 "+ 레슨·연습"으로 적어 보세요. 달력에도 같이 보여요.</p>'}`;
 }
-function renderTDetail(id) {
+function renderTDetail(arg) {
+  const [id, whoArg] = String(arg).split('~');
   const t = ST.T[id];
   if (!t || t.deleted) { $('#view').innerHTML = '<p class="muted">대회를 찾을 수 없어요. <a href="#t">기록</a></p>'; return; }
   if (isUpcoming(t)) return renderApplyDetail(t);
@@ -943,7 +947,7 @@ function renderTDetail(id) {
   <p class="muted">${[t.place, t.host, t.by !== ME ? nameOf({ uid: t.by }) + '님이 기록' : ''].filter(Boolean).map(esc).join(' · ')}</p>
   ${t.link && /^https:\/\//.test(t.link) ? `<p><a href="${esc(t.link)}" target="_blank" rel="noopener">요강 · 대회 링크</a></p>` : ''}
   ${t.memo ? `<div class="card">${esc(t.memo)}</div>` : ''}
-  <div class="card">${t.entries.map(ent).join('') || '<p class="muted">종목이 없어요</p>'}</div>
+  <div class="card">${(() => { const who = whoArg === 'crew' ? 'crew' : whoArg && whoArg !== ME ? { uid: whoArg } : null; let es = who ? entriesFor(t, who) : mineIn ? entriesFor(t) : entriesFor(t, 'crew'); if (!es.length) es = t.entries; return es.map(ent).join('') || '<p class="muted">종목이 없어요</p>'; })()}</div>
   ${canEdit ? '<div class="row"><button class="btn lime" id="tEdit">고치기 · 종목 추가</button><a class="btn ghost" href="#find" id="tFind">이 대회 급수 찾기</a></div>' : `<div class="row"><button class="btn ghost" id="tJoin">이 대회에 내 종목 추가</button></div>`}
   ${photoSection(t, canEdit)}
   ${videoSection(t, canEdit)}
@@ -2387,7 +2391,7 @@ function renderFriend(u) {
   ${(() => { const xs = (((linkWith(u) || {}).shared || {})[u] || []).filter((x) => !x.done); return `<h2>${esc(p.name)}님의 연습 과제 <span class="muted" style="font-size:13px;font-weight:400">${xs.length}</span></h2>${xs.length ? `<div class="card"><ul class="retro" style="list-style:none;margin:0;padding:0">${xs.map((x) => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line">${esc(x.body)}<br><span class="muted" style="font-size:12px">${esc(x.sub || '')}</span></span>${reactRow(u, x.k, u, x.r)}</span></li>`).join('')}</ul></div>` : `<p class="muted">${esc(p.name)}님이 연습 과제를 크루에게 공개하면 여기 보여요.</p>`}`; })()}
   <div class="between"><h2>${esc(p.name)}님과 한마디</h2><button class="btn sm lime" id="fMsg">+ 한마디·부탁</button></div>
   ${(() => { const ms = crewMsgs().filter((m) => m.from === u || m.to === u).slice(0, 8); return ms.length ? `<div class="card"><ul class="retro" style="list-style:none;margin:0;padding:0">${ms.map((m) => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line">${esc(m.body)}<br><span class="muted" style="font-size:12px">${m.from === ME ? '나 →' : esc(p.name) + ' →'} ${m.kind === 'ask' ? '부탁' : '한마디'} · ${nDate(m.at)}</span></span>${reactRow('m', m.id, m.from)}</span></li>`).join('')}</ul></div>` : '<p class="muted">서로 해주는 말, 봐줬으면 하는 것을 남겨 보세요. 홈 \'연습 노트\'에서도 볼 수 있어요.</p>'; })()}
-  <h2>대회 기록</h2>${ts.map(tCard).join('') || '<p class="muted">기록이 없어요.</p>'}
+  <h2>대회 기록</h2>${ts.map((t) => tCard(t, { uid: u })).join('') || '<p class="muted">기록이 없어요.</p>'}
   <div class="row" style="margin:20px 0"><button class="btn del" id="unF">연결 끊기</button></div>`;
   $('#fMsg').onclick = () => sendCrew({ to: u });
   if ($('#lkGo')) $('#lkGo').onclick = () => offerLink(gs.find((g) => g.id === $('#lkG').value), u);
@@ -2399,7 +2403,7 @@ function renderGuest(gid) {
   const ts = tourneysOf({ gid }).sort(sortDesc), hs = (g.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
   $('#view').innerHTML = `<p><a href="#crew">← 크루</a></p><h1>${esc(g.name)} <span class="tag">앱 밖 친구</span></h1>
   <div class="card"><div class="grid2"><label class="f">이름<input id="gN" value="${esc(g.name)}" maxlength="12"></label><label class="f">성별<select id="gG">${g.gender ? '' : '<option value="" selected>미입력 — 골라 주세요</option>'}<option value="F" ${g.gender === 'F' ? 'selected' : ''}>여</option><option value="M" ${g.gender === 'M' ? 'selected' : ''}>남</option></select></label></div></div>
-  <h2>나와 같이 나간 대회 ${ts.length}</h2>${ts.map(tCard).join('') || '<p class="muted">없어요.</p>'}
+  <h2>나와 같이 나간 대회 ${ts.length}</h2>${ts.map((t) => tCard(t, { gid })).join('') || '<p class="muted">없어요.</p>'}
   <h2>따로 적는 기록 ${hs.length}</h2><p class="muted" style="margin-top:0">나 없이 나간 대회. 이 파트너와 급수를 계산할 때 써요.</p>
   <div class="card"><table class="tbl"><tbody>${hs.map((r) => `<tr><td>${esc(r.date)}<br><span class="muted">${esc(r.tournament)}</span></td><td>${r.level ? LEVEL[r.level] : '<span class="miss">규모?</span>'}</td><td>${EVENT[r.event] || ''} ${esc(r.grade)}<br><span class="muted">${r.rank ? RANKT[r.rank] : '미입상'}${r.teams ? ` · ${r.teams}팀` : ''}</span></td><td><button class="btn sm ghost" data-ed="${esc(r.id)}">고치기</button></td></tr>`).join('') || '<tr><td class="muted">없어요</td></tr>'}</tbody></table>
   <div class="row" style="margin-top:10px"><button class="btn lime sm" id="hAdd">+ 기록 추가</button></div></div>
