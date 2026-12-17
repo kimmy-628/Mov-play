@@ -584,8 +584,8 @@ function partnerOptions(sel, { withNew = true, keys = null } = {}) {
 }
 
 /* ================= 화면 전환 ================= */
-const ROUTES = { cat: renderCatalog, apply: renderApplyList, set: renderSettings, home: renderHome, t: renderTList, td: renderTDetail, find: renderFind, rules: renderRules, crew: renderCrew, f: renderFriend, g: renderGuest, me: renderMe, reads: renderReads, join: renderJoin };
-const NAVOF = { cat: 'apply', apply: 'apply', set: 'none', home: 'home', t: 't', td: 't', find: 'apply', rules: 'apply', crew: 'crew', f: 'crew', g: 'crew', me: 'none', reads: 'none', join: 'none' };
+const ROUTES = { cat: renderCatalog, apply: renderApplyList, set: renderSettings, home: renderHome, t: renderTList, td: renderTDetail, find: renderFind, rules: renderRules, crew: renderCrew, f: renderFriend, g: renderGuest, me: renderMe, reads: renderReads, join: renderJoin, fixes: renderFixes };
+const NAVOF = { cat: 'apply', apply: 'apply', set: 'none', home: 'home', t: 't', td: 't', find: 'apply', rules: 'apply', crew: 'crew', f: 'crew', g: 'crew', me: 'none', reads: 'none', join: 'none', fixes: 'none' };
 let lastHash = null;
 function route(force) {
   if (!ME || !ST.loaded.P || !ST.loaded.M) return;
@@ -683,6 +683,7 @@ function renderHome() {
   const soon = ups.filter((t) => t.deadline && t.deadline >= today && dDay(t.deadline).match(/^D-(\d)$|^D-DAY$/));
   $('#view').innerHTML = `<h1 class="xh1"><span class="en">HOME</span><span class="dq">${esc(dailyLine())}</span></h1><p class="sub" style="padding-left:14px"><b style="color:var(--ink);font-size:16px">${esc(me.name)}님, 오늘도 MoV!</b></p>
   ${isAdmin() && waitReads().length ? `<a class="unsure" style="display:block;color:inherit;border:3px solid #FF4D2E" href="#reads"><span class="nbadge">${waitReads().length}</span> <b>요강 읽기 대기 ${waitReads().length}개</b> — 눌러서 읽고 등록해 주세요</a>` : ''}
+  ${fixN() ? `<a class="unsure" style="display:block;color:inherit;border:3px solid #FF4D2E" href="#fixes"><span class="nbadge">${fixN()}</span> <b>고쳐 달라는 의견 ${fixN()}개</b> — 눌러서 확인해 주세요</a>` : ''}
   ${isAdmin() && !LOCAL ? `<a class="unsure" id="hWait" style="display:block;color:inherit;border:3px solid #FF4D2E" href="#join" ${WAITN ? '' : 'hidden'}><b>예비 사용자 신청 ${WAITN}명 대기 중</b> — 눌러서 초대해 주세요</a>` : ''}
   ${asks.length ? `<div class="card" style="border-color:var(--lime)"><b>파트너가 나와 같이 나간 대회를 올렸어요</b><p class="muted" style="margin:2px 0 4px">'추가'를 누르면 내 기록과 급수 계산에 들어가요.</p>${asks.slice(0, 5).map(askLine).join('')}${asks.length > 5 ? `<p class="muted" style="margin:6px 0 0">외 ${asks.length - 5}개</p>` : ''}${asks.length > 1 ? `<button class="btn lime" id="askAll" style="width:100%;margin-top:8px">${asks.length}개 모두 추가</button>` : ''}</div>` : ''}
   ${fnew.length ? `<div class="card" style="border-color:var(--lime)"><div class="between"><b>${fnew.length > 3 ? `파트너가 같이 나간 대회 ${fnew.length}개를 기록에 넣었어요` : '파트너가 같이 나간 기록을 올렸어요'}</b><button class="btn sm ghost" id="seenAll">확인</button></div>${fnew.length > 3 ? `<p class="muted" style="margin:4px 0 0">${esc([...new Set(fnew.map((t) => nameOf({ uid: t.by })))].join(', '))}님 · <a href="#t">기록 탭에서 보기</a></p>` : `<ul style="margin:6px 0;padding-left:18px">${fnew.map((t) => `<li><a href="#td-${esc(t.id)}">${esc(t.name)}</a> <span class="muted">· ${esc(nameOf({ uid: t.by }))}</span></li>`).join('')}</ul>`}</div>` : ''}
@@ -2214,15 +2215,24 @@ document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.t
 // 관리자에게 '대기' 신청 수·요강 읽기 대기 수를 배지로 보여줘요 (설정 톱니·설정 카드·홈 배너)
 let WAITN = 0, WAITAT = 0;
 async function refreshWaitN(force) {
-  if (LOCAL || !isAdmin() || !window.MOVPLAY || !window.MOVPLAY.online) return;
+  if (LOCAL || !isAdmin() || !window.MOVPLAY || !window.MOVPLAY.online) return paintBadges();
   if (!force && Date.now() - WAITAT < 60e3) return paintBadges();
   WAITAT = Date.now();
   try { const rows = await window.MOVPLAY.waitlist(); WAITN = rows.filter((r) => (r.status || 'wait') === 'wait').length; } catch (e) {}
   paintBadges();
 }
+// 관리자 알림: 고쳐 달라는 의견 (대회마다 남긴 것 중 아직 '반영함' 안 한 것)
+const openFixes = () => Object.values(ST.T).flatMap((t) => (t.reports || []).filter((r) => !r.done).map((r) => ({ t, r }))).sort((a, b) => String(b.r.at || '').localeCompare(String(a.r.at || '')));
+const fixN = () => (isAdmin() ? openFixes().length : 0);
+function renderFixes() {
+  if (!isAdmin()) { $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><p class="muted">관리자만 볼 수 있어요.</p>'; return; }
+  const fx = openFixes(), byT = new Map(); fx.forEach((x) => { if (!byT.has(x.t.id)) byT.set(x.t.id, { t: x.t, rs: [] }); byT.get(x.t.id).rs.push(x.r); });
+  $('#view').innerHTML = `<p><a href="#set">← 설정</a></p><h1>고쳐 달라는 의견</h1><p class="sub">${fx.length ? `대회 ${byT.size}곳 · 의견 ${fx.length}개` : '기다리는 의견이 없어요.'}</p>
+  ${[...byT.values()].map(({ t, rs }) => `<a class="card" href="#td-${esc(t.id)}" style="display:block;color:inherit;text-decoration:none"><div class="between"><b>${esc(t.name)}</b><span class="nbadge">${rs.length}</span></div><p class="muted" style="margin:2px 0 6px">${esc(t.start || '')}</p><ul style="margin:0;padding-left:18px">${rs.map((r) => `<li>${esc(r.text)} <span class="muted">· ${esc(nameOf({ uid: r.by }))}${r.at ? ' · ' + esc(String(r.at).slice(5, 10)) : ''}</span></li>`).join('')}</ul><p class="how" style="margin:6px 0 0">눌러서 대회 화면에서 고치고 '반영함'을 눌러요 ›</p></a>`).join('')}`;
+}
 function paintBadges() {
   const g = document.querySelector('.top .gear'); if (!g) return;
-  const tot = isAdmin() ? waitReads().length + WAITN : 0;
+  const tot = isAdmin() ? waitReads().length + WAITN + fixN() : 0;
   let b = g.querySelector('.nbadge');
   if (tot) { if (!b) { b = document.createElement('span'); b.className = 'nbadge'; g.appendChild(b); } b.textContent = tot > 99 ? '99+' : tot; } else if (b) b.remove();
   document.querySelectorAll('[data-waitn]').forEach((x) => { x.hidden = !WAITN; x.textContent = WAITN; x.closest('a')?.classList.toggle('acard', !!WAITN); const sub = x.closest('a')?.querySelector('[data-waitsub]'); if (sub) sub.textContent = WAITN ? `대기 ${WAITN}명 · 관리자` : '신청 폼으로 들어온 사람 · 관리자'; });
@@ -2282,7 +2292,8 @@ document.addEventListener('click', async (ev) => {
 function settingsExtra() {
   if (LOCAL) return '<div class="card"><b>체험 모드</b><p class="muted" style="margin:4px 0 0">지금은 이 기기에만 저장돼요. 크루 연결·요강 읽기 부탁은 로그인한 앱에서 써요.</p></div>';
   const n = waitReads().length, noAdmin = !(ST.CFG.admins || []).length;
-  return `${isAdmin() ? `<a class="card between${n ? ' acard' : ''}" href="#reads"><span><b>요강 읽기 대기</b> ${n ? `<span class="nbadge">${n}</span>` : ''}<br><span class="muted">${n ? n + '개 기다리는 중' : '기다리는 요청 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a><a class="card between${WAITN ? ' acard' : ''}" href="#join"><span><b>예비 사용자 신청</b> <span class="nbadge" data-waitn ${WAITN ? '' : 'hidden'}>${WAITN}</span><br><span class="muted" data-waitsub>${WAITN ? `대기 ${WAITN}명 · 관리자` : '신청 폼으로 들어온 사람 · 관리자'}</span></span><span aria-hidden="true">›</span></a>` : ''}
+  const fxn = fixN();
+  return `${isAdmin() ? `<a class="card between${fxn ? ' acard' : ''}" href="#fixes"><span><b>고쳐 달라는 의견</b> ${fxn ? `<span class="nbadge">${fxn}</span>` : ''}<br><span class="muted">${fxn ? fxn + '개 기다리는 중' : '기다리는 의견 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a>` : ''}${isAdmin() ? `<a class="card between${n ? ' acard' : ''}" href="#reads"><span><b>요강 읽기 대기</b> ${n ? `<span class="nbadge">${n}</span>` : ''}<br><span class="muted">${n ? n + '개 기다리는 중' : '기다리는 요청 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a><a class="card between${WAITN ? ' acard' : ''}" href="#join"><span><b>예비 사용자 신청</b> <span class="nbadge" data-waitn ${WAITN ? '' : 'hidden'}>${WAITN}</span><br><span class="muted" data-waitsub>${WAITN ? `대기 ${WAITN}명 · 관리자` : '신청 폼으로 들어온 사람 · 관리자'}</span></span><span aria-hidden="true">›</span></a>` : ''}
   ${noAdmin ? '<div class="card"><b>관리자가 아직 없어요</b><p class="muted" style="margin:4px 0 8px">처음 한 번, 앱을 만든 사람이 눌러 주세요. 요강 읽기 요청을 받고 대회 정보를 확인해요.</p><button class="btn sm lime" data-act="beAdmin">내가 관리자 하기</button></div>' : ''}
   <div class="card between"><span><b>로그인</b><br><span class="muted" id="sEmail">…</span></span><button class="btn sm ghost" data-act="signOut">로그아웃</button></div>`;
 }
