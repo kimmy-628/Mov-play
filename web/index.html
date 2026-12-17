@@ -2413,7 +2413,7 @@ function renderRuleEdit(id) {
 function renderCrew() {
   const me = profile(ME), fr = friendIds(), gs = meDoc().guests;
   $('#view').innerHTML = `<h1 class="xh1"><span class="en">CREW</span></h1><p class="sub" style="padding-left:14px"><b style="color:var(--ink);font-size:16px">코드 하나로 크루 연결</b><br>같이 나간 대회는 한 명만 적으면 끝!  급수도 둘이 같이 볼 수 있어요 ♡</p>
-  ${matchGuests().map(([g, u]) => `<div class="unsure"><b>연결할까요?</b> 앱 밖 친구 '${esc(g.name)}'과 크루 '${esc(profile(u).name)}'이 같은 사람이면 연결하세요. <button class="btn sm ghost" data-lk="${esc(g.id)}|${esc(u)}">연결</button></div>`).join('')}
+  ${matchGuests().map(([g, u]) => `<div class="unsure" style="border:3px solid var(--lime)"><b>🔗 같은 사람인가요?</b> 앱 밖 친구 '${esc(g.name)}'과 크루 '${esc(profile(u).name)}'의 이름이 같아요. 같은 사람이면 연결해서 기록을 옮겨요. <button class="btn sm lime" data-lk="${esc(g.id)}|${esc(u)}">같은 사람이에요</button></div>`).join('')}
   ${LOCAL ? '<div class="unsure"><b>이 기기 저장 중</b> — 크루 기능은 로그인한 MoV-play 화면에서 서로 연결돼요.</div>' : ''}
   <h2 class="xh2"><span class="em" aria-hidden="true">🤝</span>크루 <span class="cnt">${fr.length}</span></h2>
   ${fr.map((u) => { const p = profile(u), n = tourneysOf({ uid: u }).length, both = tourneysOf({ uid: u }).filter((t) => t.entries.some((e) => hasPlayer(e, { uid: u }) && hasPlayer(e, { uid: ME }))).length; return `<a class="card between" href="#f-${esc(u)}"><span><b>${esc(p.name)}</b> <span class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${n} · 같이 ${both}</span></span><span aria-hidden="true">›</span></a>`; }).join('') || '<p class="muted">아직 파트너가 없어요.</p>'}
@@ -2438,7 +2438,7 @@ function renderCrew() {
 const matchGuests = () => meDoc().guests.flatMap((g) => friendIds().filter((u) => profile(u).name.replace(/\s/g, '') === g.name.replace(/\s/g, '')).map((u) => [g, u]));
 function offerLink(g, uid) {
   const n = tourneysOf({ gid: g.id }).length;
-  modal(`<h2 style="margin-top:0">앱 밖 친구 '${esc(g.name)}' = 크루 ${esc(profile(uid).name)}?</h2><p>내가 적은 대회 ${n}개에 앱 밖 친구로 들어간 '${esc(g.name)}'을 크루 ${esc(profile(uid).name)}님으로 바꿔요. 그러면 그 기록이 ${esc(profile(uid).name)}님 기록에도 들어가요.</p>${(g.history || []).length ? `<p class="muted">친구에게 따로 적은 기록 ${g.history.length}개는 파트너 본인 기록이 아니라서 옮기지 않아요.</p>` : ''}`, async () => {
+  modal(`<h2 style="margin-top:0">앱 밖 친구 '${esc(g.name)}' = 크루 ${esc(profile(uid).name)}?</h2><p>내가 적은 대회 ${n}개에 앱 밖 친구로 들어간 '${esc(g.name)}'을 크루 ${esc(profile(uid).name)}님으로 바꿔요. 그러면 ${esc(profile(uid).name)}님 앱에 '같이 나간 대회 — 추가할까요?'가 가고, 추가하면 그분 기록에도 들어가요.</p>${(g.history || []).length ? `<p class="muted">친구에게 따로 적은 기록 ${g.history.length}개는 파트너 본인 기록이 아니라서 옮기지 않아요.</p>` : ''}`, async () => {
     for (const t of tourneysOf({ gid: g.id })) await patchT(t.id, (x) => { x.entries.forEach((e) => { e.players = e.players.map((p) => (p.gid === g.id ? { uid, name: profile(uid).name } : p)); }); x.people = peopleOf(x.entries); });
     const m = clone(meDoc()); m.guests = m.guests.filter((x) => x.id !== g.id); await saveMe(m);
     for (const k in UI.partners || {}) if (UI.partners[k] === 'g:' + g.id) UI.partners[k] = 'u:' + uid; saveUI();
@@ -2464,13 +2464,17 @@ function renderGuest(gid) {
   const g = meDoc().guests.find((x) => x.id === gid);
   if (!g) { $('#view').innerHTML = '<p class="muted">앱 밖 친구를 찾을 수 없어요. <a href="#crew">크루</a></p>'; return; }
   const ts = tourneysOf({ gid }).sort(sortDesc), hs = (g.history || []).slice().sort((a, b) => (a.date < b.date ? 1 : -1));
+  const nz = (x) => String(x || '').replace(/\s/g, ''), crew = friendIds().slice().sort((a, b) => (nz(profile(b).name) === nz(g.name)) - (nz(profile(a).name) === nz(g.name)));
   $('#view').innerHTML = `<p><a href="#crew">← 크루</a></p><h1>${esc(g.name)} <span class="tag">앱 밖 친구</span></h1>
+  <div class="card" style="border:3px solid var(--lime)"><b>🔗 ${esc(g.name)}님이 MoV-play에 가입했나요?</b><p class="muted" style="margin:4px 0 8px;font-size:14px">크루로 연결된 같은 사람을 고르면, 내가 '앱 밖 친구'로 적어 둔 대회 기록이 그 크루에게 옮겨 가요.</p>
+  ${crew.length ? `<span class="row" style="flex-wrap:nowrap"><select id="gLkU">${crew.map((u) => `<option value="${esc(u)}">${esc(profile(u).name)}${nz(profile(u).name) === nz(g.name) ? ' (이름 같음)' : ''}</option>`).join('')}</select><button class="btn lime" id="gLk" style="flex:none">같은 사람이에요</button></span>` : '<p class="how" style="margin:0">먼저 크루 탭에서 그 사람의 초대 코드로 크루 연결을 해 주세요.</p>'}</div>
   <div class="card"><div class="grid2"><label class="f">이름<input id="gN" value="${esc(g.name)}" maxlength="12"></label><label class="f">성별<select id="gG">${g.gender ? '' : '<option value="" selected>미입력 — 골라 주세요</option>'}<option value="F" ${g.gender === 'F' ? 'selected' : ''}>여</option><option value="M" ${g.gender === 'M' ? 'selected' : ''}>남</option></select></label></div></div>
   <h2>나와 같이 나간 대회 ${ts.length}</h2>${ts.map((t) => tCard(t, { gid })).join('') || '<p class="muted">없어요.</p>'}
   <h2>따로 적는 기록 ${hs.length}</h2><p class="muted" style="margin-top:0">나 없이 나간 대회. 이 파트너와 급수를 계산할 때 써요.</p>
   <div class="card"><table class="tbl"><tbody>${hs.map((r) => `<tr><td>${esc(r.date)}<br><span class="muted">${esc(r.tournament)}</span></td><td>${r.level ? LEVEL[r.level] : '<span class="miss">규모?</span>'}</td><td>${EVENT[r.event] || ''} ${esc(r.grade)}<br><span class="muted">${r.rank ? RANKT[r.rank] : '미입상'}${r.teams ? ` · ${r.teams}팀` : ''}</span></td><td><button class="btn sm ghost" data-ed="${esc(r.id)}">고치기</button></td></tr>`).join('') || '<tr><td class="muted">없어요</td></tr>'}</tbody></table>
   <div class="row" style="margin-top:10px"><button class="btn lime sm" id="hAdd">+ 기록 추가</button></div></div>
   <div class="row" style="margin:20px 0"><button class="btn del" id="gDel">앱 밖 친구 지우기</button></div>`;
+  if ($('#gLk')) $('#gLk').onclick = () => offerLink(g, $('#gLkU').value);
   const upd = async (fn) => { const m = clone(meDoc()); fn(m.guests.find((x) => x.id === gid), m); await saveMe(m); };
   $('#gN').onchange = (e) => upd((x) => (x.name = e.target.value.trim() || x.name));
   $('#gG').onchange = (e) => { if (e.target.value) upd((x) => (x.gender = e.target.value)); };
