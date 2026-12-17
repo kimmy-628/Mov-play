@@ -811,8 +811,8 @@ function wireNotes() {
 function medal(e) { const k = RES[e.result]; return k && k <= 3 ? `<span class="medal" role="img" aria-label="${RESULT_ALL[e.result]}">${['🥇', '🥈', '🥉'][k - 1]}</span>` : ''; }
 // who: 이 카드를 누구 기준으로 보여 줄지 (기본: 나). 'crew' = 내 크루 아무나. 그 사람이 나간 종목만 보여요
 const entriesFor = (t, who) => (t.entries || []).filter((e) => (who === 'crew' ? e.players.some((p) => p.uid && p.uid !== ME && isFriend(p.uid) && hasPlayer(e, { uid: p.uid })) : hasPlayer(e, who || { uid: ME })));
-function tCard(t, who) {
-  const shown = entriesFor(t, who);
+function tCard(t, who, ev) {
+  const shown = entriesFor(t, who).filter((e) => !ev || e.event === ev);
   const tail = who && who !== 'crew' && who.uid && who.uid !== ME ? '~' + encodeURIComponent(who.uid) : who === 'crew' ? '~crew' : '';
   return `<a class="card tcard" href="#td-${esc(t.id)}${esc(tail)}"><div class="between"><span class="d">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end.slice(5)) : ''}</span>${t.level ? `<span class="tag">${esc(levelLabel(t))}</span>` : '<span class="tag warn">규모?</span>'}</div>
     <div class="n">${esc(t.name)}</div>
@@ -829,7 +829,14 @@ function renderTList() {
   const past0 = list.filter((t) => !(!t.entries.some((e) => hasPlayer(e, { uid: ME })) && tab === 'mine'));
   const up = list.filter((t) => (t.end || t.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1)), past = past0.filter((t) => (t.end || t.start) < today).sort(sortDesc);
   const focus = (t) => t.entries.filter((e) => (tab === 'mine' ? hasPlayer(e, { uid: ME }) : frPick ? hasPlayer(e, { uid: frPick }) : true));
-  const medals = past.reduce((n, t) => n + focus(t).filter((e) => RES[e.result] && RES[e.result] <= 3).length, 0);
+  const evs = ['WD', 'MD', 'XD', 'SG'].filter((k) => past.some((t) => focus(t).some((e) => e.event === k)));
+  const ev = evs.includes(UI.tEv) ? UI.tEv : '';
+  const pastAll = past.length;
+  if (ev) past.splice(0, past.length, ...past.filter((t) => focus(t).some((e) => e.event === ev)));
+  const fe = (t) => focus(t).filter((e) => !ev || e.event === ev);
+  const evN = (k) => past0.filter((t) => (t.end || t.start) < today).reduce((n, t) => n + focus(t).filter((e) => e.event === k).length, 0);
+  const evMed = (k) => past0.filter((t) => (t.end || t.start) < today).reduce((n, t) => n + focus(t).filter((e) => e.event === k && RES[e.result] && RES[e.result] <= 3).length, 0);
+  const medals = past.reduce((n, t) => n + fe(t).filter((e) => RES[e.result] && RES[e.result] <= 3).length, 0);
   const span = past.length ? `${past[past.length - 1].start.slice(0, 7).replace('-', '.')} ~ ${past[0].start.slice(0, 7).replace('-', '.')}` : '';
   $('#view').innerHTML = `<div class="between"><h1 class="xh1"><span class="en">RECORD</span></h1><div class="row" style="justify-content:flex-end"><button class="btn ghost sm" id="lAdd">+ 레슨·연습</button><button class="btn ghost sm" id="tAdd">+ 지난 대회 기록</button></div></div>
   <div class="seg" role="group" aria-label="보기"><button data-tab="mine" aria-pressed="${tab === 'mine'}">내 대회</button><button data-tab="friends" aria-pressed="${tab === 'friends'}">크루 대회</button></div>
@@ -839,8 +846,10 @@ function renderTList() {
   ${view === 'lesson' ? lessonView(today) : view === 'cal' ? calendarView(list, today) : `
   ${up.length && tab === 'mine' ? `<a class="card between" href="#apply"><span>다가오는 대회 ${up.length}개는 <b>신청</b> 탭에 있어요</span><span aria-hidden="true">›</span></a>` : up.length ? `<h2 class="xh2"><span class="em">📅</span>다가오는 대회 <span class="cnt">${up.length}</span></h2>${up.map((t) => tCard(t, cardWho)).join('')}` : ''}
   <h2 class="xh2"><span class="em">🏆</span>출전 기록 <span class="cnt">${past.length}</span></h2>
-  ${past.length ? `<p class="muted" style="margin:-4px 0 6px">${esc(span)} · 입상 ${medals}회</p>` : ''}
-  ${past.length ? `<button type="button" class="btn ghost tbar" data-pastt aria-expanded="${TOPEN}">${TOPEN ? '접기 ▴' : `대회 ${past.length}개 모두 보기 ▾`}</button>${TOPEN ? past.map((t) => tCard(t, cardWho)).join('') + (past.length > 3 ? '<button type="button" class="btn ghost tbar" data-pastt aria-expanded="true">접기 ▴</button>' : '') : ''}` : '<p class="muted">기록이 없어요.</p>'}`}`;
+  ${evs.length > 1 ? `<div class="row" style="margin:0 0 8px" role="group" aria-label="종목별로 보기"><button class="chip" data-tev="" aria-pressed="${!ev}">전체 <span class="muted" style="color:inherit">${pastAll}</span></button>${evs.map((k) => `<button class="chip" data-tev="${k}" aria-pressed="${ev === k}">${EVENT[k]} <span class="muted" style="color:inherit">${evN(k)}${evMed(k) ? ` · 🏅${evMed(k)}` : ''}</span></button>`).join('')}</div>` : ''}
+  ${past.length ? `<p class="muted" style="margin:-4px 0 6px">${ev ? `${EVENT[ev]} ${past.reduce((n, t) => n + fe(t).length, 0)}경기 · ` : ''}${esc(span)} · 입상 ${medals}회</p>` : ''}
+  ${past.length ? `<button type="button" class="btn ghost tbar" data-pastt aria-expanded="${TOPEN}">${TOPEN ? '접기 ▴' : `대회 ${past.length}개 모두 보기 ▾`}</button>${TOPEN ? past.map((t) => tCard(t, cardWho, ev)).join('') + (past.length > 3 ? '<button type="button" class="btn ghost tbar" data-pastt aria-expanded="true">접기 ▴</button>' : '') : ''}` : '<p class="muted">기록이 없어요.</p>'}`}`;
+  document.querySelectorAll('[data-tev]').forEach((b) => (b.onclick = () => { UI.tEv = b.dataset.tev; TOPEN = true; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-pastt]').forEach((b) => (b.onclick = () => { TOPEN = !TOPEN; renderTList(); if (!TOPEN) document.querySelector('[data-pastt]')?.scrollIntoView({ block: 'center' }); }));
   document.querySelectorAll('[data-tab]').forEach((b) => (b.onclick = () => { UI.tTab = b.dataset.tab; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-fr]').forEach((b) => (b.onclick = () => { UI.tFr = b.dataset.fr; TOPEN = false; saveUI(); renderTList(); }));
