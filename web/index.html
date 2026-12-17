@@ -2039,7 +2039,9 @@ const isKeyRule = (s) => /(혼복|혼합복식|여복|여자복식|남복|남자
 const _DT = '(?:\\d{4}|\\d{2})(?:\\s*[./-]\\s*\\d{1,2}){0,2}(?:\\s*년)?(?:\\s*\\d{1,2}\\s*월)?(?:\\s*\\d{1,2}\\s*일)?';
 const DATE_RE = new RegExp(`(?:${_DT}\\s*[~～∼–-]\\s*${_DT}(?![\\d.]|\\s*(?:강|위|팀|명|세|만|원|개|조|kg|시|분|번|회|점|%))(?:\\s*(?:까지|부터|이후|이내|이전))?)|(?:\\d{4}\\s*[./년]\\s*\\d{1,2}\\s*[./월]?(?:\\s*\\d{1,2}\\s*일?)?\\s*(?:까지|부터|이후|이내|이전))|(?:\\d{1,2}\\s*월\\s*\\d{1,2}\\s*일\\s*(?:까지|부터|이후|이내|이전))|(?:최근\\s*\\d+\\s*(?:년|개월))`, 'g');
 const markDates = (h) => h.replace(DATE_RE, (m) => `<mark class="date">${m}</mark>`);
-const noteLi = (n) => `<li>${isKeyRule(n) ? `<mark class="key">${markDates(esc(n))}</mark>` : markDates(esc(n))}</li>`;
+// 급수 적용 기간 · 이력 인정 기간 줄은 줄 전체를 노란 바탕 + 굵게 (요강에서 가장 중요한 포인트)
+const isPeriodRule = (n) => { DATE_RE.lastIndex = 0; const has = DATE_RE.test(String(n || '')); DATE_RE.lastIndex = 0; return has && /유효|적용|인정|기간|기준일|급수\s*기준|이력/.test(String(n || '')); };
+const noteLi = (n) => `<li>${isPeriodRule(n) ? `<mark class="date">${esc(n)}</mark>` : isKeyRule(n) ? `<mark class="key">${markDates(esc(n))}</mark>` : markDates(esc(n))}</li>`;
 const isForeign = (s) => /외국인|외국 국적|국적/.test(String(s || ''));
 const cleanForeign = (s) => String(s).replace(/\s*[:：]\s*형식에 반영할 필드 없음.*$/, '').trim();
 const foreignLines = (r) => (r.foreign != null && String(r.foreign).trim() !== '' ? String(r.foreign).split('\n').map((s) => s.trim()).filter(Boolean) : [...new Set([...(r.notes || []), ...(r.unclear || [])].filter(isForeign).map(cleanForeign))]);
