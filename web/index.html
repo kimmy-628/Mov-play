@@ -289,9 +289,10 @@ function placed(rec, rb) {
   if (hi != null && hi <= need) return false;
   return 'unknown';
 }
-const needTeams = (rec, rb) => Math.min(...(rb.placement || []).filter((p) => rec.rank <= p.max_rank).map((p) => +p.min_teams || 1));
+const MERGE = { age: '연령 통합', grade: '급수 통합' };
+const needTeams = (rec, rb) => { const base = Math.min(...(rb.placement || []).filter((p) => rec.rank <= p.max_rank).map((p) => +p.min_teams || 1)); const m = rec.merged && (rb.merge_min_teams || {})[rec.merged]; return m ? Math.max(base, +m) : base; };
 const scopeOf = (level, rb) => (level === 'national' ? 'national' : (rb.regional_levels || ['metro', 'district']).includes(level) ? 'regional' : null);
-const recLabel = (r) => `${r.date} ${r.tournament} · ${EVENT[r.event] || r.event} ${r.grade}${r.rank ? ' ' + RANKT[r.rank] : ''}${r.teams ? ` (${r.teams}팀)` : r.tlo ? ` (${r.tlo}팀 이상)` : r.thi ? ` (${r.thi}팀 미만)` : ''}`;
+const recLabel = (r) => `${r.date} ${r.tournament} · ${EVENT[r.event] || r.event} ${r.grade}${r.rank ? ' ' + RANKT[r.rank] : ''}${r.teams ? ` (${r.teams}팀)` : r.tlo ? ` (${r.tlo}팀 이상)` : r.thi ? ` (${r.thi}팀 미만)` : ''}${r.merged ? ` · ${MERGE[r.merged] || ''}` : ''}`;
 function checkGrade(person, grade, events, rb, opts = {}) {
   const bans = (rb.grades || {})[grade];
   if (!bans) return { ok: false, reasons: [{ text: `요강에 '${grade}' 조건이 없음` }], unsure: [] };
@@ -305,11 +306,12 @@ function checkGrade(person, grade, events, rb, opts = {}) {
     if (!g || !scope) { unsure.push({ text: `${recLabel(r)}: ${!g ? note : '대회 규모(구·시·전국)가 비어 있음'}`, rec: r.id, who: person.id, fix: !scope ? 'level' : null }); continue; }
     for (const b of bans) {
       if (b.scope !== scope || !atLeast(g, b.min_grade)) continue;
-      const where = b.scope === 'national' ? '전국' : '지역';
+      const where = b.scope === 'national' ? '전국' : '지역', rk = b.max_rank ? `(${Array.from({ length: +b.max_rank }, (_, i) => i + 1).join('·')}위)` : '';
       if (b.ban === 'played') { reasons.push({ text: `${recLabel(r)} → ${where}대회 ${b.min_grade} 이상 출전 이력`, rec: r.id }); continue; }
       if (opts.ignorePlacedFor && opts.ignorePlacedFor(r)) continue;
+      if (b.max_rank && r.rank && r.rank > +b.max_rank) continue;   // 예: '1, 2위 이력 출전 불가 (3위 가능)'
       const p = placed(r, rb);
-      if (p === true) reasons.push({ text: `${recLabel(r)} → ${where}대회 ${b.min_grade} 이상 입상`, rec: r.id });
+      if (p === true) reasons.push({ text: `${recLabel(r)} → ${where}대회 ${b.min_grade} 이상 입상${rk}`, rec: r.id });
       if (p === 'unknown') {   // 모르면 안전하게 '입상'으로 계산해요 (낮은 급수로 잘못 나가면 실격 위험)
         const n = needTeams(r, rb);
         reasons.push({ text: `${recLabel(r)} → ${where}대회 ${b.min_grade} 이상 입상으로 봄 (참가 팀 수를 몰라서)`, rec: r.id, assumed: true });
@@ -338,13 +340,15 @@ function lowestFor(person, event, rb) {
     }
     return { event, grade: null, how: '조건을 통과하는 급수 없음', tried, unsure: base.unsure };
   }
-  const events = event === 'XD' || event === 'MD' ? ['XD', 'MD'] : [event];
+  const pool = ((rb.event_pool || {})[event] || []).filter((x) => EVENT[x]);
+  const events = pool.length ? [...new Set([event, ...pool])] : event === 'XD' || event === 'MD' ? ['XD', 'MD'] : [event];
+  const poolHow = pool.length && events.some((x) => x !== event) ? `요강: ${EVENT[event]} 급수에 ${events.filter((x) => x !== event).map((x) => EVENT[x]).join('·')} 기록도 똑같이 봐요` : '';
   const ignore = rb.women_mixed_no_promotion && person.gender === 'F' ? (r) => r.event === 'XD' : null;
   const tried = [];
   for (const g of offered) {
     const c = checkGrade(person, g, events, rb, { ignorePlacedFor: ignore });
     tried.push({ grade: g, ...c });
-    if (c.ok) return { event, grade: g, how: ignore ? '여자의 혼복 입상은 급수 판단에서 뺌 (요강 규칙)' : '', tried, unsure: [...c.unsure, ...lowerUns(tried)] };
+    if (c.ok) return { event, grade: g, how: [poolHow, ignore ? '여자의 혼복 입상은 급수 판단에서 뺌 (요강 규칙)' : ''].filter(Boolean).join(' · '), tried, unsure: [...c.unsure, ...lowerUns(tried)] };
   }
   return { event, grade: null, how: '조건을 통과하는 급수 없음', tried, unsure: [] };
 }
@@ -544,7 +548,7 @@ function historyOf(ref) {
   for (const t of tourneysOf(ref)) for (const e of t.entries) {
     if (!hasPlayer(e, ref) || ((t.end || t.start) >= today && (!e.result || e.result === 'pending'))) continue;   // 아직 안 끝난 대회는 빼요
     if (e.status === 'plan' && (!e.result || e.result === 'pending')) continue;   // 신청 전으로 남은 종목은 나간 기록이 아님
-    out.push({ id: e.id, tid: t.id, date: t.start, tournament: t.name, level: t.level || null, event: e.event, grade: e.grade, rank: RES[e.result] || null, teams: e.teams || null, tlo: e.teams_lo || null, thi: e.teams_hi || null });
+    out.push({ id: e.id, tid: t.id, date: t.start, tournament: t.name, level: t.level || null, event: e.event, grade: e.grade, rank: RES[e.result] || null, teams: e.teams || null, tlo: e.teams_lo || null, thi: e.teams_hi || null, merged: e.merged || null });
   }
   if (ref.gid) { const g = meDoc().guests.find((x) => x.id === ref.gid); if (g) out.push(...(g.history || []).map((h) => ({ ...h, guest: g.id }))); }
   return out;
@@ -1151,6 +1155,7 @@ function entryForm(e, i) {
     <label class="f">연령대<input data-k="age" value="${esc(e.age || '')}" list="ageList" maxlength="16"></label>
     <label class="f">결과<select data-k="result">${RESULT_OPTIONS.map(([k, v]) => `<option value="${k}" ${e.result === k ? 'selected' : ''}>${v}</option>`).join('')}${RESULT_ALL[e.result] && !RESULT_OPTIONS.some(([k]) => k === e.result) ? `<option value="${esc(e.result)}" selected>${esc(RESULT_ALL[e.result])}</option>` : ''}</select></label>
     <label class="f">참가 팀 수<input data-k="teams" type="number" inputmode="numeric" min="1" max="999" value="${e.teams || ''}" placeholder="입상 인정에 필요"></label>
+    <label class="f">종목 통합<select data-k="merged"><option value="">통합 안 됨</option><option value="age" ${e.merged === 'age' ? 'selected' : ''}>연령 통합 (여러 연령대)</option><option value="grade" ${e.merged === 'grade' ? 'selected' : ''}>급수 통합 (예: 초심+D)</option></select></label>
     <label class="f">방식<select data-k="format"><option value="groups" ${e.format !== 'league' ? 'selected' : ''}>예선 조별 → 본선</option><option value="league" ${e.format === 'league' ? 'selected' : ''}>풀리그</option></select></label>
     <label class="f">예선 조 · 조 순위<span class="row" style="flex-wrap:nowrap"><input data-k="group_no" type="number" min="1" max="99" value="${e.group_no || ''}" placeholder="조"><input data-k="group_rank" type="number" min="1" max="20" value="${e.group_rank || ''}" placeholder="위"></span></label>
     <label class="f w">참가비 (나만 보임)<input data-k="fee" type="number" inputmode="numeric" min="0" max="9999999" value="${e._fee || ''}"></label>
@@ -1358,7 +1363,7 @@ function readEntries(d, prev, loose = false) {
     if (e.event !== 'SG') { if (r2) e.players.push({ ...r2, name: nameOf(r2) }); else if (!loose) return `종목 ${i + 1}: 파트너를 골라 주세요. 목록에 없으면 파트너 칸에서 '+ 선수 추가'를 눌러 이름만 넣어도 돼요.`; }
     if (!loose && e.players.length === 2 && refKey(e.players[0]) === refKey(e.players[1])) return `종목 ${i + 1}: 같은 사람을 두 번 골랐어요`;
     if (!loose && !e.players.some((p) => p.uid === ME) && !e.players.some((p) => p.uid)) return `종목 ${i + 1}: 나나 파트너가 들어가야 해요`;
-    e.age = v('age').trim(); e.result = v('result'); e.format = v('format');
+    e.age = v('age').trim(); e.result = v('result'); e.format = v('format'); e.merged = (box.querySelector('[data-k=merged]') || {}).value || null; if (!e.merged) delete e.merged;
     e.teams = parseInt(v('teams'), 10) || null; e.group_no = parseInt(v('group_no'), 10) || null; e.group_rank = parseInt(v('group_rank'), 10) || null;
     e._fee = Math.min(9999999, Math.max(0, parseInt(v('fee'), 10) || 0));
     e.matches = [];
@@ -2052,11 +2057,12 @@ const isForeign = (s) => /외국인|외국 국적|국적/.test(String(s || ''));
 const cleanForeign = (s) => String(s).replace(/\s*[:：]\s*형식에 반영할 필드 없음.*$/, '').trim();
 const foreignLines = (r) => (r.foreign != null && String(r.foreign).trim() !== '' ? String(r.foreign).split('\n').map((s) => s.trim()).filter(Boolean) : [...new Set([...(r.notes || []), ...(r.unclear || [])].filter(isForeign).map(cleanForeign))]);
 function rbSummary(r) {
-  const banTxt = (b) => `${b.scope === 'national' ? '전국' : '지역'} ${b.min_grade} 이상 ${b.ban === 'played' ? '출전' : '입상'}`;
+  const banTxt = (b) => `${b.scope === 'national' ? '전국' : '지역'} ${b.min_grade} 이상 ${b.ban === 'played' ? '출전' : '입상'}${b.ban === 'placed' && b.max_rank ? `(${Array.from({ length: +b.max_rank }, (_, i) => i + 1).join('·')}위)` : ''}`;
   return `<table class="tbl"><tbody>
     <tr><th>급수 기준일</th><td>${esc(r.cutoff || '없음 (모든 기록)')}</td></tr>
     <tr><th>열리는 급수</th><td>${esc((r.grades_offered || []).join(' · ') || '—')}</td></tr>
-    <tr><th>입상 인정</th><td>${(r.placement || []).map((p) => `${p.min_teams}팀 이상 ${p.max_rank}위까지`).map(esc).join(' / ') || '—'}</td></tr>
+    <tr><th>입상 인정</th><td>${[...(r.placement || []).map((p) => `${p.min_teams}팀 이상 ${p.max_rank}위까지`), ...Object.entries(r.merge_min_teams || {}).map(([k, v]) => `${MERGE[k] || k} 종목은 ${v}팀부터`)].map(esc).join(' / ') || '—'}</td></tr>
+    ${Object.keys(r.event_pool || {}).length ? `<tr><th>종목 기록 같이 보기</th><td>${Object.entries(r.event_pool).filter(([, v]) => (v || []).length).map(([k, v]) => `${EVENT[k] || k} ← ${v.filter((x) => x !== k).map((x) => EVENT[x] || x).join('·')}`).map(esc).join('<br>')}</td></tr>` : ''}
     <tr><th>종목 관계</th><td>${[r.event_links?.MD?.same_as ? '남복 = 혼복' : '', r.event_links?.WD?.below ? `여복 = 혼복 ${r.event_links.WD.steps || 1}단계 아래까지` : ''].filter(Boolean).map(esc).join(', ') || '—'}</td></tr>
     <tr><th>파트너</th><td>${r.partner?.grade === 'higher' ? '급수는 높은 쪽' : '—'}${r.women_mixed_no_promotion ? ' · 여자 혼복 입상은 승급에 안 셈' : ''}</td></tr>
     <tr><th>외국인 참가자</th><td>${foreignLines(r).map(esc).join('<br>') || '요강에 언급 없음'}</td></tr>
@@ -2387,7 +2393,9 @@ const rbPrompt = (allTxt) => `너는 한국 배드민턴 대회 요강에서 '�
  "events_offered":["SG|MD|WD|XD" 중 열리는 종목],"grades_offered":["S","A","B","C","D","초심","왕초심" 중 열리는 급수],
  "cutoff":"급수 해당 기준일 YYYY-MM-DD 또는 null","regional_levels":["metro","district"],
  "placement":[{"min_teams":숫자,"max_rank":숫자}],
- "grades":{"급수":[{"scope":"national|regional","ban":"played|placed","min_grade":"급수"}]},
+ "merge_min_teams":{"age":숫자|null,"grade":숫자|null},
+ "grades":{"급수":[{"scope":"national|regional","ban":"played|placed","min_grade":"급수","max_rank":숫자(입상 금지가 '1,2위'처럼 순위가 정해졌을 때만)}]},
+ "event_pool":{"WD":["WD","XD","SG"],"MD":["MD","XD","SG"]} 또는 {},
  "event_links":{"MD":{"same_as":"XD"}|null,"WD":{"below":"XD","steps":1}|null},
  "women_mixed_no_promotion":true|false,"partner":{"grade":"higher|null","age":"younger|null"},"elite_ban":true|false,
  "foreign":"외국인 참가자 조건 요강 문장 그대로, 여러 개면 줄바꿈 | null",
@@ -2400,6 +2408,14 @@ const rbPrompt = (allTxt) => `너는 한국 배드민턴 대회 요강에서 '�
 - '8팀 이상 참가 종목 1위만 / 10팀 이상 2위까지' → placement [{"min_teams":8,"max_rank":1},{"min_teams":10,"max_rank":2}]
 - '혼합복식 급수와 남자복식은 동일' → MD same_as XD, '여자복식은 혼합복식보다 한 단계 아래 출전 가능' → WD below XD steps 1
 - '혼복으로는 승급되지 않는다'(여복&혼복) → women_mixed_no_promotion true
+- 'B조 1위, 2위 이력 출전 불가 (3위 가능)' → {"scope":"national","ban":"placed","min_grade":"B","max_rank":2}. '초심 1위 이력 출전불가 (2,3위 가능)' → max_rank 1
+- '단일종목일 경우 8팀부터 승급이력 인정' → placement [{"min_teams":8,"max_rank":(금지 조건에 나온 가장 큰 순위, 없으면 1)}]
+- '연령통합된 종목은 10팀부터' → merge_min_teams.age 10, '급수통합된 종목은 10팀부터 상위급수 승급이력으로 인정' → merge_min_teams.grade 10 (급수 통합 기록은 위 급수로 본다는 점을 notes 에)
+- '혼복/단식 입상이력은 여복, 남복에 모두 동일하게 적용' → event_pool {"WD":["WD","XD","SG"],"MD":["MD","XD","SG"]}. 이 경우 event_links 는 null
+- '혼복 출전시 여자 급수 상향 출전 가능'처럼 높은 급수로 나가는 것만 허락하는 문장은 규칙에 넣지 말고 notes 에만 적는다
+- 'YYYY년 M월 D일까지 대회기록만 인정', '급수 적용은 ~YYYY-MM-DD 이전 대회', '이력인정기간: ~까지' → cutoff 그 날짜, notes 에 그 문장을 그대로
+- '자선대회·가족대회·여성부대회·이벤트 대회 이력은 포함하지 않음' 같은 제외 대회 → notes 와 unclear 에 적는다 (앱이 대회 종류를 모름)
+- 초등부·중등부 전용 규칙은 성인 급수 규칙에 넣지 않는다
 - 'A조'→"A". 요강에 없으면 null·빈 배열·false. 추측하지 말고 unclear 에 적는다.
 예시(다른 대회): ${JSON.stringify(PRESET.rules)}
 ${allTxt ? '요강 글:\n' + allTxt : '요강은 첨부한 이미지들이다.'}`;
@@ -2462,21 +2478,25 @@ function renderRuleEdit(id) {
     <h2>열리는 급수</h2><div class="row">${GRADE_ORDER.map((g) => `<button class="chip" data-go="${g}" aria-pressed="${(r.grades_offered || []).includes(g)}" ${ro ? 'disabled' : ''}>${g}</button>`).join('')}</div>
     <h2>입상 인정</h2><div>${r.placement.map((p, i) => `<div class="pl"><label class="f">팀 수 이상<input type="number" min="1" data-pl="${i}" data-f="min_teams" value="${+p.min_teams || 1}" ${ro ? 'disabled' : ''}></label><label class="f">몇 위까지<input type="number" min="1" max="4" data-pl="${i}" data-f="max_rank" value="${+p.max_rank || 1}" ${ro ? 'disabled' : ''}></label>${ro ? '' : `<button class="btn del sm" data-pldel="${i}" aria-label="삭제" style="align-self:end">✕</button>`}</div>`).join('')}</div>
     ${ro ? '' : '<button class="btn sm ghost" id="ePlAdd">+ 기준 추가</button>'}
+    <div class="grid2" style="margin-top:8px"><label class="f">연령 통합 종목은 몇 팀부터<input type="number" min="1" data-mg="age" value="${(r.merge_min_teams || {}).age || ''}" placeholder="같으면 비워요" ${ro ? 'disabled' : ''}></label><label class="f">급수 통합 종목은 몇 팀부터<input type="number" min="1" data-mg="grade" value="${(r.merge_min_teams || {}).grade || ''}" placeholder="같으면 비워요" ${ro ? 'disabled' : ''}></label></div>
     <h2>종목 · 파트너</h2>
     <div class="row"><button class="chip" id="eMd" aria-pressed="${!!r.event_links.MD?.same_as}" ${ro ? 'disabled' : ''}>남복 = 혼복 급수</button>
     <button class="chip" id="eWd" aria-pressed="${!!r.event_links.WD?.below}" ${ro ? 'disabled' : ''}>여복 = 혼복 1단계 아래까지</button>
     <button class="chip" id="eWm" aria-pressed="${!!r.women_mixed_no_promotion}" ${ro ? 'disabled' : ''}>여자 혼복 입상은 안 셈</button>
-    <button class="chip" id="ePh" aria-pressed="${r.partner.grade === 'higher'}" ${ro ? 'disabled' : ''}>파트너는 높은 쪽 급수</button></div>
+    <button class="chip" id="ePh" aria-pressed="${r.partner.grade === 'higher'}" ${ro ? 'disabled' : ''}>파트너는 높은 쪽 급수</button>
+    <button class="chip" id="eXp" aria-pressed="${!!(r.event_pool && (r.event_pool.WD || []).includes('XD'))}" ${ro ? 'disabled' : ''}>혼복·단식 입상 → 여복·남복에도 똑같이</button></div>
     <h2>급수별 금지 조건</h2><p class="muted">"전국 · D 이상 · 입상" = 전국대회에서 D조 이상으로 입상한 기록이 있으면 이 급수로 못 나감</p>
     ${(r.grades_offered || []).slice().sort((a, b) => gi(a) - gi(b)).map((g) => `<div class="gradebox"><h3>${g}</h3>
-      ${(r.grades[g] || []).map((b, i) => `<div class="ban">${sel('scope', [['national', '전국'], ['regional', '지역']], b.scope, `data-g="${g}" data-i="${i}"`)}${sel('min_grade', GRADE_ORDER.map((x) => [x, x + ' 이상']), b.min_grade, `data-g="${g}" data-i="${i}"`)}${sel('ban', [['placed', '입상'], ['played', '출전']], b.ban, `data-g="${g}" data-i="${i}"`)}${ro ? '<span></span>' : `<button class="btn del sm" data-bdel="${g}|${i}" aria-label="삭제">✕</button>`}</div>`).join('') || '<div class="muted">없음 — 누구나 출전</div>'}
+      ${(r.grades[g] || []).map((b, i) => `<div class="ban">${sel('scope', [['national', '전국'], ['regional', '지역']], b.scope, `data-g="${g}" data-i="${i}"`)}${sel('min_grade', GRADE_ORDER.map((x) => [x, x + ' 이상']), b.min_grade, `data-g="${g}" data-i="${i}"`)}${sel('ban', [['placed', '입상'], ['played', '출전']], b.ban, `data-g="${g}" data-i="${i}"`)}${ro ? '<span></span>' : `<button class="btn del sm" data-bdel="${g}|${i}" aria-label="삭제">✕</button>`}${b.ban === 'placed' ? sel('max_rank', [['', '입상 기준대로 (위 표)'], ['1', '1위만'], ['2', '1·2위 (3위는 괜찮음)'], ['3', '1~3위']], b.max_rank || '', `data-g="${g}" data-i="${i}" style="grid-column:1 / 4" aria-label="몇 위까지 금지"`) : ''}</div>`).join('') || '<div class="muted">없음 — 누구나 출전</div>'}
       ${ro ? '' : `<button class="btn sm ghost" data-badd="${g}">+ 조건 추가</button>`}</div>`).join('')}
   </div>
+  ${!ro && isAdmin() ? `<details class="card"><summary style="cursor:pointer"><b>🔑 관리자: 규칙 JSON으로 통째로 바꾸기</b></summary><p class="how" style="margin:6px 0">요강을 다시 읽은 결과(JSON)를 붙여넣으면 위 규칙이 전부 바뀌어요. 저장을 눌러야 반영돼요.</p><textarea id="eJson" rows="5" placeholder='{"format":"movplay-rulebook/1", …} 또는 {"rules": {…}}'></textarea><div class="row" style="margin-top:6px"><button class="btn sm lime" id="eJsonGo">바꾸기</button><button class="btn sm ghost" data-admcopy>요강 읽기 지시문 복사</button></div></details>` : ''}
   <div class="row" style="margin:14px 0 30px">${ro ? '<button class="btn lime" id="eCopy">복사해서 고치기</button>' : `<button class="btn lime" id="eOk">${rb.status === 'confirmed' ? '저장' : '확인하고 저장'}</button><button class="btn ghost" id="eCopy">복사</button>${rb.by === ME ? '<button class="btn del" id="eDel">삭제</button>' : ''}`}</div>`;
   $('#eCopy').onclick = async () => { const c = clone(rb); c.id = nid(); c.by = ME; delete c.preset; c.title = rb.title + ' 복사'; c.status = 'draft'; ST.R.push(c); await put('rulebooks/' + c.id, c); location.hash = '#rules-' + c.id; };
   if ($('#eFor')) $('#eFor').oninput = (e) => { r.foreign = e.target.value; keep(); };
   if (ro) return;
   const re = () => { keep(); renderRuleEdit(id); };
+  if ($('#eJsonGo')) $('#eJsonGo').onclick = () => { let j; try { j = parseJson($('#eJson').value); } catch (e) { toast('JSON을 읽지 못했어요'); return; } const nr = j && (j.rules || j); if (!nr || nr.format !== 'movplay-rulebook/1' || typeof nr.grades !== 'object') { toast('형식이 맞지 않아요 (movplay-rulebook/1)'); return; } nr.grades_offered = (nr.grades_offered || []).filter((g) => GRADE_ORDER.includes(g)); Object.keys(r).forEach((k) => delete r[k]); Object.assign(r, nr); keep(); toast('바꿨어요. 확인하고 저장을 눌러 주세요'); renderRuleEdit(id); };
   $('#eTitle').oninput = (e) => { rb.title = e.target.value.trim() || '요강'; keep(); };
   $('#eDate').onchange = (e) => { r.tournament = { ...(r.tournament || {}), date: e.target.value }; keep(); };
   $('#eCut').onchange = (e) => { r.cutoff = e.target.value || null; keep(); };
@@ -2490,7 +2510,9 @@ function renderRuleEdit(id) {
   $('#eWd').onclick = () => { r.event_links.WD = r.event_links.WD?.below ? null : { below: 'XD', steps: 1 }; re(); };
   $('#eWm').onclick = () => { r.women_mixed_no_promotion = !r.women_mixed_no_promotion; re(); };
   $('#ePh').onclick = () => { r.partner.grade = r.partner.grade === 'higher' ? null : 'higher'; re(); };
-  document.querySelectorAll('select[data-g]').forEach((s) => (s.onchange = () => { r.grades[s.dataset.g][+s.dataset.i][s.dataset.k] = s.value; keep(); }));
+  $('#eXp').onclick = () => { const on = r.event_pool && (r.event_pool.WD || []).includes('XD'); r.event_pool = on ? {} : { WD: ['WD', 'XD', 'SG'], MD: ['MD', 'XD', 'SG'] }; re(); };
+  document.querySelectorAll('[data-mg]').forEach((inp) => (inp.onchange = () => { r.merge_min_teams = r.merge_min_teams || {}; const v = parseInt(inp.value, 10); if (v) r.merge_min_teams[inp.dataset.mg] = v; else delete r.merge_min_teams[inp.dataset.mg]; keep(); }));
+  document.querySelectorAll('select[data-g]').forEach((s) => (s.onchange = () => { const b = r.grades[s.dataset.g][+s.dataset.i]; if (s.dataset.k === 'max_rank') { if (s.value) b.max_rank = +s.value; else delete b.max_rank; } else b[s.dataset.k] = s.value; s.dataset.k === 'ban' ? re() : keep(); }));
   document.querySelectorAll('[data-bdel]').forEach((b) => (b.onclick = () => { const [g, i] = b.dataset.bdel.split('|'); r.grades[g].splice(+i, 1); re(); }));
   document.querySelectorAll('[data-badd]').forEach((b) => (b.onclick = () => { const g = b.dataset.badd; (r.grades[g] = r.grades[g] || []).push({ scope: 'national', ban: 'placed', min_grade: g }); re(); }));
   $('#eOk').onclick = async () => { rb.status = 'confirmed'; rb.updated = new Date().toISOString(); if (await put('rulebooks/' + rb.id, rb)) { ST.R = ST.R.map((x) => (x.id === rb.id ? clone(rb) : x)); UI.draftRb = null; UI.rb = rb.id; saveUI(); toast('저장했어요'); location.hash = '#find'; } };
