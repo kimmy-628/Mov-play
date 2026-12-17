@@ -500,7 +500,7 @@ async function answerAsks(list, yes) {
   reroute();
 }
 function askLine({ t, e }) {
-  const others = e.players.filter((p) => p.uid !== ME).map((p) => nameOf(p)), rec = e.by && !others.includes(nameOf({ uid: e.by })) ? ` · ${nameOf({ uid: e.by })}님이 올림` : '';
+  const others = e.players.filter((p) => p.uid !== ME).map((p) => nameOf(p)), rec = e.by && !others.includes(nameOf({ uid: e.by })) ? ` · ${byLabel(e.by)}${(ST.CFG.admins || []).includes(e.by) ? '가' : '이'} 올림` : '';
   return `<div class="ask"><div><b>${esc(t.name)}</b> <span class="muted">${esc(t.start)}</span><br><span class="muted">${esc(others.join('·') || '혼자')}${others.length ? '님과' : ''} ${EVENT[e.event] || esc(e.event)} ${esc(e.grade)} · ${esc(RESULT_ALL[e.result] || '결과 전')}${esc(rec)}</span></div>
     <div class="row" style="flex-wrap:nowrap"><button class="btn sm ghost" data-askno="${esc(t.id)}|${esc(e.id)}">내 기록 아님</button><button class="btn sm lime" data-askok="${esc(t.id)}|${esc(e.id)}">추가</button></div></div>`;
 }
@@ -951,7 +951,7 @@ function renderTDetail(arg) {
   const R = { good: '잘한 점', bad: '부족한 점', try: '개선할 점' };
   const needRes = mineIn && t.entries.some((e) => hasPlayer(e, { uid: ME }) && (!e.result || e.result === 'pending'));
   $('#view').innerHTML = `<p><a href="#t">← 기록</a></p>${tAsks.length ? `<div class="card" style="border-color:var(--lime)"><b>파트너가 나도 같이 나갔다고 올렸어요</b>${tAsks.map(askLine).join('')}</div>` : ''}${needRes ? '<div class="unsure"><b>대회 끝!</b> 결과와 경기 점수를 넣어 주세요. 다음 대회 급수 계산에 쓰여요. <button class="btn sm lime" id="resGo">결과 입력</button></div>' : ''}<p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} ${t.level ? '· ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
-  <p class="muted">${[t.place, t.host, t.by !== ME ? nameOf({ uid: t.by }) + '님이 기록' : ''].filter(Boolean).map(esc).join(' · ')}</p>
+  <p class="muted">${[t.place, t.host, t.by !== ME ? byLabel(t.by) + ((ST.CFG.admins || []).includes(t.by) ? '가' : '이') + ' 기록' : ''].filter(Boolean).map(esc).join(' · ')}</p>
   ${t.link && /^https:\/\//.test(t.link) ? `<p><a href="${esc(t.link)}" target="_blank" rel="noopener">요강 · 대회 링크</a></p>` : ''}
   ${t.memo ? `<div class="card">${esc(t.memo)}</div>` : ''}
   <div class="card">${(() => { const who = whoArg === 'crew' ? 'crew' : whoArg && whoArg !== ME ? { uid: whoArg } : null; let es = who ? entriesFor(t, who) : mineIn ? entriesFor(t) : entriesFor(t, 'crew'); if (!es.length) es = t.entries; return es.map(ent).join('') || '<p class="muted">종목이 없어요</p>'; })()}</div>
@@ -1201,7 +1201,7 @@ function editTourney(t, { joinOnly = false, plan = false } = {}) {
   const dupCheck = () => {
     if (!isNew) return; const box = $('#dupBox', d); const nm = $('#tN', d).value, dt = $('#tS', d).value; if (!nm || !dt) { box.innerHTML = ''; return; }
     const c = similarTourneys(nm, dt);
-    box.innerHTML = c.length ? `<div class="unsure"><b>이미 있는 대회일 수 있어요</b>${c.map((x) => `<div class="between" style="margin-top:6px"><span>${esc(x.start)} ${esc(x.name)}${x.by ? ` <span class="muted">· ${esc(nameOf({ uid: x.by }))}님이 올림</span>` : ''}</span><button type="button" class="btn sm lime" data-dupgo="${esc(x.id)}">이 대회예요</button></div>`).join('')}</div>` : '';
+    box.innerHTML = c.length ? `<div class="unsure"><b>이미 있는 대회일 수 있어요</b>${c.map((x) => `<div class="between" style="margin-top:6px"><span>${esc(x.start)} ${esc(x.name)}${x.by ? ` <span class="muted">· ${esc(byLabel(x.by) + ((ST.CFG.admins || []).includes(x.by) ? '가' : '이'))} 올림</span>` : ''}</span><button type="button" class="btn sm lime" data-dupgo="${esc(x.id)}">이 대회예요</button></div>`).join('')}</div>` : '';
     box.querySelectorAll('[data-dupgo]').forEach((b) => (b.onclick = async () => { const id = b.dataset.dupgo; d.close(); d.remove(); if (isUpcoming(ST.T[id])) await patchT(id, (x) => { x.watch = [...new Set([...(x.watch || []), ME])]; }); location.hash = '#td-' + id; }));
   };
   if (isNew) { $('#tN', d).addEventListener('input', dupCheck); $('#tS', d).addEventListener('change', dupCheck); }
@@ -1448,6 +1448,8 @@ async function addFriendByCode(raw) {
 const EVENT_FULL = { SG: '단식', MD: '남자복식', WD: '여자복식', XD: '혼합복식' };
 const STATUS = [['plan', '접수 전'], ['applied', '접수 완료'], ['paid', '입금 완료']];
 const isAdmin = () => (ST.CFG.admins || []).includes(ME);
+// 관리자가 올린 대회·기록은 이름 대신 '관리자'로 보여요
+const byLabel = (uid) => ((ST.CFG.admins || []).includes(uid) ? '관리자' : nameOf({ uid }) + '님');
 const verified = (t) => !!t.verified;
 const regionLabel = (t) => [t.sido, t.sigungu].filter(Boolean).join(' ');
 const isUpcoming = (t) => (t.end || t.start) >= todayStr();
@@ -1808,7 +1810,7 @@ function renderCatalog() {
     return `<a class="card tcard${appliedT(t) ? ' applied' : ''}${closed ? ' closed' : ''}" href="#td-${esc(t.id)}"><div class="between"><span class="d">${esc(t.start)} · <b style="color:var(--ink)">${dDay(t.start)}</b></span><span class="row" style="gap:4px">${closed ? '<span class="tag">신청 마감</span>' : ''}${mine.has(t.id) ? '<span class="tag lime">내 대회</span>' : ''}<span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></span></div>
       <div class="n">${esc(t.name)}</div>
       <div class="muted">${[regionLabel(t), levelLabel(t), t.rb && rbById(t.rb) ? '급수 규칙 있음' : '요강 필요'].filter(Boolean).map(esc).join(' · ')}</div>
-      <div class="muted" style="font-size:13px">${t.by ? esc(nameOf({ uid: t.by })) + '님이 올림' : ''}${n ? ` · 참가 예정 ${n}명` : ''}${pn ? ` (크루 ${pn}명)` : ''}${t.deadline && t.deadline >= today ? ` · 마감 ${dDay(t.deadline)}` : ''}</div></a>`;
+      <div class="muted" style="font-size:13px">${t.by ? esc(byLabel(t.by) + ((ST.CFG.admins || []).includes(t.by) ? '가' : '이')) + ' 올림' : ''}${n ? ` · 참가 예정 ${n}명` : ''}${pn ? ` (크루 ${pn}명)` : ''}${t.deadline && t.deadline >= today ? ` · 마감 ${dDay(t.deadline)}` : ''}</div></a>`;
   };
   const rowItem = (t) => {
     const closed = t.deadline && t.deadline < today;
@@ -1853,7 +1855,7 @@ function infoStatusCard(t) {
   const iConf = conf.includes(ME);
   return `<div class="card" style="border-color:${verified(t) ? 'var(--line)' : 'var(--warn)'}">
     <div class="between"><b>대회 정보 · 급수 규칙</b><span class="tag ${verified(t) ? 'ok' : 'warn'}">${verified(t) ? '확인됨' : '확인 전'}</span></div>
-    <p class="muted" style="margin:4px 0 0">${t.by ? esc(nameOf({ uid: t.by })) + '님이 올림' : ''}${conf.length ? ` · 요강과 같다고 확인 ${conf.length}명` : ''}${verified(t) && t.verifiedBy ? ` · 관리자 확인 ${esc(String(t.verifiedAt || '').slice(0, 10))}` : ''}</p>
+    <p class="muted" style="margin:4px 0 0">${t.by ? esc(byLabel(t.by) + ((ST.CFG.admins || []).includes(t.by) ? '가' : '이')) + ' 올림' : ''}${conf.length ? ` · 요강과 같다고 확인 ${conf.length}명` : ''}${verified(t) && t.verifiedBy ? ` · 관리자 확인 ${esc(String(t.verifiedAt || '').slice(0, 10))}` : ''}</p>
     ${!verified(t) ? '<p class="how" style="margin:6px 0 0">아직 관리자가 확인하지 않은 정보예요. 요강 원문과 다르면 계산이 틀릴 수 있어요.</p>' : ''}
     ${reps.length ? `<div class="unsure"><b>고쳐 달라는 의견 ${reps.length}</b><ul style="margin:4px 0;padding-left:18px">${reps.map((r) => `<li>${esc(r.text)} <span class="muted">· ${esc(nameOf({ uid: r.by }))}</span>${isAdmin() ? ` <button class="btn sm ghost" data-repdone="${esc(r.id)}">반영함</button>` : ''}</li>`).join('')}</ul></div>` : ''}
     <div class="row" style="margin-top:8px">${!verified(t) ? `<button class="btn sm ${iConf ? 'lime' : 'ghost'}" id="iConf">${iConf ? '👍 같아요 (확인함)' : '👍 요강과 같아요'}</button>` : ''}<button class="btn sm ghost" id="iRep">고쳐 주세요</button>${isAdmin() ? (verified(t) ? '<button class="btn sm ghost" id="iUnver">확인 취소</button>' : `<button class="btn sm lime" id="iVer">관리자 확인 완료</button>`) : ''}${rb ? `<a class="btn sm ghost" href="#rules-${esc(rb.id)}">규칙 표 보기</a>` : ''}</div>
