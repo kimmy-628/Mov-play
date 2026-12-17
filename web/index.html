@@ -220,6 +220,28 @@ dialog.phbox{padding:10px;max-width:min(96vw,900px)}dialog.phbox img{display:blo
 .catlist>h2:first-child{margin-top:14px}
 @media(min-width:560px){.catwrap.apwrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.apwrap .catlist>.card:first-child{margin-top:10px}}
 @media(min-width:560px){.catwrap{display:grid;grid-template-columns:minmax(0,250px) minmax(0,1fr);gap:14px;align-items:start}.catside{position:sticky;top:70px}.catside>.card{margin:10px 0 0;padding:10px}.catlist>h2:first-child{margin-top:10px}.catside .sgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.vsec{background:var(--card,#fff);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin:16px 0}
+.vsec>summary,.vgrp>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:8px;min-height:52px}
+.vsec>summary::-webkit-details-marker,.vgrp>summary::-webkit-details-marker{display:none}
+.vsec>summary{justify-content:space-between;font-size:16px}
+.vsec[open]>summary{border-bottom:1px solid var(--line)}
+.vchev{transition:transform .2s;color:var(--dim,#888)}
+details[open]>summary .vchev{transform:rotate(180deg)}
+.vgrp{border-left:5px solid var(--lime);background:var(--bg);border-radius:12px;margin:12px 0;padding:0 12px}
+.vgrp>summary{flex-wrap:wrap;row-gap:2px;padding:8px 0}
+.vgrp>summary .vchev{margin-left:auto}
+.vtag{background:var(--ink);color:var(--bg,#fff);font-weight:800;font-size:14px;padding:3px 10px;border-radius:999px}
+.vwho{font-weight:700}
+.vcnt{font-size:13px}
+.vrow{border-top:1px dashed var(--line);padding:10px 0}
+.vline{display:flex;align-items:center;gap:8px}
+.vline .vclub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.vline .vs{font:700 13px Archivo,sans-serif;white-space:nowrap}
+.vline .vs.W{color:var(--ok)}.vline .vs.L{color:var(--bad)}
+.vline .vadd{min-height:32px;padding:2px 10px;flex:none}
+.entry+.entry{border-top:2px solid var(--line)}
+.entry>.between>b .evb{background:var(--ink);color:var(--bg,#fff);padding:2px 9px;border-radius:999px;font-size:.9em;margin-right:2px}
 </style>
 </head>
 <body>
@@ -953,7 +975,7 @@ function renderTDetail(arg) {
   if (t.by !== ME && !(UI.seen || {})[id]) { UI.seen = { ...(UI.seen || {}), [id]: 1 }; saveUI(); }
   const mineIn = t.entries.some((e) => hasPlayer(e, { uid: ME })), canEdit = mineIn || t.by === ME, tAsks = asksFor().filter((a) => a.t.id === id);
   const p = priv(id);
-  const ent = (e) => `<div class="entry"><div class="between"><b>${medal(e)} ${EVENT[e.event] || esc(e.event)} ${esc(e.grade)}${e.age ? ` <span class="muted">${esc(e.age)}</span>` : ''}</b><span class="tag ${e.result === 'pending' ? '' : 'ok'}">${esc(RESULT_ALL[e.result] || '결과 전')}</span></div>
+  const ent = (e) => `<div class="entry"><div class="between"><b>${medal(e)} <span class="evb">${EVENT[e.event] || esc(e.event)} ${esc(e.grade)}</span>${e.age ? ` <span class="muted">${esc(e.age)}</span>` : ''}</b><span class="tag ${e.result === 'pending' ? '' : 'ok'}">${esc(RESULT_ALL[e.result] || '결과 전')}</span></div>
     <div class="muted">${e.players.map((pp) => `${esc(nameOf(pp))}${pp.uid && pp.uid !== ME && isFriend(pp.uid) ? ' <span class="tag lime">크루</span>' : pp.gid ? ' <span class="tag">앱 밖 친구</span>' : ''}${pp.uid && pp.uid !== ME && !okFor(e, pp.uid) ? (noFor(e, pp.uid) ? ' <span class="tag warn">아니라고 함</span>' : ' <span class="tag">확인 전</span>') : ''}`).join(' + ')}</div>
     <div class="muted">${[e.format === 'league' ? '풀리그' : [e.group_no ? `예선 ${e.group_no}조` : '', e.group_rank ? `조 ${e.group_rank}위` : '', ADVANCE[e.advance] || ''].filter(Boolean).join(' · '), e.teams ? `참가 ${e.teams}팀` : '', recordText(e)].filter(Boolean).map(esc).join(' · ')}</div>
     ${(e.matches || []).map((m) => `<div class="match"><span class="muted">${esc(m.round || '')}</span><span>${esc(m.club)}${m.names ? ` <span class="muted">${esc(m.names)}</span>` : ''}</span><span class="s ${matchWon(m) ? 'W' : 'L'}">${matchWon(m) ? '승' : '패'} ${esc(formatScore(m))}</span></div>`).join('')}
@@ -1049,21 +1071,27 @@ function wirePhotos(t) {
 const MAX_VIDEO = 32 * 1024 * 1024;
 const matchLabels = (e) => { const cnt = {}, tot = {}; (e.matches || []).forEach((m) => (tot[m.round] = (tot[m.round] || 0) + 1)); return (e.matches || []).map((m) => { cnt[m.round] = (cnt[m.round] || 0) + 1; return tot[m.round] > 1 ? `${m.round} ${cnt[m.round]}` : m.round; }); };
 const videoSrc = (v) => (v.id ? (String(v.id).startsWith('sb:') ? (window.MOVPLAY ? window.MOVPLAY.assetUrl(v.id) : '') : '/_blob/' + encodeURIComponent(v.id)) : /^https:\/\//.test(v.url || '') ? v.url : '');
+const VOPEN = new Set();   // 펼쳐 둔 영상 칸 (다시 그려도 유지)
 function videoSection(t, canEdit, shown) {
   const es = (shown || t.entries).filter((e) => (e.matches || []).length);
   if (!es.length) return '';
-  const n = es.reduce((s, e) => s + e.matches.reduce((x, m) => x + (m.videos || []).length, 0), 0);
-  return `<h2>경기 영상 <span class="muted" style="font-size:13px;font-weight:400">${n}개</span></h2><div class="card">${es.map((e) => { const labs = matchLabels(e); return `<h3>${EVENT[e.event]} ${esc(e.grade)} <span class="muted" style="font-weight:400">${e.players.map((p) => esc(nameOf(p))).join('+')}</span></h3>
-    ${e.matches.map((m, i) => `<div class="entry"><div class="between"><b>${esc(labs[i])} <span class="muted" style="font-weight:400">vs ${esc(m.club)}</span></b><span class="s ${matchWon(m) ? 'W' : 'L'}" style="font:700 13px Archivo;color:${matchWon(m) ? 'var(--ok)' : 'var(--bad)'}">${matchWon(m) ? '승' : '패'} ${esc(formatScore(m))}</span></div>
-      ${(m.videos || []).map((v, vi) => { const src = videoSrc(v); return `<div style="margin-top:8px">${v.id && src ? `<video controls preload="metadata" playsinline src="${esc(src)}" style="width:100%;max-height:60vh;border-radius:10px;background:#000"></video>` : src ? `<a class="btn sm ghost" href="${esc(src)}" target="_blank" rel="noopener">▶ 영상 열기</a>` : ''}
+  const vn = (e) => e.matches.reduce((x, m) => x + (m.videos || []).length, 0);
+  const n = es.reduce((s, e) => s + vn(e), 0);
+  const op = (k) => (VOPEN.has(k) ? 'open' : '');
+  return `<details class="vsec" data-vo="${esc(t.id)}" ${op(t.id)}><summary><span><b>🎬 경기 영상</b> <span class="muted">${n ? `${n}개` : '필요할 때 열어서 올려요'}</span></span><span class="vchev" aria-hidden="true">▾</span></summary>
+    ${es.map((e) => { const labs = matchLabels(e), k = t.id + '|' + e.id; return `<details class="vgrp" data-vo="${esc(k)}" ${op(k)}><summary><span class="vtag">${EVENT[e.event] || esc(e.event)} ${esc(e.grade)}</span><span class="vwho">${e.players.map((p) => esc(nameOf(p))).join(' + ')}</span><span class="muted vcnt">${e.matches.length}경기${vn(e) ? ` · 🎬${vn(e)}` : ''}</span><span class="vchev" aria-hidden="true">▾</span></summary>
+    ${e.matches.map((m, i) => { const mk = k + '|' + i, vs = m.videos || []; return `<div class="vrow"><div class="vline"><b>${esc(labs[i])}</b><span class="muted vclub">vs ${esc(m.club)}</span><span class="vs ${matchWon(m) ? 'W' : 'L'}">${matchWon(m) ? '승' : '패'} ${esc(formatScore(m))}</span>${canEdit ? `<button type="button" class="btn sm ghost vadd" data-vtg="${esc(mk)}" aria-expanded="${VOPEN.has(mk)}">${vs.length ? `🎬${vs.length}` : '+ 영상'}</button>` : vs.length ? `<span class="muted">🎬${vs.length}</span>` : ''}</div>
+      ${vs.map((v, vi) => { const src = videoSrc(v); return `<div style="margin-top:8px">${v.id && src ? `<video controls preload="metadata" playsinline src="${esc(src)}" style="width:100%;max-height:60vh;border-radius:10px;background:#000"></video>` : src ? `<a class="btn sm ghost" href="${esc(src)}" target="_blank" rel="noopener">▶ 영상 열기</a>` : ''}
         <div class="between"><span class="how">${esc(v.name || '')}${v.by && v.by !== ME ? ' · ' + esc(nameOf({ uid: v.by })) : ''}</span>${canEdit && (v.by === ME || t.by === ME) ? `<button class="btn sm del" data-vdel="${esc(e.id)}|${i}|${vi}">지우기</button>` : ''}</div></div>`; }).join('')}
-      ${canEdit ? `<div class="row" style="margin-top:6px"><label class="btn sm ghost" style="cursor:pointer">영상 올리기<input type="file" accept="video/*" data-vup="${esc(e.id)}|${i}" hidden></label><button class="btn sm ghost" data-vlink="${esc(e.id)}|${i}">링크 넣기</button><span class="muted" data-vmsg="${esc(e.id)}|${i}"></span></div>` : ''}</div>`).join('')}`; }).join('')}
-    ${canEdit ? '<p class="how" style="margin:8px 0 0">파일은 32MB까지 올릴 수 있어요. 더 긴 영상은 유튜브(일부 공개)나 구글 드라이브에 올리고 링크를 넣어 주세요. 대회 기록을 볼 수 있는 크루도 영상을 봐요.</p>' : ''}</div>`;
+      ${canEdit ? `<div class="row" data-vbox="${esc(mk)}" style="margin-top:6px" ${VOPEN.has(mk) ? '' : 'hidden'}><label class="btn sm ghost" style="cursor:pointer">영상 올리기<input type="file" accept="video/*" data-vup="${esc(e.id)}|${i}" hidden></label><button class="btn sm ghost" data-vlink="${esc(e.id)}|${i}">링크 넣기</button><span class="muted" data-vmsg="${esc(e.id)}|${i}"></span></div>` : ''}</div>`; }).join('')}</details>`; }).join('')}
+    ${canEdit ? '<p class="how" style="margin:10px 0 0">파일은 32MB까지 올릴 수 있어요. 더 긴 영상은 유튜브(일부 공개)나 구글 드라이브에 올리고 링크를 넣어 주세요. 대회 기록을 볼 수 있는 크루도 영상을 봐요.</p>' : ''}</details>`;
 }
 async function addVideo(tid, eid, mi, v) {
   await patchT(tid, (t) => { const m = t.entries.find((x) => x.id === eid)?.matches?.[mi]; if (m) (m.videos ||= []).push(v); });
 }
 function wireVideos(t) {
+  document.querySelectorAll('details[data-vo]').forEach((d) => d.addEventListener('toggle', () => (d.open ? VOPEN.add(d.dataset.vo) : VOPEN.delete(d.dataset.vo))));
+  document.querySelectorAll('[data-vtg]').forEach((b) => (b.onclick = () => { const k = b.dataset.vtg, box = document.querySelector(`[data-vbox="${CSS.escape(k)}"]`); if (!box) return; box.hidden = !box.hidden; b.setAttribute('aria-expanded', String(!box.hidden)); box.hidden ? VOPEN.delete(k) : VOPEN.add(k); }));
   document.querySelectorAll('[data-vup]').forEach((inp) => (inp.onchange = async () => {
     const f = inp.files[0]; if (!f) return;
     const [eid, mi] = inp.dataset.vup.split('|'), msg = document.querySelector(`[data-vmsg="${inp.dataset.vup}"]`);
