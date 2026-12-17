@@ -2136,9 +2136,10 @@ function paintBadges() {
 const JOIN_URL = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'join.html';
 const APP_URL = () => location.origin + location.pathname.replace(/[^/]*$/, '');
 const WST = { wait: '대기', invited: '초대함', joined: '가입함', no: '제외' };
-async function renderJoin() {
+async function renderJoin(keep) {
+  const y0 = window.scrollY;
   if (!isAdmin()) { $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><p class="muted">관리자만 볼 수 있어요.</p>'; return; }
-  $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1><p class="muted">불러오는 중…</p>';
+  if (!keep) $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1><p class="muted">불러오는 중…</p>';
   let rows = [];
   try { rows = await window.MOVPLAY.waitlist(); } catch (e) { $('#view').innerHTML = `<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1><p class="muted">불러오지 못했어요: ${esc((e && e.message) || e)}</p>`; return; }
   if (location.hash !== '#join') return;
@@ -2149,17 +2150,30 @@ async function renderJoin() {
     <div class="row"><button class="btn sm ghost" data-copy="${esc(JOIN_URL() + '?from=인스타그램')}">인스타용 주소 복사</button><a class="btn sm ghost" href="${esc(JOIN_URL())}" target="_blank" rel="noopener">폼 열기 ↗</a></div></div>
   ${rows.length ? `<div class="card"><p style="margin:0" class="how">급수: ${by('grade')}<br>지역: ${by('region')}<br>폰: ${by('device')}<br>유입: ${by('source')}</p></div>` : ''}
   <div class="card"><b>초대 메시지</b><p class="muted" style="margin:4px 0 8px">'초대함'으로 바꾸기 전에 이 글을 복사해서 메일이나 DM으로 보내요.</p><button class="btn sm ghost" id="jMsg">초대 메시지 복사</button></div>
-  ${rows.map((r) => `<div class="card wst" data-st="${esc(r.status || 'wait')}"><div class="between"><b>${esc(r.name)}</b><select data-ws="${esc(r.id)}" style="width:auto;min-height:36px;padding:4px 8px">${Object.entries(WST).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+  ${(() => {
+    if (!rows.length) return '<p class="muted">아직 신청한 사람이 없어요.</p>';
+    const sel = (r) => `<select data-ws="${esc(r.id)}" style="width:auto;min-height:34px;padding:2px 8px">${Object.entries(WST).map(([k, v]) => `<option value="${k}" ${(r.status || 'wait') === k ? 'selected' : ''}>${v}</option>`).join('')}</select>`;
+    const full = (r) => `<div class="card wst" data-st="${esc(r.status || 'wait')}"><div class="between"><b>${esc(r.name)}</b>${sel(r)}</div>
     <p class="muted" style="margin:4px 0 0;word-break:break-all">${esc(r.email)}${r.insta ? ' · @' + esc(r.insta) : ''}</p>
     <p class="how" style="margin:4px 0 0">${[r.gender === 'F' ? '여' : r.gender === 'M' ? '남' : '', r.grade && '혼복 ' + r.grade, r.region, r.freq, { iphone: '아이폰', android: '안드로이드', other: '기타 폰' }[r.device], r.source, String(r.created_at || '').slice(0, 10)].filter(Boolean).map(esc).join(' · ')}</p>
-    ${r.memo ? `<p style="margin:6px 0 0;font-size:14px">“${esc(r.memo)}”</p>` : ''}</div>`).reverse().join('') || '<p class="muted">아직 신청한 사람이 없어요.</p>'}`;
+    ${r.memo ? `<p style="margin:6px 0 0;font-size:14px">“${esc(r.memo)}”</p>` : ''}</div>`;
+    const slim = (r) => `<div class="card wst" data-st="${esc(r.status || 'wait')}" style="padding:8px 14px;margin:0 0 6px"><div class="between" style="gap:8px"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap"><b>${esc(r.name)}</b> <span class="muted" style="font-size:13px">${esc(r.email)} · ${esc(String(r.created_at || '').slice(5, 10))}</span></span>${sel(r)}</div></div>`;
+    const grp = (k) => rows.filter((r) => (r.status || 'wait') === k).slice().reverse();
+    const head = (k, n) => `<h2 class="xh2" style="margin-top:18px"><span class="wst" data-st="${k}" style="display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--wc);border:0;margin-right:8px"></span>${WST[k]} <span class="cnt">${n}</span></h2>`;
+    const w = grp('wait'), iv = grp('invited'), jn = grp('joined'), no = grp('no');
+    return head('wait', w.length) + (w.map(full).join('') || '<p class="muted">초대를 기다리는 사람이 없어요.</p>')
+      + head('invited', iv.length) + (iv.map(full).join('') || '<p class="muted">초대 후 가입을 기다리는 사람이 없어요.</p>')
+      + head('joined', jn.length) + jn.map(slim).join('')
+      + (no.length ? `<details style="margin-top:14px"><summary class="muted" style="cursor:pointer">제외 ${no.length}명 보기</summary><div style="margin-top:8px">${no.map(slim).join('')}</div></details>` : '');
+  })()}`;
   document.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('복사했어요'); } catch (e) { toast(b.dataset.copy); } }));
   $('#jMsg').onclick = async () => {
     const m = `안녕하세요! MoV-play 관리자예요 🙂\n(인스타그램 @mov__play를 운영하고 있어요. 앱 초대라 개인 메일로 보내 드려요.)\n\n저도 거의 매주 대회에 나가는 배드민턴 동호인인데, 대회마다 요강이 달라서 "이번엔 몇 급수로 나가야 하지?"가 늘 헷갈렸어요. 그래서 직접 만들게 된 앱이에요.\n\nMoV-play 예비 사용자 신청해 주셔서 감사합니다🫶🏻 🏸\n\n▶ 앱 주소: ${APP_URL()}\n1. 주소를 열고 이메일로 가입해요 (신청한 이메일이 아니어도 돼요)\n2. 이름·성별을 넣고 시작\n3. 최근 나간 대회 2~3개를 기록해 보세요\n4. 다음에 나갈 대회 요강 캡처를 올리면, 관리자가 확인·분석 후 승인해서 앱에 대회가 등록돼요✨\n\n📍 지금은 베타예요\n- 아직 초기라 앱에 올라온 대회가 많지 않아요.\n- 서울·경기·인천 대회부터 채우고 있어요. 다른 지역 대회는 요강 캡처를 올려 주시면 확인 후 등록하고, 요청이 많은 지역부터 넓혀 갈게요!\n- 내 대회 기록·출전 급수 확인은 지역에 상관없이 바로 쓸 수 있어요.\n\n📱 폰에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있어요.\n[아이폰] 사파리로 주소 열기 → 아래쪽 공유 버튼(□↑) → '홈 화면에 추가' → 오른쪽 위 '추가'\n[안드로이드] 크롬으로 주소 열기 → 오른쪽 위 ⋮ 메뉴 → '홈 화면에 추가'(또는 '앱 설치') → '추가'\n\n급수 결과가 실제와 다르거나 불편한 점은 인스타그램 @mov__play DM으로 알려 주세요!`;
     try { await navigator.clipboard.writeText(m); toast('초대 메시지를 복사했어요'); } catch (e) { modal(`<h2 style="margin-top:0">초대 메시지</h2><textarea style="min-height:240px" readonly>${esc(m)}</textarea>`, null, '닫기'); }
   };
-  document.querySelectorAll('[data-ws]').forEach((sel) => (sel.onchange = async () => { try { await window.MOVPLAY.setWait(sel.dataset.ws, sel.value); sel.closest('.wst').dataset.st = sel.value; toast(WST[sel.value] + '(으)로 바꿨어요'); refreshWaitN(true); } catch (e) { toast('바꾸지 못했어요'); } }));
+  document.querySelectorAll('[data-ws]').forEach((sel) => (sel.onchange = async () => { try { await window.MOVPLAY.setWait(sel.dataset.ws, sel.value); toast(WST[sel.value] + '(으)로 바꿨어요'); WAITAT = 0; renderJoin(true); } catch (e) { toast('바꾸지 못했어요'); } }));
   WAITN = cnt('wait'); WAITAT = Date.now(); paintBadges();
+  if (keep) window.scrollTo(0, y0);
 }
 /* 설정 · 홈에서 쓰는 버튼 (관리자 되기 · 로그아웃 · 옛 앱 데이터) */
 document.addEventListener('click', async (ev) => {
