@@ -959,6 +959,8 @@ function renderTDetail(arg) {
     ${(e.matches || []).map((m) => `<div class="match"><span class="muted">${esc(m.round || '')}</span><span>${esc(m.club)}${m.names ? ` <span class="muted">${esc(m.names)}</span>` : ''}</span><span class="s ${matchWon(m) ? 'W' : 'L'}">${matchWon(m) ? '승' : '패'} ${esc(formatScore(m))}</span></div>`).join('')}
     ${mineIn && hasPlayer(e, { uid: ME }) && p.fees?.[e.id] ? `<div class="how">참가비 ${won(p.fees[e.id])} (나만 보임)</div>` : ''}</div>`;
   const R = { good: '잘한 점', bad: '부족한 점', try: '개선할 점' };
+  // 이 화면에서 보여 줄 종목: 내 대회면 내가 나간 종목만, 크루 대회면 그 크루가 나간 종목만 (영상 칸도 똑같이)
+  const shownE = (() => { const who = whoArg === 'crew' ? 'crew' : whoArg && whoArg !== ME ? { uid: whoArg } : null; let es = who ? entriesFor(t, who) : mineIn ? entriesFor(t) : entriesFor(t, 'crew'); if (!es.length && !mineIn && !who) es = t.entries; return es; })();
   const dupKey = (e) => e.event + '|' + e.players.map(refKey).sort().join(',');
   const dups = []; { const seen = {}; t.entries.filter((e) => e.players.some((pp) => pp.uid === ME)).forEach((e) => { const k = dupKey(e); if (seen[k]) dups.push([seen[k], e]); else seen[k] = e; }); }
   const needRes = mineIn && t.entries.some((e) => hasPlayer(e, { uid: ME }) && (!e.result || e.result === 'pending'));
@@ -966,10 +968,10 @@ function renderTDetail(arg) {
   <p class="muted">${[t.place, t.host, t.by !== ME ? byLabel(t.by) + ((ST.CFG.admins || []).includes(t.by) ? '가' : '이') + ' 기록' : ''].filter(Boolean).map(esc).join(' · ')}</p>
   ${t.link && /^https:\/\//.test(t.link) ? `<p><a href="${esc(t.link)}" target="_blank" rel="noopener">요강 · 대회 링크</a></p>` : ''}
   ${t.memo ? `<div class="card">${esc(t.memo)}</div>` : ''}
-  <div class="card">${(() => { const who = whoArg === 'crew' ? 'crew' : whoArg && whoArg !== ME ? { uid: whoArg } : null; let es = who ? entriesFor(t, who) : mineIn ? entriesFor(t) : entriesFor(t, 'crew'); if (!es.length) es = t.entries; return es.map(ent).join('') || '<p class="muted">종목이 없어요</p>'; })()}</div>
+  <div class="card">${(() => { const es = shownE; return es.map(ent).join('') || '<p class="muted">종목이 없어요</p>'; })()}</div>
   ${canEdit ? '<div class="row"><button class="btn lime" id="tEdit">고치기 · 종목 추가</button><a class="btn ghost" href="#find" id="tFind">이 대회 급수 찾기</a></div>' : `<div class="row"><button class="btn ghost" id="tJoin">이 대회에 내 종목 추가</button></div>`}
   ${photoSection(t, canEdit)}
-  ${videoSection(t, canEdit)}
+  ${videoSection(t, canEdit, shownE)}
   ${mineIn ? `<h2>회고 <span class="muted" style="font-size:13px;font-weight:400">나만 보임</span></h2><div class="card retro">${Object.entries(R).map(([k, lab]) => `<h3>${lab}</h3><ul style="list-style:none;margin:0;padding:0">${(p.retros || []).filter((r) => r.kind === k).map((r) => `<li><span class="${r.status === 'done' ? 'done' : ''}">${esc(r.body)}</span><span class="row" style="flex:none">${k === 'try' ? `<button class="btn sm ghost" data-rt="${esc(r.id)}">${r.status === 'done' ? '다시 연습' : '좋아졌어요'}</button>` : ''}<button class="btn sm del" data-rd="${esc(r.id)}" aria-label="지우기">✕</button></span></li>`).join('')}</ul>
     <div class="row" style="flex-wrap:nowrap"><input data-ra="${k}" maxlength="200" placeholder="${lab} 적기"><button class="btn sm ghost" data-rb="${k}">추가</button></div>`).join('')}</div>` : ''}`;
   wireVideos(t); wirePhotos(t); wireAsks(tAsks);
@@ -1047,8 +1049,8 @@ function wirePhotos(t) {
 const MAX_VIDEO = 32 * 1024 * 1024;
 const matchLabels = (e) => { const cnt = {}, tot = {}; (e.matches || []).forEach((m) => (tot[m.round] = (tot[m.round] || 0) + 1)); return (e.matches || []).map((m) => { cnt[m.round] = (cnt[m.round] || 0) + 1; return tot[m.round] > 1 ? `${m.round} ${cnt[m.round]}` : m.round; }); };
 const videoSrc = (v) => (v.id ? (String(v.id).startsWith('sb:') ? (window.MOVPLAY ? window.MOVPLAY.assetUrl(v.id) : '') : '/_blob/' + encodeURIComponent(v.id)) : /^https:\/\//.test(v.url || '') ? v.url : '');
-function videoSection(t, canEdit) {
-  const es = t.entries.filter((e) => (e.matches || []).length);
+function videoSection(t, canEdit, shown) {
+  const es = (shown || t.entries).filter((e) => (e.matches || []).length);
   if (!es.length) return '';
   const n = es.reduce((s, e) => s + e.matches.reduce((x, m) => x + (m.videos || []).length, 0), 0);
   return `<h2>경기 영상 <span class="muted" style="font-size:13px;font-weight:400">${n}개</span></h2><div class="card">${es.map((e) => { const labs = matchLabels(e); return `<h3>${EVENT[e.event]} ${esc(e.grade)} <span class="muted" style="font-weight:400">${e.players.map((p) => esc(nameOf(p))).join('+')}</span></h3>
@@ -1680,7 +1682,7 @@ function renderApplyDetail(t) {
   <h2>② 내 신청 ${mine.length ? mine.length : ''}</h2>
   ${mine.map(myCard).join('') || '<p class="muted">위에서 "이 급수로 신청"을 누르면 여기 들어와요.</p>'}
   <datalist id="ageList2">${['20대', '30대', '40대', '50대', '10·20·30대', '20·30대', '30·40대'].map((a) => `<option value="${a}">`).join('')}</datalist>
-  ${others.length ? `<h2>같이 나가는 파트너</h2><div class="card">${others.map((e) => `<div>${EVENT[e.event]} ${esc(e.grade)} · ${e.players.map((pp) => esc(nameOf(pp))).join(' + ')}</div>`).join('')}</div>` : ''}
+  ${others.length ? `<h2>같은 대회 나가는 크루 <span class="muted" style="font-size:13px;font-weight:400">크루 종목</span></h2><div class="card">${others.map((e) => `<div>${EVENT[e.event]} ${esc(e.grade)} · ${e.players.map((pp) => esc(nameOf(pp))).join(' + ')}</div>`).join('')}</div>` : ''}
   <p class="how" style="margin:16px 0 30px">대회가 끝나면 이 화면이 결과 입력 화면으로 바뀌고, 결과는 기록 탭으로 넘어가요.</p>`;
   $('#tEdit').onclick = () => editTourney(t);
   wireInfoStatus(t);
