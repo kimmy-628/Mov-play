@@ -140,6 +140,11 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 :root[data-mt=court]{--top:#0F3D2E;--lime:#F2C94C;--on-lime:#0F3D2E;--bg:light-dark(#EEF3EE,#0B1A14);--card:light-dark(#FFFFFF,#12261D)}
 :root[data-mt=night]{color-scheme:dark;--top:#070B1F;--lime:#3DD9EB;--on-lime:#070B1F;--bg:#0B1026;--card:#131A3A;--line:#26305E}
 :root[data-mt=red]{--top:#1C0B0B;--lime:#FF5A47;--on-lime:#FFFFFF;--bg:light-dark(#FBF4F1,#140C0B);--card:light-dark(#FFFFFF,#221514)}
+.wst{border-left:8px solid var(--wc,#D9D7CF)}.wst select{background:var(--wb,var(--card));color:#14161A;border-color:var(--wc,#D9D7CF);font-weight:700}
+.wst[data-st=wait]{--wc:#E8A317;--wb:#FFF1C9}.wst[data-st=invited]{--wc:#3B7BF2;--wb:#DDE9FF}.wst[data-st=joined]{--wc:#1E9E4E;--wb:#D6F3DF}.wst[data-st=no]{--wc:#9AA0A8;--wb:#E9EAEC;opacity:.6}
+.nbadge{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 8px;border-radius:999px;background:#FF4D2E;color:#fff;font:800 14px/1 Archivo,sans-serif}
+.acard{border:3px solid #FF4D2E!important}
+.top .gear{position:relative}.top .gear .nbadge{position:absolute;top:-4px;right:-6px;min-width:20px;height:20px;font-size:12px;padding:0 5px}
 .top .gear{margin-left:8px;width:40px;height:40px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;color:var(--bar-ink);text-decoration:none;font-size:20px}
 .top .gear:hover,.top .gear[aria-current=page]{background:rgb(255 255 255/.12)}
 .swatch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);cursor:pointer;margin:8px 0}
@@ -570,6 +575,7 @@ function route(force) {
   fn(arg);
   if (h !== lastHash) window.scrollTo(0, 0); else window.scrollTo(0, y);
   lastHash = h;
+  refreshWaitN();
 }
 let rt = null; const reroute = () => { clearTimeout(rt); rt = setTimeout(() => route('keep'), 60); };
 window.addEventListener('hashchange', () => route());
@@ -650,7 +656,8 @@ function renderHome() {
   const ups = myUpcoming(), waiting = mine.filter((t) => !isUpcoming(t) && t.entries.some((x) => hasPlayer(x, { uid: ME }) && (!x.result || x.result === 'pending')));
   const soon = ups.filter((t) => t.deadline && t.deadline >= today && dDay(t.deadline).match(/^D-(\d)$|^D-DAY$/));
   $('#view').innerHTML = `<h1 class="xh1"><span class="en">HOME</span><span class="dq">${esc(dailyLine())}</span></h1><p class="sub" style="padding-left:14px"><b style="color:var(--ink);font-size:16px">${esc(me.name)}님, 오늘도 MoV!</b></p>
-  ${isAdmin() && waitReads().length ? `<a class="unsure" style="display:block;color:inherit" href="#reads"><b>요강 읽기 대기 ${waitReads().length}개</b> — 눌러서 읽고 등록해 주세요</a>` : ''}
+  ${isAdmin() && waitReads().length ? `<a class="unsure" style="display:block;color:inherit;border:3px solid #FF4D2E" href="#reads"><span class="nbadge">${waitReads().length}</span> <b>요강 읽기 대기 ${waitReads().length}개</b> — 눌러서 읽고 등록해 주세요</a>` : ''}
+  ${isAdmin() && !LOCAL ? `<a class="unsure" id="hWait" style="display:block;color:inherit;border:3px solid #FF4D2E" href="#join" ${WAITN ? '' : 'hidden'}><b>예비 사용자 신청 ${WAITN}명 대기 중</b> — 눌러서 초대해 주세요</a>` : ''}
   ${asks.length ? `<div class="card" style="border-color:var(--lime)"><b>파트너가 나와 같이 나간 대회를 올렸어요</b><p class="muted" style="margin:2px 0 4px">'추가'를 누르면 내 기록과 급수 계산에 들어가요.</p>${asks.slice(0, 5).map(askLine).join('')}${asks.length > 5 ? `<p class="muted" style="margin:6px 0 0">외 ${asks.length - 5}개</p>` : ''}${asks.length > 1 ? `<button class="btn lime" id="askAll" style="width:100%;margin-top:8px">${asks.length}개 모두 추가</button>` : ''}</div>` : ''}
   ${fnew.length ? `<div class="card" style="border-color:var(--lime)"><div class="between"><b>${fnew.length > 3 ? `파트너가 같이 나간 대회 ${fnew.length}개를 기록에 넣었어요` : '파트너가 같이 나간 기록을 올렸어요'}</b><button class="btn sm ghost" id="seenAll">확인</button></div>${fnew.length > 3 ? `<p class="muted" style="margin:4px 0 0">${esc([...new Set(fnew.map((t) => nameOf({ uid: t.by })))].join(', '))}님 · <a href="#t">기록 탭에서 보기</a></p>` : `<ul style="margin:6px 0;padding-left:18px">${fnew.map((t) => `<li><a href="#td-${esc(t.id)}">${esc(t.name)}</a> <span class="muted">· ${esc(nameOf({ uid: t.by }))}</span></li>`).join('')}</ul>`}</div>` : ''}
   ${soon.length ? `<div class="unsure"><b>신청 마감 임박</b> ${soon.map((t) => `<a href="#td-${esc(t.id)}">${esc(t.name)}</a> (${dDay(t.deadline)})`).join(', ')}</div>` : ''}
@@ -2106,6 +2113,23 @@ function renderReads() {
   }));
 }
 /* ================= 예비 사용자 신청 목록 (관리자) ================= */
+// 관리자에게 '대기' 신청 수·요강 읽기 대기 수를 배지로 보여줘요 (설정 톱니·설정 카드·홈 배너)
+let WAITN = 0, WAITAT = 0;
+async function refreshWaitN(force) {
+  if (LOCAL || !isAdmin() || !window.MOVPLAY || !window.MOVPLAY.online) return;
+  if (!force && Date.now() - WAITAT < 60e3) return paintBadges();
+  WAITAT = Date.now();
+  try { const rows = await window.MOVPLAY.waitlist(); WAITN = rows.filter((r) => (r.status || 'wait') === 'wait').length; } catch (e) {}
+  paintBadges();
+}
+function paintBadges() {
+  const g = document.querySelector('.top .gear'); if (!g) return;
+  const tot = isAdmin() ? waitReads().length + WAITN : 0;
+  let b = g.querySelector('.nbadge');
+  if (tot) { if (!b) { b = document.createElement('span'); b.className = 'nbadge'; g.appendChild(b); } b.textContent = tot > 99 ? '99+' : tot; } else if (b) b.remove();
+  document.querySelectorAll('[data-waitn]').forEach((x) => { x.hidden = !WAITN; x.textContent = WAITN; x.closest('a')?.classList.toggle('acard', !!WAITN); const sub = x.closest('a')?.querySelector('[data-waitsub]'); if (sub) sub.textContent = WAITN ? `대기 ${WAITN}명 · 관리자` : '신청 폼으로 들어온 사람 · 관리자'; });
+  const hb = document.getElementById('hWait'); if (hb) { hb.hidden = !WAITN; const c = hb.querySelector('b'); if (c) c.textContent = `예비 사용자 신청 ${WAITN}명 대기 중`; }
+}
 const JOIN_URL = () => location.origin + location.pathname.replace(/[^/]*$/, '') + 'join.html';
 const APP_URL = () => location.origin + location.pathname.replace(/[^/]*$/, '');
 const WST = { wait: '대기', invited: '초대함', joined: '가입함', no: '제외' };
@@ -2117,21 +2141,22 @@ async function renderJoin() {
   if (location.hash !== '#join') return;
   const cnt = (k) => rows.filter((r) => r.status === k).length, by = (f) => { const m = {}; rows.forEach((r) => { const v = r[f] || '—'; m[v] = (m[v] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${esc(k)} ${v}`).join(' · '); };
   $('#view').innerHTML = `<p><a href="#set">← 설정</a></p><h1>예비 사용자 신청</h1>
-  <p class="sub">신청 ${rows.length}명 · 대기 ${cnt('wait')} · 초대함 ${cnt('invited')} · 가입함 ${cnt('joined')}</p>
+  <p class="sub">신청 ${rows.length}명</p><div class="row" style="gap:6px;margin:0 0 10px">${Object.entries(WST).map(([k, v]) => `<span class="card wst" data-st="${k}" style="margin:0;padding:6px 14px;border-radius:999px;background:var(--wb);opacity:1"><b>${v}</b> ${cnt(k)}</span>`).join('')}</div>
   <div class="card"><b>신청 폼 주소</b><p class="muted" style="margin:4px 0 8px;word-break:break-all">${esc(JOIN_URL())}</p>
     <div class="row"><button class="btn sm ghost" data-copy="${esc(JOIN_URL() + '?from=인스타그램')}">인스타용 주소 복사</button><a class="btn sm ghost" href="${esc(JOIN_URL())}" target="_blank" rel="noopener">폼 열기 ↗</a></div></div>
   ${rows.length ? `<div class="card"><p style="margin:0" class="how">급수: ${by('grade')}<br>지역: ${by('region')}<br>폰: ${by('device')}<br>유입: ${by('source')}</p></div>` : ''}
   <div class="card"><b>초대 메시지</b><p class="muted" style="margin:4px 0 8px">'초대함'으로 바꾸기 전에 이 글을 복사해서 메일이나 DM으로 보내요.</p><button class="btn sm ghost" id="jMsg">초대 메시지 복사</button></div>
-  ${rows.map((r) => `<div class="card"><div class="between"><b>${esc(r.name)}</b><select data-ws="${esc(r.id)}" style="width:auto;min-height:36px;padding:4px 8px">${Object.entries(WST).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
+  ${rows.map((r) => `<div class="card wst" data-st="${esc(r.status || 'wait')}"><div class="between"><b>${esc(r.name)}</b><select data-ws="${esc(r.id)}" style="width:auto;min-height:36px;padding:4px 8px">${Object.entries(WST).map(([k, v]) => `<option value="${k}" ${r.status === k ? 'selected' : ''}>${v}</option>`).join('')}</select></div>
     <p class="muted" style="margin:4px 0 0;word-break:break-all">${esc(r.email)}${r.insta ? ' · @' + esc(r.insta) : ''}</p>
     <p class="how" style="margin:4px 0 0">${[r.gender === 'F' ? '여' : r.gender === 'M' ? '남' : '', r.grade && '혼복 ' + r.grade, r.region, r.freq, { iphone: '아이폰', android: '안드로이드', other: '기타 폰' }[r.device], r.source, String(r.created_at || '').slice(0, 10)].filter(Boolean).map(esc).join(' · ')}</p>
     ${r.memo ? `<p style="margin:6px 0 0;font-size:14px">“${esc(r.memo)}”</p>` : ''}</div>`).reverse().join('') || '<p class="muted">아직 신청한 사람이 없어요.</p>'}`;
   document.querySelectorAll('[data-copy]').forEach((b) => (b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('복사했어요'); } catch (e) { toast(b.dataset.copy); } }));
   $('#jMsg').onclick = async () => {
-    const m = `안녕하세요! MoV-play 예비 사용자 신청해 주셔서 고마워요 🏸\n\n▶ 앱 주소: ${APP_URL()}\n1. 주소를 열고 이메일로 가입해요 (신청한 이메일이 아니어도 돼요)\n2. 이름·성별을 넣고 시작\n3. 최근 나간 대회 2~3개를 기록하고, 다음에 나갈 대회 요강 캡처를 올려 보세요\n\n폰에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있어요.\n급수 결과가 실제와 다르거나 불편한 점은 인스타그램 @mov__play DM으로 알려 주세요!`;
+    const m = `안녕하세요!\nMoV-play 예비 사용자 신청해 주셔서 감사합니다🫶🏻 🏸\n\n▶ 앱 주소: ${APP_URL()}\n1. 주소를 열고 이메일로 가입해요 (신청한 이메일이 아니어도 돼요)\n2. 이름·성별을 넣고 시작\n3. 최근 나간 대회 2~3개를 기록해 보세요\n4. 다음에 나갈 대회 요강 캡처를 올리면, 관리자가 확인·분석 후 승인해서 앱에 대회가 등록돼요✨\n\n📱 폰에서 '홈 화면에 추가'하면 앱처럼 쓸 수 있어요.\n[아이폰] 사파리로 주소 열기 → 아래쪽 공유 버튼(□↑) → '홈 화면에 추가' → 오른쪽 위 '추가'\n[안드로이드] 크롬으로 주소 열기 → 오른쪽 위 ⋮ 메뉴 → '홈 화면에 추가'(또는 '앱 설치') → '추가'\n\n급수 결과가 실제와 다르거나 불편한 점은 인스타그램 @mov__play DM으로 알려 주세요!`;
     try { await navigator.clipboard.writeText(m); toast('초대 메시지를 복사했어요'); } catch (e) { modal(`<h2 style="margin-top:0">초대 메시지</h2><textarea style="min-height:240px" readonly>${esc(m)}</textarea>`, null, '닫기'); }
   };
-  document.querySelectorAll('[data-ws]').forEach((sel) => (sel.onchange = async () => { try { await window.MOVPLAY.setWait(sel.dataset.ws, sel.value); toast(WST[sel.value] + '(으)로 바꿨어요'); } catch (e) { toast('바꾸지 못했어요'); } }));
+  document.querySelectorAll('[data-ws]').forEach((sel) => (sel.onchange = async () => { try { await window.MOVPLAY.setWait(sel.dataset.ws, sel.value); sel.closest('.wst').dataset.st = sel.value; toast(WST[sel.value] + '(으)로 바꿨어요'); refreshWaitN(true); } catch (e) { toast('바꾸지 못했어요'); } }));
+  WAITN = cnt('wait'); WAITAT = Date.now(); paintBadges();
 }
 /* 설정 · 홈에서 쓰는 버튼 (관리자 되기 · 로그아웃 · 옛 앱 데이터) */
 document.addEventListener('click', async (ev) => {
@@ -2142,7 +2167,7 @@ document.addEventListener('click', async (ev) => {
 function settingsExtra() {
   if (LOCAL) return '<div class="card"><b>체험 모드</b><p class="muted" style="margin:4px 0 0">지금은 이 기기에만 저장돼요. 크루 연결·요강 읽기 부탁은 로그인한 앱에서 써요.</p></div>';
   const n = waitReads().length, noAdmin = !(ST.CFG.admins || []).length;
-  return `${isAdmin() ? `<a class="card between" href="#reads"><span><b>요강 읽기 대기</b><br><span class="muted">${n ? n + '개 기다리는 중' : '기다리는 요청 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a><a class="card between" href="#join"><span><b>예비 사용자 신청</b><br><span class="muted">신청 폼으로 들어온 사람 · 관리자</span></span><span aria-hidden="true">›</span></a>` : ''}
+  return `${isAdmin() ? `<a class="card between${n ? ' acard' : ''}" href="#reads"><span><b>요강 읽기 대기</b> ${n ? `<span class="nbadge">${n}</span>` : ''}<br><span class="muted">${n ? n + '개 기다리는 중' : '기다리는 요청 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a><a class="card between${WAITN ? ' acard' : ''}" href="#join"><span><b>예비 사용자 신청</b> <span class="nbadge" data-waitn ${WAITN ? '' : 'hidden'}>${WAITN}</span><br><span class="muted" data-waitsub>${WAITN ? `대기 ${WAITN}명 · 관리자` : '신청 폼으로 들어온 사람 · 관리자'}</span></span><span aria-hidden="true">›</span></a>` : ''}
   ${noAdmin ? '<div class="card"><b>관리자가 아직 없어요</b><p class="muted" style="margin:4px 0 8px">처음 한 번, 앱을 만든 사람이 눌러 주세요. 요강 읽기 요청을 받고 대회 정보를 확인해요.</p><button class="btn sm lime" data-act="beAdmin">내가 관리자 하기</button></div>' : ''}
   <div class="card between"><span><b>로그인</b><br><span class="muted" id="sEmail">…</span></span><button class="btn sm ghost" data-act="signOut">로그아웃</button></div>`;
 }
