@@ -139,7 +139,7 @@ button.stat{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 /* 테마 (설정) — 디자인팀 시안 5종 */
 :root[data-mt=white]{--top:#14213D;--lime:#FCA311;--on-lime:#14213D;--bg:light-dark(#FFFFFF,#0D1321);--card:light-dark(#F6F7FA,#161E31)}
 :root[data-mt=court]{--top:#0F3D2E;--lime:#F2C94C;--on-lime:#0F3D2E;--bg:light-dark(#EEF3EE,#0B1A14);--card:light-dark(#FFFFFF,#12261D)}
-:root[data-mt=night]{color-scheme:dark;--top:#070B1F;--lime:#3DD9EB;--on-lime:#070B1F;--bg:#0B1026;--card:#131A3A;--line:#26305E}
+:root[data-mt=pink]{--top:#5C2A44;--lime:#F7A8C4;--on-lime:#5C2A44;--bg:light-dark(#FFF5F8,#1E1218);--card:light-dark(#FFFFFF,#2A1A22);--line:light-dark(#F0D6E0,#4A3040)}
 :root[data-mt=red]{--top:#1C0B0B;--lime:#FF5A47;--on-lime:#FFFFFF;--bg:light-dark(#FBF4F1,#140C0B);--card:light-dark(#FFFFFF,#221514)}
 .wst{border-left:8px solid var(--wc,#D9D7CF)}.wst select{background:var(--wb,var(--card));color:#14161A;border-color:var(--wc,#D9D7CF);font-weight:700}
 .wst[data-st=wait]{--wc:#E8A317;--wb:#FFF1C9}.wst[data-st=invited]{--wc:#3B7BF2;--wb:#DDE9FF}.wst[data-st=joined]{--wc:#1E9E4E;--wb:#D6F3DF}.wst[data-st=no]{--wc:#9AA0A8;--wb:#E9EAEC;opacity:.6}
@@ -150,6 +150,12 @@ button.stat{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 .top .gear:hover,.top .gear[aria-current=page]{background:rgb(255 255 255/.12)}
 .swatch{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;text-align:left;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--card);cursor:pointer;margin:8px 0}
 .swatch[aria-pressed=true]{border-color:var(--lime)}
+.thgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:8px 0 0}
+.thpick{display:flex;flex-direction:column;align-items:center;gap:6px;padding:8px 4px;border:2px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);cursor:pointer;font-size:12px;font-weight:700;line-height:1.3;word-break:keep-all;text-align:center;min-height:44px}
+.thpick .tsw{display:flex;width:100%;max-width:56px;height:34px;border-radius:10px;overflow:hidden;border:1px solid rgb(0 0 0/.15)}
+.thpick .tsw i{flex:1}
+.thpick .fsm{display:block;height:34px;font-size:22px;line-height:34px;font-weight:700}
+.thpick[aria-pressed=true]{border-color:var(--lime);box-shadow:inset 0 0 0 1px var(--lime)}
 .swatch .chips{display:flex;gap:4px}.swatch .chips i{width:22px;height:22px;border-radius:50%;border:1px solid rgb(0 0 0/.15)}
 /* 신청: 출전 가능 급수 줄 */
 details.elig{border-top:1px solid var(--line)}
@@ -454,7 +460,7 @@ const THEMES = [
   { id: 'mov', name: 'MoV 클래식', note: '잉크 · 코트 · 스매시 라임. 브랜드 기본 테마', sw: ['#0E0F12', '#F4F3EE', '#C8F31D'] },
   { id: 'white', name: '셔틀콕 화이트', note: '깃털처럼 밝은 흰 바탕에 네이비 · 오렌지. 밝은 체육관 낮 경기 느낌', sw: ['#14213D', '#FFFFFF', '#FCA311'] },
   { id: 'court', name: '코트 그린', note: '체육관 바닥 초록에 라인 노랑. 차분하고 눈이 편해요', sw: ['#0F3D2E', '#EEF3EE', '#F2C94C'] },
-  { id: 'night', name: '나이트 매치', note: '늘 어두운 남색 화면에 형광 시안. 밤에 기록 볼 때', sw: ['#070B1F', '#131A3A', '#3DD9EB'] },
+  { id: 'pink', name: '체리 블로썸', note: '연분홍 바탕에 파스텔 핑크 포인트. 부드럽고 화사해요', sw: ['#5C2A44', '#FFF5F8', '#F7A8C4'] },
   { id: 'red', name: '스매시 레드', note: '경기 날 텐션. 짙은 바탕에 코랄 레드 포인트', sw: ['#1C0B0B', '#FBF4F1', '#FF5A47'] },
 ];
 const FONTS = [
@@ -468,6 +474,7 @@ const SET_DEF = { theme: 'mov', font: 'noto', mode: 'light', size: 'm' };
 const SET = (() => { try { return { ...SET_DEF, ...JSON.parse(localStorage.getItem('movplay.settings') || '{}') }; } catch (e) { return { ...SET_DEF }; } })();
 function applySettings() {
   const r = document.documentElement;
+  if (!THEMES.some((t) => t.id === SET.theme)) SET.theme = 'mov';
   r.dataset.mt = SET.theme === 'mov' ? '' : SET.theme;
   if (SET.mode === 'auto') delete r.dataset.theme; else r.dataset.theme = SET.mode;
   const f = FONTS.find((x) => x.id === SET.font) || FONTS[0];
@@ -483,12 +490,14 @@ function renderSettings() {
   const FONT_SAMPLE = '혼복 초심 · 25:21 승';
   $('#view').innerHTML = `<h1>설정</h1><p class="sub">화면 설정은 이 기기에만 저장돼요.</p>
   <h2>테마</h2>
-  ${THEMES.map((t) => `<button class="swatch" data-th="${t.id}" aria-pressed="${SET.theme === t.id}"><span><b>${t.name}</b><br><span class="muted">${t.note}</span></span><span class="chips">${t.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span></button>`).join('')}
+  <div class="thgrid" role="group" aria-label="테마">${THEMES.map((t) => `<button class="thpick" data-th="${t.id}" aria-pressed="${SET.theme === t.id}" title="${esc(t.note)}"><span class="tsw" aria-hidden="true">${t.sw.map((c) => `<i style="background:${c}"></i>`).join('')}</span><span>${SET.theme === t.id ? '✓ ' : ''}${t.name}</span></button>`).join('')}</div>
+  <p class="how" style="margin:4px 0 0">${esc((THEMES.find((t) => t.id === SET.theme) || THEMES[0]).note)}</p>
   <h2>화면 밝기</h2>
   <div class="row" role="group" aria-label="화면 밝기">${[['light', '밝게'], ['dark', '어둡게'], ['auto', '폰 설정 따라가기']].map(([k, v]) => `<button class="chip" data-mode="${k}" aria-pressed="${SET.mode === k}" ${SET.theme === 'night' ? 'disabled' : ''}>${v}</button>`).join('')}</div>
   ${SET.theme === 'night' ? '<p class="how">나이트 매치 테마는 늘 어두운 화면이에요.</p>' : ''}
   <h2>글꼴</h2>
-  ${FONTS.map((f) => `<button class="swatch" data-ft="${f.id}" aria-pressed="${SET.font === f.id}"><span><b style="font-family:${esc(f.family)},'Noto Sans KR'">${f.name}</b> <span class="muted">${f.note}</span><br><span style="font-family:${esc(f.family)},'Noto Sans KR';font-size:18px">${FONT_SAMPLE}</span></span></button>`).join('')}
+  <div class="thgrid" role="group" aria-label="글꼴">${FONTS.map((f) => `<button class="thpick" data-ft="${f.id}" aria-pressed="${SET.font === f.id}" title="${esc(f.note)}"><span class="fsm" aria-hidden="true" style="font-family:${esc(f.family)},'Noto Sans KR'">가Aa</span><span>${SET.font === f.id ? '✓ ' : ''}${f.name}</span></button>`).join('')}</div>
+  ${(() => { const cf = FONTS.find((f) => f.id === SET.font) || FONTS[0]; return `<p class="how" style="margin:4px 0 0">${esc(cf.note)} · <span style="font-family:${esc(cf.family)},'Noto Sans KR';font-size:15px;color:var(--ink)">${FONT_SAMPLE}</span></p>`; })()}
   <h2>글자 크기</h2>
   <div class="row" role="group" aria-label="글자 크기">${[['s', '작게'], ['m', '보통'], ['l', '크게'], ['xl', '아주 크게']].map(([k, v]) => `<button class="chip" data-size="${k}" aria-pressed="${SET.size === k}">${v}</button>`).join('')}</div>
   <h2>계정</h2>

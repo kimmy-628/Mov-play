@@ -103,6 +103,7 @@ mark.key{background:var(--lime);color:var(--on-lime);font-weight:700;padding:1px
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
 .stat b{display:block;font:italic 800 28px/1.1 Archivo,"Noto Sans KR"}
 .stat span{font-size:12px;color:var(--dim)}
+button.stat{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer}button.stat[aria-expanded=true]{border-color:var(--lime);box-shadow:inset 0 0 0 2px var(--lime)}.slist{padding:2px 14px;margin:8px 0}.slist .sm2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:13px;font-weight:400;color:var(--dim);margin-top:2px}
 .stat.hi{background:var(--top);border-color:var(--top);color:#F4F3EE}.stat.hi b{color:var(--lime)}.stat.hi span{color:#A6ABB3}
 /* 대회 */
 .tcard .d{font:italic 800 14px Archivo;color:var(--dim)}
@@ -503,6 +504,7 @@ function renderSettings() {
   document.querySelectorAll('[data-mode]').forEach((b) => (b.onclick = () => { SET.mode = b.dataset.mode; saveSet(); renderSettings(); }));
   document.querySelectorAll('[data-size]').forEach((b) => (b.onclick = () => { SET.size = b.dataset.size; saveSet(); renderSettings(); }));
   if ($('#sEmail') && window.MOVPLAY) window.MOVPLAY.email().then((m) => { if ($('#sEmail')) $('#sEmail').textContent = m; });
+  if ($('#sBirth') && window.MOVPLAY && window.MOVPLAY.birth) window.MOVPLAY.birth().then((b) => { if ($('#sBirth')) $('#sBirth').textContent = b || '아직 안 적었어요'; }, () => {});
   $('#sReset').onclick = () => { Object.assign(SET, SET_DEF); saveSet(); renderSettings(); toast('처음대로 돌렸어요'); };
   FONTS.forEach((f) => { if (f.css && !document.querySelector(`link[data-font="${f.id}"]`)) { const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = f.css; l.dataset.font = f.id; document.head.appendChild(l); } });   // 미리보기용
 }
@@ -593,10 +595,11 @@ function partnerOptions(sel, { withNew = true, keys = null } = {}) {
 }
 
 /* ================= 화면 전환 ================= */
-const ROUTES = { cat: renderCatalog, apply: renderApplyList, set: renderSettings, home: renderHome, t: renderTList, td: renderTDetail, find: renderFind, rules: renderRules, crew: renderCrew, f: renderFriend, g: renderGuest, me: renderMe, reads: renderReads, join: renderJoin, fixes: renderFixes };
-const NAVOF = { cat: 'apply', apply: 'apply', set: 'none', home: 'home', t: 't', td: 't', find: 'apply', rules: 'apply', crew: 'crew', f: 'crew', g: 'crew', me: 'none', reads: 'none', join: 'none', fixes: 'none' };
+const ROUTES = { cat: renderCatalog, apply: renderApplyList, set: renderSettings, home: renderHome, t: renderTList, td: renderTDetail, find: renderFind, rules: renderRules, crew: renderCrew, f: renderFriend, g: renderGuest, me: renderMe, reads: renderReads, join: renderJoin, fixes: renderFixes, members: renderMembers };
+const NAVOF = { cat: 'apply', apply: 'apply', set: 'none', home: 'home', t: 't', td: 't', find: 'apply', rules: 'apply', crew: 'crew', f: 'crew', g: 'crew', me: 'none', reads: 'none', join: 'none', fixes: 'none', members: 'none' };
 let lastHash = null;
 function route(force) {
+  if (window.__left) return;
   if (!ME || !ST.loaded.P || !ST.loaded.M) return;
   if (!profile(ME)) return renderOnboard();
   const h = (location.hash || '#home').slice(1);
@@ -674,6 +677,17 @@ function homeTabs(ups, mine, waiting) {
   ${open ? `<div class="hlist">${body}</div>` : '<p class="how" style="margin:0 0 6px">눌러서 대회 목록을 펼쳐요.</p>'}`;
 }
 let HTAB = '';   // 앱을 열 때마다 접힌 상태로 시작
+/* 홈 기록 숫자를 누르면: 대회마다 종목·급수·결과·파트너를 한두 줄로 */
+let STAB = '';
+function statList(k, yr, es) {
+  const MED = { 1: '🥇', 2: '🥈', 3: '🥉' };
+  let groups = yr.slice().sort(sortDesc).map((t) => ({ t, es: es.filter((x) => x.t.id === t.id).map((x) => x.e) }));
+  if (k === 'med') groups = groups.map((g) => ({ ...g, es: g.es.filter((e) => RES[e.result] && RES[e.result] <= 3) })).filter((g) => g.es.length);
+  if (k === 'wl') groups = groups.map((g) => ({ ...g, es: g.es.filter((e) => (e.matches || []).length) })).filter((g) => g.es.length);
+  const line = (e) => { const pt = (e.players || []).filter((p) => p.uid !== ME).map(nameOf).join('·'), r = RES[e.result]; return `${r && r <= 3 ? MED[r] + ' ' : ''}${EVENT[e.event] || e.event} ${e.grade} ${RESULT_ALL[e.result] || '결과 전'}${pt ? ` w.${pt}` : ''}${k === 'wl' && recordText(e) ? ' · ' + recordText(e) : ''}`; };
+  if (!groups.length) return `<p class="muted" style="margin:8px 0 0">${k === 'med' ? '이 해에 입상한 대회가 없어요.' : k === 'wl' ? '경기 점수를 적은 대회가 없어요.' : '이 해에 나간 대회가 없어요.'}</p>`;
+  return `<div class="card slist">${groups.map(({ t, es: list }) => `<a class="clrow" href="#td-${esc(t.id)}"><span class="cdt">${esc(t.start.slice(5).replace('-', '.'))}</span><span class="cnm">${esc(t.name)}<span class="sm2">${esc(list.length ? list.map(line).join(' / ') : '고른 종목 없음')}</span></span><span aria-hidden="true" class="muted">›</span></a>`).join('')}</div>`;
+}
 /* 오늘의 한마디 — 날짜(한국 시간)마다 하나씩 바뀌어요 */
 const DAILY = ['오늘의 운세: 백핸드 클리어가 끝까지 날아가는 날 🍀', '첫 서브는 짧고 낮게. 오늘 시작이 좋아요', '스텝 한 번 더 밟으면 셔틀이 내 편이 돼요', '오늘의 운세: 네트 앞 행운. 헤어핀이 붙어요', '진 경기는 회고 한 줄로 바꾸면 이긴 거예요', '스매시보다 다음 준비 자세가 점수를 만들어요', '오늘의 운세: 파트너와 호흡 최고! 콜을 크게', '라켓은 먼저 들고, 발은 먼저 움직이기 💪', '어제보다 한 랠리 더 길게 버티면 충분해요', '오늘의 운세: 드라이브 싸움에서 이기는 날', '물 자주 마시기. 셔틀보다 내 몸이 먼저예요', '리시브는 낮게, 마음은 높게', '오늘의 운세: 엔드라인 아슬아슬, 전부 인! 🏸', '포인트 하나하나에 "좋아!" 한 번씩', '푸시는 짧게 끊고, 바로 라켓 세우기', '오늘의 운세: 상대 실수가 많이 나오는 날', '몸 풀기 5분이 부상 없는 한 시즌을 만들어요', '급수는 숫자일 뿐, 오늘 한 게임이 진짜 실력', '오늘의 운세: 로브가 딱 뒤 라인에 떨어져요', '실수한 다음 공이 제일 중요해요. 바로 털기', '파트너가 실수하면 먼저 "괜찮아!" 해 주기', '오늘의 운세: 서브 폴트 없는 깔끔한 하루', '셔틀 아래로 빨리 들어가면 다 쉬워져요', '오늘도 코트 위에서 MoV! 즐겁게 치는 사람이 이겨요', '오늘의 운세: 듀스에서 강한 날. 마지막까지 집중', '그립은 가볍게, 임팩트만 꽉', '연습 노트 한 줄이 다음 대회 메달이 돼요', '오늘의 운세: 크루가 응원을 보내 줄 거예요 ❤️', '수비는 버티면 기회가 와요. 한 번 더 넘기기', '쉬는 날도 훈련이에요. 푹 자고 내일 다시'];
 const dailyLine = () => DAILY[Math.floor(Date.parse(todayStr()) / 864e5) % DAILY.length];
@@ -700,12 +714,14 @@ function renderHome() {
   <div class="between"><h2 class="xh2"><span class="em">🏸</span>내 대회</h2><button class="btn sm lime" id="hNew">+ 새 대회</button></div>
   ${homeTabs(ups, mine, waiting)}
   <div class="between"><h2 class="xh2"><span class="em">📊</span>${year}년 기록</h2><select id="hY" style="width:auto;min-height:36px;padding:4px 8px">${years.map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
-  <div class="stats"><div class="stat hi"><b>${yr.length}</b><span>출전 대회</span></div><div class="stat"><b>${medals[1] + medals[2] + medals[3]}</b><span>입상 (🥇${medals[1]} 🥈${medals[2]} 🥉${medals[3]})</span></div><div class="stat"><b>${w + l ? Math.floor((w * 100) / (w + l)) + '%' : '—'}</b><span>${w}승 ${l}패</span></div></div>
+  <div class="stats"><button type="button" class="stat hi" data-stab="all" aria-expanded="${STAB === 'all'}"><b>${yr.length}</b><span>출전 대회</span></button><button type="button" class="stat" data-stab="med" aria-expanded="${STAB === 'med'}"><b>${medals[1] + medals[2] + medals[3]}</b><span>입상 (🥇${medals[1]} 🥈${medals[2]} 🥉${medals[3]})</span></button><button type="button" class="stat" data-stab="wl" aria-expanded="${STAB === 'wl'}"><b>${w + l ? Math.floor((w * 100) / (w + l)) + '%' : '—'}</b><span>${w}승 ${l}패</span></button></div>
+  ${STAB ? statList(STAB, yr, es) : '<p class="how" style="margin:6px 0 0">숫자를 누르면 대회별로 펼쳐 봐요.</p>'}
   <button type="button" class="card between" id="hFee" style="display:flex;color:inherit" aria-label="참가비 대회별로 보고 고치기"><span class="muted">참가비 합계 (나만 보임)</span><span class="row" style="gap:8px;flex-wrap:nowrap"><b>${won(fee)}</b><span aria-hidden="true">›</span></span></button>
   ${notesBoard(mine)}`;
   $('#hNew').onclick = () => editTourney(null, { plan: true });
   if ($('#hQuick')) $('#hQuick').onclick = () => quickRecord();
   $('#hFee').onclick = () => feeSheet(es, year);
+  document.querySelectorAll('[data-stab]').forEach((b) => (b.onclick = () => { STAB = STAB === b.dataset.stab ? '' : b.dataset.stab; renderHome(); }));
   document.querySelectorAll('[data-htab]').forEach((b) => (b.onclick = () => { HTAB = HTAB === b.dataset.htab ? '' : b.dataset.htab; renderHome(); }));
   wireAsks(asks);
   if ($('#seenAll')) $('#seenAll').onclick = () => { UI.seen = { ...(UI.seen || {}), ...Object.fromEntries(fnew.map((t) => [t.id, 1])) }; saveUI(); renderHome(); };
@@ -911,23 +927,26 @@ function tCard(t, who, ev) {
 
 /* ================= 대회 목록 · 상세 ================= */
 let TOPEN = false;   // 출전 기록은 눌러야 펼쳐져요
+let RNGOPEN = false;   // 출전 기록 기간 고르기 창
 function renderTList() {
   const tab = UI.tTab || 'mine', view = UI.tView || 'list', today = todayStr();
   const frs = tab === 'friends' ? friendIds() : [], frPick = frs.includes(UI.tFr) ? UI.tFr : '';
   const list = tab === 'mine' ? tourneysOf({ uid: ME }) : frPick ? tourneysOf({ uid: frPick }) : liveT().filter((t) => !tourneysOf({ uid: ME }).includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid))));
   const cardWho = tab === 'mine' ? null : frPick ? { uid: frPick } : 'crew';
   const past0 = list.filter((t) => !(!t.entries.some((e) => hasPlayer(e, { uid: ME })) && tab === 'mine'));
-  const up = list.filter((t) => (t.end || t.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1)), past = past0.filter((t) => (t.end || t.start) < today).sort(sortDesc);
+  const allPast = allPast.filter(inR).sort(sortDesc), rMin = allPast.length ? allPast[allPast.length - 1].start.slice(0, 7) : '', rMax = allPast.length ? allPast[0].start.slice(0, 7) : '';
+  const rFrom = UI.tFrom || '', rTo = UI.tTo || '', inR = (t) => (!rFrom || t.start.slice(0, 7) >= rFrom) && (!rTo || t.start.slice(0, 7) <= rTo);
+  const up = list.filter((t) => (t.end || t.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1)), past = allPast.filter(inR).sort(sortDesc);
   const focus = (t) => t.entries.filter((e) => (tab === 'mine' ? hasPlayer(e, { uid: ME }) : frPick ? hasPlayer(e, { uid: frPick }) : true));
   const evs = ['WD', 'MD', 'XD', 'SG'].filter((k) => past.some((t) => focus(t).some((e) => e.event === k)));
   const ev = evs.includes(UI.tEv) ? UI.tEv : '';
   const pastAll = past.length;
   if (ev) past.splice(0, past.length, ...past.filter((t) => focus(t).some((e) => e.event === ev)));
   const fe = (t) => focus(t).filter((e) => !ev || e.event === ev);
-  const evN = (k) => past0.filter((t) => (t.end || t.start) < today).reduce((n, t) => n + focus(t).filter((e) => e.event === k).length, 0);
-  const evMed = (k) => past0.filter((t) => (t.end || t.start) < today).reduce((n, t) => n + focus(t).filter((e) => e.event === k && RES[e.result] && RES[e.result] <= 3).length, 0);
+  const evN = (k) => allPast.filter(inR).reduce((n, t) => n + focus(t).filter((e) => e.event === k).length, 0);
+  const evMed = (k) => allPast.filter(inR).reduce((n, t) => n + focus(t).filter((e) => e.event === k && RES[e.result] && RES[e.result] <= 3).length, 0);
   const medals = past.reduce((n, t) => n + fe(t).filter((e) => RES[e.result] && RES[e.result] <= 3).length, 0);
-  const span = past.length ? `${past[past.length - 1].start.slice(0, 7).replace('-', '.')} ~ ${past[0].start.slice(0, 7).replace('-', '.')}` : '';
+  const span = rFrom || rTo ? `${(rFrom || rMin).replace('-', '.')} ~ ${(rTo || rMax).replace('-', '.')}` : past.length ? `${past[past.length - 1].start.slice(0, 7).replace('-', '.')} ~ ${past[0].start.slice(0, 7).replace('-', '.')}` : '';
   $('#view').innerHTML = `<div class="between"><h1 class="xh1"><span class="en">RECORD</span></h1><div class="row" style="justify-content:flex-end"><button class="btn ghost sm" id="lAdd">+ 레슨·연습</button><button class="btn ghost sm" id="tAdd">+ 지난 대회 기록</button></div></div>
   <div class="seg" role="group" aria-label="보기"><button data-tab="mine" aria-pressed="${tab === 'mine'}">내 대회</button><button data-tab="friends" aria-pressed="${tab === 'friends'}">크루 대회</button></div>
   ${tab === 'friends' && !friendIds().length ? '<p class="muted">아직 크루가 없어요. <a href="#crew">크루 탭</a>에서 초대 코드로 연결해 보세요.</p>' : ''}
@@ -937,7 +956,7 @@ function renderTList() {
   ${up.length && tab === 'mine' ? `<a class="card between" href="#apply"><span>다가오는 대회 ${up.length}개는 <b>신청</b> 탭에 있어요</span><span aria-hidden="true">›</span></a>` : up.length ? `<h2 class="xh2"><span class="em">📅</span>다가오는 대회 <span class="cnt">${up.length}</span></h2>${up.map((t) => tCard(t, cardWho)).join('')}` : ''}
   <h2 class="xh2"><span class="em">🏆</span>출전 기록 <span class="cnt">${past.length}</span></h2>
   ${evs.length > 1 ? `<div class="row" style="margin:0 0 8px" role="group" aria-label="종목별로 보기"><button class="chip" data-tev="" aria-pressed="${!ev}">전체 <span class="muted" style="color:inherit">${pastAll}</span></button>${evs.map((k) => `<button class="chip" data-tev="${k}" aria-pressed="${ev === k}">${EVENT[k]} <span class="muted" style="color:inherit">${evN(k)}${evMed(k) ? ` · 🏅${evMed(k)}` : ''}</span></button>`).join('')}</div>` : ''}
-  ${past.length ? `<p class="muted" style="margin:-4px 0 6px">${ev ? `${EVENT[ev]} ${past.reduce((n, t) => n + fe(t).length, 0)}경기 · ` : ''}${esc(span)} · 입상 ${medals}회</p>` : ''}
+  ${allPast.length ? `<p class="muted" style="margin:-4px 0 6px">${ev ? `${EVENT[ev]} ${past.reduce((n, t) => n + fe(t).length, 0)}경기 · ` : ''}<button type="button" class="chip" id="rngT" aria-expanded="${RNGOPEN}" aria-pressed="${!!(rFrom || rTo)}" aria-label="기간 고르기" style="min-height:30px;padding:2px 10px;font-size:13px">${esc(span || '기간')} ▾</button> · 입상 ${medals}회</p>${RNGOPEN ? `<div class="card" style="margin:0 0 8px;padding:10px 12px"><div class="grid2"><label class="f">부터<input type="month" id="rngF" value="${esc(rFrom || rMin)}"></label><label class="f">까지<input type="month" id="rngTo" value="${esc(rTo || rMax)}"></label></div><div class="between" style="margin-top:8px"><span class="how">처음엔 첫 대회부터 마지막 대회까지 보여요.</span><button type="button" class="btn sm ghost" id="rngAll">전체 기간</button></div></div>` : ''}` : ''}
   ${past.length ? `<button type="button" class="btn ghost tbar" data-pastt aria-expanded="${TOPEN}">${TOPEN ? '접기 ▴' : `대회 ${past.length}개 모두 보기 ▾`}</button>${TOPEN ? past.map((t) => tCard(t, cardWho, ev)).join('') + (past.length > 3 ? '<button type="button" class="btn ghost tbar" data-pastt aria-expanded="true">접기 ▴</button>' : '') : ''}` : '<p class="muted">기록이 없어요.</p>'}`}`;
   document.querySelectorAll('[data-tev]').forEach((b) => (b.onclick = () => { UI.tEv = b.dataset.tev; TOPEN = true; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-pastt]').forEach((b) => (b.onclick = () => { TOPEN = !TOPEN; renderTList(); if (!TOPEN) document.querySelector('[data-pastt]')?.scrollIntoView({ block: 'center' }); }));
@@ -947,6 +966,10 @@ function renderTList() {
   document.querySelectorAll('[data-cy]').forEach((b) => (b.onclick = () => { UI.calYear = +b.dataset.cy; saveUI(); renderTList(); }));
   document.querySelectorAll('[data-cm]').forEach((b) => (b.onclick = () => { UI.calMonth = b.dataset.cm || null; if (UI.calMonth) UI.calYear = +UI.calMonth.slice(0, 4); saveUI(); renderTList(); }));
   document.querySelectorAll('[data-cz]').forEach((b) => (b.onclick = () => { UI.calZoom = Math.max(0, Math.min(CZ.length - 1, czi() + +b.dataset.cz)); saveUI(); renderTList(); }));
+  if ($('#rngT')) $('#rngT').onclick = () => { RNGOPEN = !RNGOPEN; renderTList(); };
+  const setRng = () => { let f = $('#rngF').value, t2 = $('#rngTo').value; if (f && t2 && f > t2) [f, t2] = [t2, f]; UI.tFrom = f && f !== rMin ? f : ''; UI.tTo = t2 && t2 !== rMax ? t2 : ''; saveUI(); renderTList(); };
+  if ($('#rngF')) { $('#rngF').onchange = setRng; $('#rngTo').onchange = setRng; }
+  if ($('#rngAll')) $('#rngAll').onclick = () => { UI.tFrom = ''; UI.tTo = ''; RNGOPEN = false; saveUI(); renderTList(); };
   $('#tAdd').onclick = () => quickRecord();
   $('#lAdd').onclick = () => editLesson(null);
   document.querySelectorAll('[data-ls]').forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); editLesson(lessons().find((x) => x.id === b.dataset.ls)); }));
@@ -1792,7 +1815,7 @@ function renderApplyDetail(t) {
   <p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} · <b style="color:var(--ink)">${dDay(t.start)}</b>${t.level ? ' · ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
   <p class="muted">${[regionLabel(t), t.place, t.host].filter(Boolean).map(esc).join(' · ')}</p>
   ${t.memo ? `<div class="unsure" style="white-space:pre-line"><b>📌 관리자 안내</b><br>${esc(t.memo)}</div>` : ''}
-  ${watching ? '<div class="row" style="justify-content:flex-end;margin:-6px 0 8px"><button type="button" class="heart big" id="unwatchMe" aria-pressed="true" aria-label="찜 풀기">♥ <span>찜함</span></button></div>' : ''}
+  ${watching ? '<div class="row" style="justify-content:flex-end;margin:-6px 0 8px"><button type="button" class="heart big" id="unwatchMe" aria-pressed="true" aria-label="찜 풀기" title="찜 풀기">♥</button></div>' : ''}
   ${!watching ? '<div class="card between" style="border-color:var(--lime)"><span>이 대회에 나갈 생각이면 <b>찜</b>해 두세요. 대회 탭과 홈의 찜한 대회에 보여요.</span><button class="btn lime sm" id="watchMe">♡ 찜하기</button></div>' : ''}
   ${infoStatusCard(t)}
   <div class="card">
@@ -2387,15 +2410,63 @@ async function renderJoin(keep) {
 document.addEventListener('click', async (ev) => {
   const b = ev.target.closest('[data-act]'); if (!b) return;
   if (b.dataset.act === 'beAdmin') { if (await put('config/app', { admins: [ME] })) toast('관리자가 됐어요'); }
+  if (b.dataset.act === 'birth') { const cur = await window.MOVPLAY.birth(); modal(`<h2 style="margin-top:0">생년월일</h2><p class="muted">대회 연령대 확인용이에요. 나와 관리자만 볼 수 있어요.</p><label class="f">생년월일<input type="date" id="bIn" min="1930-01-01" max="${todayStr()}" value="${esc(cur)}"></label>`, async (d) => { const v = d.querySelector('#bIn').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return '생년월일을 골라 주세요'; await window.MOVPLAY.setBirth(v); await syncJoin(); toast('저장했어요'); renderSettings(); return true; }, '저장'); }
+  if (b.dataset.act === 'pw') modal('<h2 style="margin-top:0">비밀번호 바꾸기</h2><p class="muted">새 비밀번호 (6자 이상)</p><label class="f">새 비밀번호<input type="password" id="pwIn" minlength="6" autocomplete="new-password"></label>', async (d) => { const v = d.querySelector('#pwIn').value; if (v.length < 6) return '6자 이상이어야 해요'; try { await window.MOVPLAY.setPassword(v); } catch (e) { return e.message || '바꾸지 못했어요'; } toast('비밀번호를 바꿨어요'); return true; }, '바꾸기');
+  if (b.dataset.act === 'leave') modal(`<h2 style="margin-top:0">회원 탈퇴</h2><p class="muted">탈퇴하면 되돌릴 수 없어요.</p><ul class="muted" style="padding-left:18px;line-height:1.7"><li>내 대회 기록 · 참가비 · 회고 · 연습 노트 · 크루 연결이 지워져요</li><li>크루와 같이 나간 종목은 크루 기록에 <b>'탈퇴한 사용자'</b>로 남아요</li><li>로그인 계정도 지워져요</li></ul><label class="f">확인을 위해 <b>탈퇴</b>라고 적어 주세요<input id="lvIn" autocomplete="off"></label>`, async (d) => {
+    if (d.querySelector('#lvIn').value.trim() !== '탈퇴') return "'탈퇴'라고 적어 주세요";
+    const gone = await withdraw(); window.__left = true; document.body.innerHTML = `<div style="max-width:420px;margin:80px auto;padding:0 20px;font-family:system-ui"><h1>탈퇴했어요</h1><p>${gone ? '계정과 기록이 모두 지워졌어요.' : '기록은 지워졌고, 로그인 계정은 관리자가 곧 지워요.'} 그동안 MoV-play를 써 주셔서 고마워요 🏸</p></div>`; return true;
+  }, '탈퇴하기', '그만두기');
   if (b.dataset.act === 'signOut') modal('<h2 style="margin-top:0">로그아웃할까요?</h2><p class="muted">기록은 계정에 그대로 있어요.</p>', async () => { await window.MOVPLAY.signOut(); return true; }, '로그아웃');
 });
+// 가입 정보(이메일·생년월일)는 관리자만 보는 칸(reads/join-<내 id>)에 남겨요. 다른 사용자는 못 봐요
+async function syncJoin() {
+  try {
+    const em = await window.MOVPLAY.email(), birth = window.MOVPLAY.birth ? await window.MOVPLAY.birth() : '';
+    if (!em) return; const prev = await DB.doc('reads/join-' + ME).get(), pv = prev.exists ? prev.data() : {};
+    if (pv.kind === 'leave') return;
+    await DB.doc('reads/join-' + ME).set({ kind: 'join', email: String(em).toLowerCase(), birth: birth || pv.birth || '', name: profile(ME).name || pv.name || '', first: pv.first || pv.at || new Date().toISOString(), at: new Date().toISOString() });
+  } catch (e) {}
+}
+// 회원 탈퇴: 대회 기록에서 나를 빼고(크루와 같이 나간 종목은 '탈퇴한 사용자'로), 내 문서를 지운 뒤 로그인 계정을 지워요
+async function withdraw() {
+  const mineT = Object.values(ST.T).filter((t) => (t.entries || []).some((e) => e.players.some((p) => p.uid === ME)) || (t.watch || []).includes(ME) || (t.go || []).includes(ME) || t.by === ME);
+  for (const t of mineT) {
+    await patchT(t.id, (x) => {
+      x.entries = (x.entries || []).flatMap((e) => { if (!e.players.some((p) => p.uid === ME)) return [e]; if (!e.players.some((p) => p.uid && p.uid !== ME)) return []; return [{ ...e, players: e.players.map((p) => (p.uid === ME ? { name: '탈퇴한 사용자' } : p)), ok: (e.ok || []).filter((u) => u !== ME), by: e.by === ME ? null : e.by }]; });
+      x.watch = (x.watch || []).filter((u) => u !== ME); x.go = (x.go || []).filter((u) => u !== ME); x.people = peopleOf(x.entries);
+      if (x.by === ME && !x.entries.length && !x.rb) { x.deleted = true; }
+      x.updated = new Date().toISOString();
+    });
+  }
+  const em = await window.MOVPLAY.email();
+  await DB.doc('reads/join-' + ME).set({ kind: 'leave', email: String(em || '').toLowerCase(), at: new Date().toISOString() }).catch(() => {});
+  return window.MOVPLAY.deleteMe();
+}
+function renderMembers() {
+  if (!isAdmin()) { $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><p class="muted">관리자만 볼 수 있어요.</p>'; return; }
+  $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><h1>회원 관리</h1><p class="muted">불러오는 중…</p>';
+  const unsub = DB.collection('reads').onSnapshot((snap) => {
+    unsub && unsub();
+    const rows = snap.docs.map((d) => ({ id: d.id, ...d.data() })).filter((v) => v.kind === 'join' || v.kind === 'leave');
+    const lv = rows.filter((r) => r.kind === 'leave' && !r.done), js = rows.filter((r) => r.kind === 'join').sort((a, b) => String(b.first || b.at).localeCompare(String(a.first || a.at)));
+    const age = (b) => { if (!/^\d{4}-/.test(b || '')) return ''; return ` · ${new Date().getFullYear() - +b.slice(0, 4)}세(연 나이)`; };
+    if (location.hash !== '#members') return;
+    $('#view').innerHTML = `<p><a href="#set">← 설정</a></p><h1>회원 관리</h1><p class="sub">가입 ${js.length}명. 이메일·생년월일은 관리자만 봐요.</p>
+    ${lv.length ? `<h2>탈퇴 요청 <span class="nbadge">${lv.length}</span></h2><p class="how">앱에서 기록은 이미 지워졌어요. Supabase → Authentication → Users에서 이 이메일 계정을 지우고 '처리함'을 눌러 주세요. (계정 자동 삭제 함수를 넣어 두면 이 단계가 필요 없어요)</p>${lv.map((r) => `<div class="card between"><span><b>${esc(r.email)}</b><br><span class="muted">${esc(String(r.at || '').slice(0, 10))} 탈퇴</span></span><button class="btn sm ghost" data-lvdone="${esc(r.id)}">처리함</button></div>`).join('')}` : ''}
+    <h2>가입한 사람</h2>${js.map((r) => `<div class="card" style="padding:12px 16px"><div class="between"><b>${esc(r.name || '(이름 전)')}</b><span class="muted">${esc(String(r.first || r.at || '').slice(0, 10))}</span></div><div class="muted">${esc(r.email)} · ${r.birth ? esc(r.birth) + esc(age(r.birth)) : '<span style="color:var(--warn)">생년월일 없음</span>'}</div></div>`).join('') || '<p class="muted">아직 없어요.</p>'}`;
+    document.querySelectorAll('[data-lvdone]').forEach((b) => (b.onclick = async () => { const p = 'reads/' + b.dataset.lvdone, d0 = await DB.doc(p).get(); await DB.doc(p).set({ ...(d0.data() || {}), done: true }); toast('처리했어요'); renderMembers(); }));
+  }, () => { $('#view').innerHTML = '<p><a href="#set">← 설정</a></p><p class="muted">불러오지 못했어요.</p>'; });
+}
 function settingsExtra() {
   if (LOCAL) return '<div class="card"><b>체험 모드</b><p class="muted" style="margin:4px 0 0">지금은 이 기기에만 저장돼요. 크루 연결·요강 읽기 부탁은 로그인한 앱에서 써요.</p></div>';
   const n = waitReads().length, noAdmin = !(ST.CFG.admins || []).length;
   const fxn = fixN();
   return `${isAdmin() ? `<a class="card between${fxn ? ' acard' : ''}" href="#fixes"><span><b>고쳐 달라는 의견</b> ${fxn ? `<span class="nbadge">${fxn}</span>` : ''}<br><span class="muted">${fxn ? fxn + '개 기다리는 중' : '기다리는 의견 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a>` : ''}${isAdmin() ? `<a class="card between${n ? ' acard' : ''}" href="#reads"><span><b>요강 읽기 대기</b> ${n ? `<span class="nbadge">${n}</span>` : ''}<br><span class="muted">${n ? n + '개 기다리는 중' : '기다리는 요청 없음'} · 관리자</span></span><span aria-hidden="true">›</span></a><a class="card between${WAITN ? ' acard' : ''}" href="#join"><span><b>예비 사용자 신청</b> <span class="nbadge" data-waitn ${WAITN ? '' : 'hidden'}>${WAITN}</span><br><span class="muted" data-waitsub>${WAITN ? `대기 ${WAITN}명 · 관리자` : '신청 폼으로 들어온 사람 · 관리자'}</span></span><span aria-hidden="true">›</span></a>` : ''}
   ${noAdmin ? '<div class="card"><b>관리자가 아직 없어요</b><p class="muted" style="margin:4px 0 8px">처음 한 번, 앱을 만든 사람이 눌러 주세요. 요강 읽기 요청을 받고 대회 정보를 확인해요.</p><button class="btn sm lime" data-act="beAdmin">내가 관리자 하기</button></div>' : ''}
-  <div class="card between"><span><b>로그인</b><br><span class="muted" id="sEmail">…</span></span><button class="btn sm ghost" data-act="signOut">로그아웃</button></div>`;
+  ${isAdmin() ? '<a class="card between" href="#members"><span><b>회원 관리</b><br><span class="muted">가입한 사람 · 생년월일 · 탈퇴 요청 · 관리자</span></span><span aria-hidden="true">›</span></a>' : ''}
+  <div class="card"><div class="between"><span><b>로그인</b><br><span class="muted" id="sEmail">…</span></span><button class="btn sm ghost" data-act="signOut">로그아웃</button></div>
+    <div class="between" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line)"><span><b>생년월일</b> <span class="muted" style="font-size:12px">나와 관리자만 봐요</span><br><span class="muted" id="sBirth">…</span></span><button class="btn sm ghost" data-act="birth">고치기</button></div>
+    <div class="row" style="margin-top:10px;padding-top:10px;border-top:1px solid var(--line);gap:14px"><button class="btn xs ghost" data-act="pw">비밀번호 바꾸기</button><button class="btn xs ghost" data-act="leave" style="color:var(--bad)">회원 탈퇴</button></div></div>`;
 }
 const aiErr = (e) => (e && e.code === 'not_granted' ? 'AI 사용이 허락되지 않았어요. 직접 입력해 주세요.' : e && e.code === 'rate_limited' ? '잠시 뒤에 다시 해 주세요.' : `읽지 못했어요 (${(e && e.message) || e}). 다시 하거나 직접 입력해 주세요.`);
 /* 사진·PDF → AI 에 보낼 이미지 목록. PDF 는 브라우저에서 쪽마다 그림으로 바꿔요 (pdf.js) */
@@ -2812,7 +2883,7 @@ async function importOwd(x, meOwd, map) {
   col('rulebooks', 'R', (ds) => { ST.R = ds.filter((d) => d && d.id && d.rules); });
   DB.collection('reads').onSnapshot((snap) => { ST.Q = Object.fromEntries(snap.docs.map((x) => [x.id, clone(x.data())]).filter(([, v]) => v && v.id)); ST.JOIN = new Set(snap.docs.map((x) => x.data()).filter((v) => v && v.kind === 'join' && v.email).map((v) => String(v.email).toLowerCase())); reroute(); }, () => {});
   // 가입 확인용: 내 이메일을 관리자만 볼 수 있는 칸에 남겨요 (다른 사용자는 못 봐요). 예비사용자 목록이 이걸로 '가입함'을 알아채요
-  if (!LOCAL && user && typeof user.email === 'function') user.email().then((em) => { if (em) DB.doc('reads/join-' + ME).set({ kind: 'join', email: String(em).toLowerCase(), at: new Date().toISOString() }).catch(() => {}); }, () => {});
+  if (!LOCAL && user && typeof user.email === 'function') syncJoin();
   DB.collection('config').onSnapshot((snap) => { const c = snap.docs.find((x) => x.id === 'app'); ST.CFG = { admins: [], ...(c ? clone(c.data()) : {}) }; reroute(); }, () => {});
   col(privPath(), 'M', (ds, docs) => { ST.PRIV = {}; ST.meDoc = null; docs.forEach((d, i) => { if (d.id === 'me') ST.meDoc = ds[i]; else if (d.id.startsWith('p-')) ST.PRIV[d.id.slice(2)] = ds[i]; }); if (ST.meDoc) ST.meDoc.guests = ST.meDoc.guests || []; });
 })();
