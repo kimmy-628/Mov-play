@@ -181,3 +181,16 @@ where lower(u.email) = lower(w.email) and w.status in ('wait', 'invited')
   and exists (select 1 from public.movplay_docs d where d.owner = u.id);
 
 notify pgrst, 'reload schema';
+
+-- ── 회원 탈퇴: 로그인 계정까지 바로 지우기 (앱의 '회원 탈퇴'가 부름) ─────────
+create or replace function public.movplay_delete_me() returns void
+language plpgsql security definer set search_path = public, auth as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  delete from public.movplay_docs where owner = auth.uid() and col not in ('tourneys', 'rulebooks', 'reads');
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.movplay_delete_me() from public, anon;
+grant execute on function public.movplay_delete_me() to authenticated;
+notify pgrst, 'reload schema';

@@ -38,7 +38,8 @@
       document.body.appendChild(box);
       const T = {
         in: ['로그인', '대회 기록과 출전 가능 급수를 어느 기기에서나 같이 봐요.'],
-        up: ['가입하기', '이메일과 비밀번호만 있으면 돼요. 이름·성별은 다음 화면에서 적어요.'],
+        up: ['가입하기', '이메일·비밀번호·생년월일을 적어 주세요. 이름·성별은 다음 화면에서 적어요.'],
+        findid: ['아이디 찾기', 'MoV-play의 아이디는 가입할 때 쓴 이메일이에요.'],
         reset: ['비밀번호 찾기', '가입한 이메일로 새 비밀번호를 정하는 링크를 보내요.'],
         newpw: ['새 비밀번호', '앞으로 쓸 비밀번호를 정해 주세요.'],
       };
@@ -48,12 +49,14 @@
           <p style="font:800 italic 28px/1 Archivo;color:var(--ink);margin:0 0 18px">MoV<span style="color:var(--lime);-webkit-text-stroke:1px var(--ink)">-play</span></p>
           <h1>${h}</h1><p class="sub">${sub}</p>
           <form class="card" id="auF" novalidate>
-            ${mode !== 'newpw' ? '<label class="f">이메일<input id="auE" type="email" autocomplete="email" inputmode="email" required></label>' : ''}
-            ${mode !== 'reset' ? `<label class="f" style="margin-top:8px">비밀번호${mode === 'in' ? '' : ' (6자 이상)'}<input id="auP" type="password" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="6" required></label>` : ''}
-            <div class="row" style="margin-top:12px"><button class="btn lime" type="submit" id="auGo">${{ in: '로그인', up: '가입하기', reset: '링크 보내기', newpw: '바꾸기' }[mode]}</button></div>
+            ${mode !== 'newpw' && mode !== 'findid' ? '<label class="f">이메일<input id="auE" type="email" autocomplete="email" inputmode="email" required></label>' : ''}
+            ${mode === 'findid' ? `<div class="how" style="line-height:1.7">· 메일함에서 <b>MoV-play</b> 또는 <b>Supabase</b>를 검색해 보세요. 가입 확인 메일이 온 주소가 아이디예요.<br>· 자주 쓰는 이메일(네이버·지메일·다음)로 <b>비밀번호 찾기</b>를 해 보세요. 가입된 주소면 메일이 와요.<br>· 그래도 모르겠으면 인스타그램 <b>@mov__play</b> DM으로 이름과 생년월일을 보내 주세요. 관리자가 확인해 드려요.</div>` : ''}
+            ${mode === 'up' ? `<label class="f" style="margin-top:8px">생년월일<input id="auB" type="date" min="1930-01-01" max="${new Date().toISOString().slice(0, 10)}" autocomplete="bday" required></label><p class="how" style="margin:4px 0 0">대회 연령대 확인용이에요. 나와 관리자만 볼 수 있어요.</p>` : ''}
+            ${mode !== 'reset' && mode !== 'findid' ? `<label class="f" style="margin-top:8px">비밀번호${mode === 'in' ? '' : ' (6자 이상)'}<input id="auP" type="password" autocomplete="${mode === 'in' ? 'current-password' : 'new-password'}" minlength="6" required></label>` : ''}
+            <div class="row" style="margin-top:12px" ${mode === 'findid' ? 'hidden' : ''}><button class="btn lime" type="submit" id="auGo">${{ in: '로그인', up: '가입하기', reset: '링크 보내기', newpw: '바꾸기', findid: '확인' }[mode]}</button></div>
             <p id="auMsg" class="muted" style="margin:8px 0 0">${esc(note)}</p>
           </form>
-          <p class="row" style="gap:14px;margin-top:6px">${mode === 'in' ? '<a href="javascript:void 0" data-go="up">처음이에요 · 가입하기</a><a href="javascript:void 0" data-go="reset">비밀번호를 잊었어요</a>' : mode !== 'newpw' ? '<a href="javascript:void 0" data-go="in">← 로그인으로</a>' : ''}</p>
+          <p class="row" style="gap:14px;margin-top:6px">${mode === 'in' ? '<a href="javascript:void 0" data-go="up">처음이에요 · 가입하기</a><a href="javascript:void 0" data-go="findid">아이디 찾기</a><a href="javascript:void 0" data-go="reset">비밀번호 찾기</a>' : mode !== 'newpw' ? '<a href="javascript:void 0" data-go="in">← 로그인으로</a>' : ''}</p>
           <p class="how" style="margin-top:18px">기록은 이 앱을 쓰는 파트너들과 같이 봐요. 참가비·회고·친구 목록은 나만 봐요.</p>
         </div>`;
         box.querySelectorAll('[data-go]').forEach((a) => (a.onclick = () => { mode = a.dataset.go; draw(); }));
@@ -63,6 +66,8 @@
           const email = (box.querySelector('#auE')?.value || '').trim(), pw = box.querySelector('#auP')?.value || '';
           if (mode !== 'newpw' && !/^\S+@\S+\.\S+$/.test(email)) { msg.textContent = '이메일을 확인해 주세요.'; return; }
           if (mode !== 'reset' && pw.length < 6) { msg.textContent = '비밀번호는 6자 이상이어야 해요.'; return; }
+          const birth = box.querySelector('#auB')?.value || '';
+          if (mode === 'up' && !/^\d{4}-\d{2}-\d{2}$/.test(birth)) { msg.textContent = '생년월일을 골라 주세요.'; return; }
           go.disabled = true; msg.textContent = '잠시만요…';
           try {
             const here = location.origin + location.pathname;
@@ -71,7 +76,7 @@
               return done(data.user);
             }
             if (mode === 'up') {
-              const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: here } }); if (error) throw error;
+              const { data, error } = await sb.auth.signUp({ email, password: pw, options: { emailRedirectTo: here, data: { birth } } }); if (error) throw error;
               if (data.session) return done(data.user);
               mode = 'in'; draw('메일함에서 가입 확인 링크를 누른 뒤 로그인해 주세요.'); return;
             }
@@ -171,6 +176,22 @@
     online: ON,
     assetUrl: (id) => (ON && String(id || '').startsWith('sb:') ? `${BASE}/storage/v1/object/public/movplay-videos/${String(id).slice(3).split('/').map(encodeURIComponent).join('/')}` : ''),
     async email() { if (!ON) return ''; const u = await needUser(); return u.email || ''; },
+    // 생년월일: 로그인 정보(user_metadata)에 저장 — 나와 관리자만 봐요
+    async birth() { if (!ON) return ''; const sb = await client(); const { data } = await sb.auth.getUser(); return (data.user && data.user.user_metadata && data.user.user_metadata.birth) || ''; },
+    async setPassword(v) { const sb = await client(); const { error } = await sb.auth.updateUser({ password: v }); if (error) fail(error); },
+    async setBirth(v) { const sb = await client(); const { error } = await sb.auth.updateUser({ data: { birth: v } }); if (error) fail(error); },
+    // 회원 탈퇴: 내 문서·사진·영상을 지우고, 로그인 계정 삭제(함수가 있으면 바로, 없으면 관리자 요청으로 남김)
+    async deleteMe() {
+      const sb = await client(), u = await needUser(), id = u.id;
+      const quiet = async (p) => { try { await p; } catch (e) {} };
+      await quiet(sb.from('movplay_docs').delete().like('path', `data/users/${id}/%`));
+      await quiet(sb.from('movplay_docs').delete().eq('path', `profiles/${id}`));
+      await quiet(sb.from('movplay_docs').delete().eq('col', 'links').like('id', `%${id}%`));
+      try { const { data } = await sb.storage.from('movplay-videos').list(id, { limit: 1000 }); if (data && data.length) await sb.storage.from('movplay-videos').remove(data.map((x) => `${id}/${x.name}`)); } catch (e) {}
+      let gone = false; try { const { error } = await sb.rpc('movplay_delete_me'); gone = !error; } catch (e) {}
+      await quiet(sb.auth.signOut());
+      return gone;
+    },
     async signOut() { if (!ON) return; const sb = await client(); await sb.auth.signOut(); location.hash = '#home'; location.reload(); },
     /* 요강 캡처: <내 id>/<요청 id>/<n>.jpg 로 올려요. 관리자와 올린 사람만 볼 수 있어요 */
     async uploadRead(reqId, blobs) {
