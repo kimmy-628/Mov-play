@@ -2430,7 +2430,7 @@ document.addEventListener('click', async (ev) => {
   if (b.dataset.act === 'leave') modal(`<h2 style="margin-top:0">회원 탈퇴</h2><p class="muted">탈퇴하면 되돌릴 수 없어요.</p><ul class="muted" style="padding-left:18px;line-height:1.7"><li>내 대회 기록 · 참가비 · 회고 · 연습 노트 · 크루 연결이 지워져요</li><li>크루와 같이 나간 종목은 크루 기록에 <b>'탈퇴한 사용자'</b>로 남아요</li><li>로그인 계정도 지워져요</li></ul><label class="f">확인을 위해 <b>탈퇴</b>라고 적어 주세요<input id="lvIn" autocomplete="off"></label>`, async (d) => {
     if (d.querySelector('#lvIn').value.trim() !== '탈퇴') return "'탈퇴'라고 적어 주세요";
     const gone = await withdraw(); window.__left = true; document.body.innerHTML = `<div style="max-width:420px;margin:80px auto;padding:0 20px;font-family:system-ui"><h1>탈퇴했어요</h1><p>${gone ? '계정과 기록이 모두 지워졌어요.' : '기록은 지워졌고, 로그인 계정은 관리자가 곧 지워요.'} 그동안 MoV-play를 써 주셔서 고마워요 🏸</p></div>`; return true;
-  }, '탈퇴하기', '그만두기');
+  }, '탈퇴하기', '취소');
   if (b.dataset.act === 'signOut') modal('<h2 style="margin-top:0">로그아웃할까요?</h2><p class="muted">기록은 계정에 그대로 있어요.</p>', async () => { await window.MOVPLAY.signOut(); return true; }, '로그아웃');
 });
 // 가입 정보(이메일·생년월일)는 관리자만 보는 칸(reads/join-<내 id>)에 남겨요. 다른 사용자는 못 봐요
@@ -2440,6 +2440,21 @@ async function syncJoin() {
     if (!em) return; const prev = await DB.doc('reads/join-' + ME).get(), pv = prev.exists ? prev.data() : {};
     if (pv.kind === 'leave') return;
     await DB.doc('reads/join-' + ME).set({ kind: 'join', email: String(em).toLowerCase(), birth: birth || pv.birth || '', name: profile(ME).name || pv.name || '', first: pv.first || pv.at || new Date().toISOString(), at: new Date().toISOString() });
+  } catch (e) {}
+}
+// 생년월일이 없는 기존 가입자에게 앱을 열 때 한 번 물어봐요 ('나중에'는 3일 뒤 다시)
+async function askBirth() {
+  try {
+    if (window.__left || document.querySelector('dialog[open]') || document.getElementById('authBox')) return;
+    if (!profile(ME).name) return;   // 처음 가입해서 이름부터 적는 중이면 그 뒤에
+    const until = +(localStorage.getItem('movplay.birthLater') || 0); if (Date.now() < until) return;
+    if (await window.MOVPLAY.birth()) return;
+    let saved = false;
+    const dl = modal(`<h2 style="margin-top:0">🎂 생년월일을 추가해 주세요</h2><p class="muted">새로 가입하는 분들은 생년월일을 같이 받고 있어요. 대회 연령대(20대·30대…) 확인에 써요. <b style="color:var(--ink)">나와 관리자만</b> 볼 수 있어요.</p><label class="f">생년월일<input type="date" id="abIn" min="1930-01-01" max="${todayStr()}"></label>`, async (d) => {
+      const v = d.querySelector('#abIn').value; if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return '생년월일을 골라 주세요';
+      await window.MOVPLAY.setBirth(v); saved = true; await syncJoin(); localStorage.removeItem('movplay.birthLater'); toast('고마워요! 저장했어요'); return true;
+    }, '저장', '나중에');
+    if (dl) dl.addEventListener('close', () => { if (!saved) localStorage.setItem('movplay.birthLater', String(Date.now() + 3 * 864e5)); });
   } catch (e) {}
 }
 // 회원 탈퇴: 대회 기록에서 나를 빼고(크루와 같이 나간 종목은 '탈퇴한 사용자'로), 내 문서를 지운 뒤 로그인 계정을 지워요
@@ -2899,6 +2914,7 @@ async function importOwd(x, meOwd, map) {
   DB.collection('reads').onSnapshot((snap) => { ST.Q = Object.fromEntries(snap.docs.map((x) => [x.id, clone(x.data())]).filter(([, v]) => v && v.id)); ST.JOIN = new Set(snap.docs.map((x) => x.data()).filter((v) => v && v.kind === 'join' && v.email).map((v) => String(v.email).toLowerCase())); reroute(); }, () => {});
   // 가입 확인용: 내 이메일을 관리자만 볼 수 있는 칸에 남겨요 (다른 사용자는 못 봐요). 예비사용자 목록이 이걸로 '가입함'을 알아채요
   if (!LOCAL && user && typeof user.email === 'function') syncJoin();
+  if (!LOCAL && window.MOVPLAY && window.MOVPLAY.birth) setTimeout(askBirth, 1500);
   DB.collection('config').onSnapshot((snap) => { const c = snap.docs.find((x) => x.id === 'app'); ST.CFG = { admins: [], ...(c ? clone(c.data()) : {}) }; reroute(); }, () => {});
   col(privPath(), 'M', (ds, docs) => { ST.PRIV = {}; ST.meDoc = null; docs.forEach((d, i) => { if (d.id === 'me') ST.meDoc = ds[i]; else if (d.id.startsWith('p-')) ST.PRIV[d.id.slice(2)] = ds[i]; }); if (ST.meDoc) ST.meDoc.guests = ST.meDoc.guests || []; });
 })();
