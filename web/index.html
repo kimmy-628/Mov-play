@@ -245,7 +245,12 @@ details[open]>summary .vchev{transform:rotate(180deg)}
 mark.date{background:#FFE14D;color:#0E0F12;font-weight:900;padding:0 .18em;border-radius:.18em;line-height:1.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .rbox{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:14px 16px;border-radius:14px;background:#F2FBCF;border:2px solid var(--lime);color:#0E0F12;text-decoration:none;min-height:44px}
 .rbox:hover{background:#EAF8B5;color:#0E0F12}.rbox b{font-size:17px;display:block}.rbox .rbs{display:block;font-size:13px;color:#4A4F57;margin-top:2px}.rbox .rba{font:900 22px/1 Archivo,sans-serif}
+.psug{display:flex;flex-direction:column;margin-top:4px;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}.psug button{border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink);text-align:left;padding:8px 12px;min-height:44px;cursor:pointer;font-size:14px}.psug button:last-child{border-bottom:0}.psug button:hover,.psug button:focus-visible{background:var(--bg)}
+.tgl{display:inline-flex;align-items:center;gap:8px;min-height:36px;border:0;background:transparent;color:var(--ink);font-size:14px;font-weight:700;cursor:pointer;padding:0 4px;border-radius:10px}.tgl i{position:relative;flex:none;width:42px;height:24px;border-radius:999px;background:var(--line);transition:background .2s}.tgl i::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0/.3);transition:transform .2s}.tgl[aria-checked=true] i{background:var(--lime)}.tgl[aria-checked=true] i::after{transform:translateX(18px)}
 .btn.xs{min-height:32px;padding:3px 12px;font-size:13px;font-weight:500}
+.heart{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:#FF4D6D;font-size:22px;line-height:1;cursor:pointer;padding:0 10px}
+.heart[aria-pressed=true]{border-color:#FF4D6D;background:#FFF0F3}.heart.big{font-size:18px;font-weight:700;min-height:40px}.heart.big span{font-size:14px;color:var(--ink)}
+:root[data-mt=night] .heart[aria-pressed=true]{background:#3a1f26}
 </style>
 </head>
 <body>
@@ -655,7 +660,7 @@ function myEntries(ts) { return ts.flatMap((t) => t.entries.filter((e) => hasPla
 function homeTabs(ups, mine, waiting) {
   const todo = ups.filter((t) => !appliedT(t) && !(meDoc().skip || []).includes(t.id)), done = ups.filter(appliedT);
   const ended = mine.filter((t) => !isUpcoming(t) && t.entries.some((e) => hasPlayer(e, { uid: ME }))).sort(sortDesc);
-  const tabs = [['todo', '신청 예정 대회', todo.length], ['done', '신청한 대회', done.length], ['ended', '종료 대회', ended.length]];
+  const tabs = [['todo', '♥ 찜한 대회', todo.length], ['done', '신청한 대회', done.length], ['ended', '종료 대회', ended.length]];
   const open = tabs.some(([k]) => k === HTAB) ? HTAB : '';
   let body = '';
   if (open === 'todo') body = todo.length ? '<p class="how" style="margin:0 0 8px">카드를 눌러 출전 가능 급수를 확인하고 신청할 종목을 골라요.</p>' + todo.map(applyCard).join('') : CTA_HTML;
@@ -696,21 +701,72 @@ function renderHome() {
   ${homeTabs(ups, mine, waiting)}
   <div class="between"><h2 class="xh2"><span class="em">📊</span>${year}년 기록</h2><select id="hY" style="width:auto;min-height:36px;padding:4px 8px">${years.map((y) => `<option ${y === year ? 'selected' : ''}>${y}</option>`).join('')}</select></div>
   <div class="stats"><div class="stat hi"><b>${yr.length}</b><span>출전 대회</span></div><div class="stat"><b>${medals[1] + medals[2] + medals[3]}</b><span>입상 (🥇${medals[1]} 🥈${medals[2]} 🥉${medals[3]})</span></div><div class="stat"><b>${w + l ? Math.floor((w * 100) / (w + l)) + '%' : '—'}</b><span>${w}승 ${l}패</span></div></div>
-  <div class="card between"><span class="muted">참가비 합계 (나만 보임)</span><b>${won(fee)}</b></div>
+  <button type="button" class="card between" id="hFee" style="display:flex;color:inherit" aria-label="참가비 대회별로 보고 고치기"><span class="muted">참가비 합계 (나만 보임)</span><span class="row" style="gap:8px;flex-wrap:nowrap"><b>${won(fee)}</b><span aria-hidden="true">›</span></span></button>
   ${notesBoard(mine)}`;
   $('#hNew').onclick = () => editTourney(null, { plan: true });
   if ($('#hQuick')) $('#hQuick').onclick = () => quickRecord();
+  $('#hFee').onclick = () => feeSheet(es, year);
   document.querySelectorAll('[data-htab]').forEach((b) => (b.onclick = () => { HTAB = HTAB === b.dataset.htab ? '' : b.dataset.htab; renderHome(); }));
   wireAsks(asks);
   if ($('#seenAll')) $('#seenAll').onclick = () => { UI.seen = { ...(UI.seen || {}), ...Object.fromEntries(fnew.map((t) => [t.id, 1])) }; saveUI(); renderHome(); };
   $('#hY').onchange = (e) => { UI.year = +e.target.value; saveUI(); renderHome(); };
   wireNotes();
 }
+/* 참가비: 그 해 대회·종목별로 보고 바로 고쳐요 (나만 보임) */
+const feeVal = (i) => Math.max(0, +String(i.value).replace(/[^\d]/g, '') || 0);
+function feeSheet(es, year) {
+  const by = {}; for (const x of es) (by[x.t.id] ||= { t: x.t, es: [] }).es.push(x.e);
+  const groups = Object.values(by).sort((a, b) => sortDesc(a.t, b.t));
+  const row = (t, e) => `<label class="f" style="margin-top:6px">${EVENT[e.event] || esc(e.event)} ${esc(e.grade)} · ${esc(e.players.filter((p) => p.uid !== ME).map(nameOf).join('+') || '혼자')}<input type="text" inputmode="numeric" autocomplete="off" data-fee="${esc(t.id)}|${esc(e.id)}" value="${esc(priv(t.id).fees?.[e.id] ? (priv(t.id).fees[e.id]).toLocaleString('ko-KR') : '')}" placeholder="0"></label>`;
+  const d = modal(`<h2 style="margin-top:0">${year}년 참가비</h2><p class="muted" style="margin:0 0 6px">대회·종목마다 낸 참가비예요. 금액을 바로 고칠 수 있어요. 대회를 길게 누르면 지울 수 있어요. 나만 보여요.</p>
+    ${groups.length ? groups.map(({ t, es: list }) => `<div class="sheet-entry" title="길게 눌러서 지우기"><div class="between" style="-webkit-user-select:none;user-select:none;-webkit-touch-callout:none"><b style="font-size:15px">${esc(t.name)}</b><span class="muted" style="flex:none">${esc(t.start.slice(5).replace('-', '.'))} · <span data-fsub="${esc(t.id)}"></span></span></div>${list.map((e) => row(t, e)).join('')}<div class="row" data-fdw="${esc(t.id)}" hidden style="justify-content:flex-end;margin-top:8px;gap:6px"></div></div>`).join('') : '<p class="muted">이 해에 나간 대회가 없어요.</p>'}
+    <div class="between" style="margin-top:10px"><b>합계</b><b id="feeSum"></b></div>`, async (dd) => {
+    const per = {};
+    dd.querySelectorAll('[data-fee]').forEach((i) => { const [tid, eid] = i.dataset.fee.split('|'); (per[tid] ||= {})[eid] = feeVal(i); });
+    for (const [tid, m] of Object.entries(per)) {
+      const p = clone(priv(tid)); p.fees ||= {}; let ch = false;
+      for (const [eid, v] of Object.entries(m)) if ((p.fees[eid] || 0) !== v) { ch = true; if (v) p.fees[eid] = v; else delete p.fees[eid]; }
+      if (ch && !(await savePriv(tid, p))) return '저장하지 못했어요';
+    }
+    toast('참가비를 저장했어요'); setTimeout(reroute, 0); return true;
+  }, '저장');
+  const sum = () => { let all = 0; const sub = {}; d.querySelectorAll('[data-fee]').forEach((i) => { const v = feeVal(i), tid = i.dataset.fee.split('|')[0]; all += v; sub[tid] = (sub[tid] || 0) + v; }); d.querySelectorAll('[data-fsub]').forEach((s) => (s.textContent = won(sub[s.dataset.fsub]))); const t = d.querySelector('#feeSum'); if (t) t.textContent = won(all); };
+  const fmt = (i) => { const pos = i.value.length - (i.selectionEnd ?? i.value.length), v = String(i.value).replace(/[^\d]/g, '').replace(/^0+(?=\d)/, ''); i.value = v ? (+v).toLocaleString('ko-KR') : ''; const c = Math.max(0, i.value.length - pos); try { i.setSelectionRange(c, c); } catch (e) {} };
+  d.querySelectorAll('[data-fee]').forEach((i) => i.addEventListener('input', () => { fmt(i); sum(); })); sum();
+  // 대회 삭제: 내 기록에서만 빼요. 크루가 올렸거나 크루도 인정한 종목은 크루 기록에 남아요
+  const delT = async (tid) => {
+    await patchT(tid, (x) => {
+      x.entries = (x.entries || []).flatMap((e) => { if (!inEntry(e, ME)) return [e]; const keepIt = (e.by && e.by !== ME) || e.players.some((p) => p.uid && p.uid !== ME && okFor(e, p.uid)); return keepIt ? [{ ...e, ok: (e.ok || []).filter((u) => u !== ME), no: [...new Set([...(e.no || []), ME])] }] : []; });
+      x.watch = (x.watch || []).filter((u) => u !== ME); x.people = peopleOf(x.entries);
+      if (!x.entries.length) { x.deleted = true; x.deletedBy = ME; }
+      x.updated = new Date().toISOString();
+    });
+    const p = clone(priv(tid)); if (p.fees && Object.keys(p.fees).length) { p.fees = {}; await savePriv(tid, p); }
+  };
+  // 대회 칸을 길게 누르면 지울지 물어봐요
+  const askDel = (w) => {
+    const tid = w.dataset.fdw, hide = () => { w.hidden = true; w.innerHTML = ''; };
+    w.hidden = false;
+    w.innerHTML = '<span class="muted" style="font-size:13px;margin-right:auto">내 기록에서 이 대회를 지울까요? 크루가 올린 종목은 크루 기록에 남아요.</span><button type="button" class="btn xs ghost" data-fno>취소</button><button type="button" class="btn xs del" data-fyes>지우기</button>';
+    try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+    w.querySelector('[data-fno]').onclick = hide;
+    w.querySelector('[data-fyes]').onclick = async (ev) => { ev.currentTarget.disabled = true; try { await delT(tid); w.closest('.sheet-entry').remove(); sum(); toast('내 기록에서 이 대회를 지웠어요'); setTimeout(reroute, 0); } catch (e) { toast('지우지 못했어요'); hide(); } };
+  };
+  d.querySelectorAll('.sheet-entry').forEach((c) => {
+    const w = c.querySelector('[data-fdw]'); if (!w) return;
+    let h = null, x0 = 0, y0 = 0;
+    const stop = () => { clearTimeout(h); h = null; };
+    c.addEventListener('pointerdown', (e) => { if (e.target.closest('input,button') || !w.hidden) return; x0 = e.clientX; y0 = e.clientY; stop(); h = setTimeout(() => { h = null; askDel(w); }, 550); });
+    c.addEventListener('pointermove', (e) => { if (h && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => c.addEventListener(k, stop));
+    c.addEventListener('contextmenu', (e) => { if (!e.target.closest('input')) e.preventDefault(); });
+  });
+}
 /* ================= 연습 노트: 내 과제(자유 게시판) + 크루 한마디 ================= */
 let NTAB = 'mine', NDONE = false;
 const nDate = (iso) => String(iso || '').slice(5, 10).replace('-', '.');
 function myNotes(mine) {
-  const own = (meDoc().notes || []).map((n) => ({ key: 'n|' + n.id, body: n.body, sub: n.from ? `${nameOf({ uid: n.from })}님이 해준 말` : '내가 적음', at: n.at || '', done: n.status === 'done', msg: n.msg, shared: n.shared !== false, react: n.react || '' }));
+  const own = (meDoc().notes || []).map((n) => ({ key: 'n|' + n.id, body: n.body, sub: n.from ? `${nameOf({ uid: n.from })}님이 해준 말` : '내가 적음', at: n.at || '', done: n.status === 'done', msg: n.msg, crew: !!n.from, shared: !n.from && n.shared !== false, react: n.react || '' }));
   const rt = mine.flatMap((t) => (priv(t.id).retros || []).filter((r) => r.kind === 'try').map((r) => ({ key: `r|${t.id}|${r.id}`, body: r.body, sub: t.name.slice(0, 16) + ' 회고', at: t.start, done: r.status === 'done', shared: !!r.shared, react: r.react || '' })));
   return [...own, ...rt].sort((a, b) => (a.at < b.at ? 1 : -1));
 }
@@ -719,13 +775,15 @@ function notesBoard(mine) {
   const ns = myNotes(mine), open = ns.filter((n) => !n.done), done = ns.filter((n) => n.done);
   const ms = crewMsgs(), tips = ms.filter((m) => m.to === ME && m.kind === 'tip'), asksMe = ms.filter((m) => m.to === ME && m.kind === 'ask'), myAsks = ms.filter((m) => m.from === ME && m.kind === 'ask'), sent = ms.filter((m) => m.from === ME && m.kind === 'tip');
   const fresh = [...tips, ...asksMe].filter((m) => m.at > (UI.msgSeen || '')).length;
-  const li = (body, sub, btns, key, extra = '') => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line${key ? ';cursor:pointer' : ''}"${key ? ` data-nedit="${esc(key)}" role="button" tabindex="0" title="눌러서 고치기"` : ''}>${esc(body)}<br><span class="muted" style="font-size:12px">${esc(sub)}</span></span>${extra}</span><span class="row" style="flex-wrap:nowrap;gap:6px">${btns}</span></li>`;
+  const li = (body, sub, btns, key, extra = '') => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line${key ? ';cursor:pointer' : ''}"${key ? ` data-nedit="${esc(key)}" role="button" tabindex="0" title="눌러서 고치기"` : ''}>${esc(body)}${sub ? `<br><span class="muted" style="font-size:12px">${esc(sub)}</span>` : ''}</span>${extra}</span><span class="row" style="flex-wrap:nowrap;gap:6px">${btns}</span></li>`;
   const box = (title, arr, how) => `<h3 style="margin:14px 0 4px;font-size:15px">${title} <span class="muted">${arr.length}</span></h3>${arr.length ? `<div class="card" style="margin:4px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${arr.join('')}</ul></div>` : `<p class="muted" style="margin:2px 0 6px">${how}</p>`}`;
   const takenIds = new Set((meDoc().notes || []).map((n) => n.msg).filter(Boolean));
   const other = (m) => (m.from === ME ? m.to : m.from), mk = (m) => `${esc(other(m))}|${esc(m.id)}`;
   let body;
   if (NTAB === 'mine') {
-    body = `${open.length ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${open.map((n) => li(n.body, n.sub, `<button class="btn sm lime" data-ndone="${esc(n.key)}">좋아졌어요</button>`, n.key, shareRow(n))).join('')}</ul></div>` : '<p class="muted">레슨에서 들은 것, 고치고 싶은 습관을 자유롭게 적어요. 대회 회고의 "개선할 점"도 여기 모여요.</p>'}
+    const hasRt = ns.some((n) => n.key.startsWith('r|'));
+    ns.forEach((n) => { if (n.key.startsWith('r|') && !UI.nShowT) n.sub = ''; });
+    body = `${hasRt ? `<div class="row" style="justify-content:flex-end;margin:6px 0 0"><button type="button" class="tgl" role="switch" id="nTn" aria-checked="${!!UI.nShowT}"><i></i>대회명</button></div>` : ''}${open.length ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${open.map((n) => li(n.body, n.sub, `<button class="btn sm lime" data-ndone="${esc(n.key)}">좋아졌어요</button>`, n.key, shareRow(n))).join('')}</ul></div>` : '<p class="muted">레슨에서 들은 것, 고치고 싶은 습관을 자유롭게 적어요. 대회 회고의 "개선할 점"도 여기 모여요.</p>'}
     ${done.length ? `<button type="button" class="btn ghost sm" id="nDoneT" style="margin-top:4px">${NDONE ? '좋아진 것 접기 ▴' : `좋아진 것 ${done.length}개 보기 ▾`}</button>${NDONE ? `<div class="card" style="margin:6px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${done.map((n) => li(n.body, n.sub, `<button class="btn sm ghost" data-nundo="${esc(n.key)}">다시 연습</button>`, n.key, shareRow(n))).join('')}</ul></div>` : ''}` : ''}`;
   } else if (!friendIds().length) {
     body = '<p class="muted">크루를 연결하면 서로 해주는 말과, 크루가 봐줬으면 하는 것을 여기서 나눠요. <a href="#crew">크루 탭에서 연결하기</a></p>';
@@ -752,7 +810,7 @@ function reactRow(owner, key, author, self) {
   if (author === ME) return who.length ? `<div class="rx">${EMO.filter(([id]) => who.some(([, e]) => e === id)).map(([id, ic]) => `<span class="rxs" title="${esc(who.filter(([, e]) => e === id).map(([u]) => nameOf({ uid: u })).join(', '))}">${ic} ${esc(who.filter(([, e]) => e === id).map(([u]) => nameOf({ uid: u })).join('·'))}</span>`).join('')}</div>` : '';
   return `<div class="rx" role="group" aria-label="응원 남기기">${EMO.map(([id, ic, lb]) => { const n = who.filter(([, e]) => e === id).length; return `<button type="button" class="rxb" data-rx="${esc(owner)}~${esc(key)}~${esc(author)}~${id}" aria-pressed="${r[ME] === id}" title="${lb}">${ic}<span>${n ? n : lb}</span></button>`; }).join('')}</div>`;
 }
-const shareRow = (n) => `<div class="rx"><button type="button" class="rxb sh" data-nshare="${esc(n.key)}" aria-pressed="${!!n.shared}">${n.shared ? '👥 크루 공개' : '🔒 나만 보기'}</button>${n.shared ? reactRow(ME, n.key, ME, n.react || '') : ''}</div>`;
+const shareRow = (n) => n.crew ? '<div class="rx"><span class="rxs" title="크루가 해준 말은 나만 봐요">🔒 나만 보기</span></div>' : `<div class="rx"><button type="button" class="rxb sh" data-nshare="${esc(n.key)}" aria-pressed="${!!n.shared}">${n.shared ? '👥 크루 공개' : '🔒 나만 보기'}</button>${n.shared ? reactRow(ME, n.key, ME, n.react || '') : ''}</div>`;
 function crewNotesBox() {
   const items = friendIds().flatMap((u) => ((linkWith(u) || {}).shared || {})[u] ? linkWith(u).shared[u].map((x) => ({ u, ...x })) : []).filter((x) => !x.done).sort((a, b) => (a.at < b.at ? 1 : -1)).slice(0, 12);
   return `<h3 style="margin:14px 0 4px;font-size:15px">크루의 연습 과제 <span class="muted">${items.length}</span></h3>${items.length ? `<div class="card" style="margin:4px 0"><ul class="retro" style="list-style:none;margin:0;padding:0">${items.map((x) => `<li><span style="flex:1;min-width:0"><span style="white-space:pre-line">${esc(x.body)}<br><span class="muted" style="font-size:12px">${esc(nameOf({ uid: x.u }))} · ${esc(x.sub || '')}</span></span>${reactRow(x.u, x.k, x.u, x.r)}</span></li>`).join('')}</ul></div>` : '<p class="muted" style="margin:2px 0 6px">크루가 연습 과제를 공개하면 여기 보여요. 응원 이모지를 눌러 주세요.</p>'}`;
@@ -784,11 +842,11 @@ function editNote(key, preset = {}) {
   const cur = key ? myNotes(tourneysOf({ uid: ME })).find((n) => n.key === key) : null;
   const d = modal(`<h2 style="margin-top:0">${cur ? '과제 고치기' : '연습 과제 적기'}</h2>${cur ? `<p class="muted" style="margin:0 0 6px">${esc(cur.sub)}</p>` : ''}
     <label class="f">무엇을 연습할까요?<textarea id="nB" rows="4" maxlength="400" placeholder="예: 백쪽으로 오는 앞볼 — 라켓 먼저 내밀기">${esc(cur ? cur.body : preset.body || '')}</textarea></label>
-    ${cur ? '' : '<label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="nSh" checked style="width:auto;min-height:0"> 크루에게 공개 (크루가 응원 이모지를 남길 수 있어요)</label>'}
+    ${cur || preset.from ? (preset.from || (cur && cur.crew) ? '<p class="how" style="margin:8px 0 0">🔒 크루가 해준 말은 나만 볼 수 있어요.</p>' : '') : '<label class="row" style="gap:6px;margin-top:8px"><input type="checkbox" id="nSh" checked style="width:auto;min-height:0"> 크루에게 공개 (크루가 응원 이모지를 남길 수 있어요)</label>'}
     ${cur ? '<p style="margin:10px 0 0"><button type="button" class="btn sm del" id="nDel">이 과제 지우기</button></p>' : ''}`, async () => {
     const v = $('#nB').value.trim(); if (!v) return '내용을 적어 주세요';
     if (cur) await noteSet(key, (x) => { x.body = v; });
-    else { const m = clone(meDoc()); m.guests ||= []; m.notes = [{ id: nid(), body: v, at: new Date().toISOString(), status: 'open', shared: $('#nSh').checked, ...(preset.from ? { from: preset.from, msg: preset.msg } : {}) }, ...(m.notes || [])]; await saveMe(m); syncShared(); }
+    else { const m = clone(meDoc()); m.guests ||= []; m.notes = [{ id: nid(), body: v, at: new Date().toISOString(), status: 'open', shared: preset.from ? false : $('#nSh').checked, ...(preset.from ? { from: preset.from, msg: preset.msg } : {}) }, ...(m.notes || [])]; await saveMe(m); syncShared(); }
     toast(cur ? '고쳤어요' : '과제에 적었어요'); return true;
   });
   if ($('#nDel', d)) $('#nDel', d).onclick = async () => { await noteSet(key, (x, arr) => arr.filter((y) => y !== x)); toast('지웠어요'); d.close(); };
@@ -828,6 +886,7 @@ function wireNotes() {
   document.querySelectorAll('[data-nt]').forEach((b) => (b.onclick = () => { NTAB = b.dataset.nt; if (NTAB === 'crew') { UI.msgSeen = new Date().toISOString(); saveUI(); } re(); }));
   if ($('#nAdd')) $('#nAdd').onclick = () => (NTAB === 'mine' ? editNote(null) : sendCrew());
   if ($('#nDoneT')) $('#nDoneT').onclick = () => { NDONE = !NDONE; re(); };
+  if ($('#nTn')) $('#nTn').onclick = () => { UI.nShowT = !UI.nShowT; saveUI(); re(); };
   document.querySelectorAll('[data-nedit]').forEach((b) => { b.onclick = () => editNote(b.dataset.nedit); if (b.tagName === 'SPAN') b.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); editNote(b.dataset.nedit); } }; });
   document.querySelectorAll('[data-ndone]').forEach((b) => (b.onclick = async () => { b.disabled = true; await noteSet(b.dataset.ndone, (x) => { x.status = 'done'; x.done_at = todayStr(); }); toast('좋아졌어요! 👏'); re(); }));
   document.querySelectorAll('[data-nrx]').forEach((b) => (b.onclick = async () => { b.disabled = true; const [key, emo] = b.dataset.nrx.split('~'); await noteSet(key, (x) => { if (x.react === emo) delete x.react; else x.react = emo; }); re(); }));
@@ -1195,7 +1254,7 @@ function editTourney(t, { joinOnly = false, plan = false, only = null } = {}) {
         <p class="how" style="margin:4px 0 0">급수 계산 때 전국대회 / 지역대회(시·구)로 나눠 봐요. 기타는 계산에서 빼요.</p></div>
       <label class="f">지역 (시·도)<select id="tSd"><option value="">고르기</option>${SIDO.map((x) => `<option ${base.sido === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
       <label class="f">시·군·구<input id="tSg" value="${esc(base.sigungu || '')}" maxlength="10" placeholder="예: 강서구"></label>
-      <label class="f">장소<input id="tP" value="${esc(base.place || '')}" maxlength="40"></label>
+      <div><label class="f">장소<input id="tP" value="${esc(base.place || '')}" maxlength="40" autocomplete="off" placeholder="예: ㅁ → 마곡실내배드민턴장"></label><div class="psug" id="tPs" role="listbox" aria-label="장소 추천" hidden></div></div>
       <label class="f">주최<input id="tH" value="${esc(base.host || '')}" maxlength="40"></label>
       <label class="f">요강 링크<input id="tK" type="url" value="${esc(base.link || '')}" placeholder="https://"></label>
       <div style="display:flex;flex-direction:column;gap:4px"><label class="f">신청 마감일<input id="tDl" type="date" value="${esc(base.deadline || '')}" ${base.deadlineTbd ? 'disabled' : ''}></label>
@@ -1271,6 +1330,13 @@ function editTourney(t, { joinOnly = false, plan = false, only = null } = {}) {
   $('#eAdd', d).onclick = () => { sync(); const used = entries.filter((x) => hasPlayer(x, { uid: ME })).map((x) => x.event), ev = eventsFor(genderOf({ uid: ME })).find((k) => !used.includes(k)) || 'XD'; entries.push({ id: nid(), event: ev, grade: entries[0]?.grade || 'D', players: [{ uid: ME }], result: 'pending', matches: [] }); draw(); };
   const lvRefresh = () => { const v = $('#tL', d).value; d.querySelectorAll('[data-lv]').forEach((c) => c.setAttribute('aria-pressed', String(c.dataset.lv === v))); $('#tLNw', d).hidden = v !== 'other'; };
   d.querySelectorAll('[data-lv]').forEach((c) => (c.onclick = () => { $('#tL', d).value = $('#tL', d).value === c.dataset.lv ? '' : c.dataset.lv; lvRefresh(); }));
+  { const pIn = $('#tP', d), pS = $('#tPs', d), sd = $('#tSd', d), sg = $('#tSg', d);
+    const pick = (v) => { pIn.value = v.place; if (v.sido) { sd.value = v.sido; sg.value = v.sigungu || ''; } pS.hidden = true; };
+    const drawV = () => { const q = pIn.value.trim(), hits = q ? venueList().filter((v) => v.place !== q && venueHit(q, v.place)).slice(0, 6) : [];
+      pS.innerHTML = hits.map((v, i) => `<button type="button" role="option" data-vi="${i}"><b>${esc(v.place)}</b>${v.sido ? ` <span class="muted">${esc(v.sido)} ${esc(v.sigungu || '')}</span>` : ''}</button>`).join(''); pS.hidden = !hits.length;
+      pS.querySelectorAll('[data-vi]').forEach((b) => { b.onmousedown = (e) => e.preventDefault(); b.onclick = () => pick(hits[+b.dataset.vi]); }); };
+    pIn.addEventListener('input', drawV); pIn.addEventListener('focus', drawV); pIn.addEventListener('blur', () => setTimeout(() => (pS.hidden = true), 150));
+    pIn.addEventListener('change', () => { const v = venueList().find((x) => x.place === normPlace(pIn.value).trim()); if (v) { pIn.value = v.place; if (v.sido && !sd.value) { sd.value = v.sido; sg.value = v.sigungu || ''; } } }); }
   $('#tDlN', d).onchange = (ev) => { $('#tDl', d).disabled = ev.target.checked; if (ev.target.checked) $('#tDl', d).value = ''; };
   $('#tN', d).addEventListener('change', () => { if (!$('#tL', d).value && guessLevel($('#tN', d).value)) { $('#tL', d).value = guessLevel($('#tN', d).value); lvRefresh(); } });
   /* 이미 있는 대회인지 — 같은 날(±1일)이고 이름이 비슷하면 먼저 보여 줘요 */
@@ -1344,6 +1410,18 @@ function editTourney(t, { joinOnly = false, plan = false, only = null } = {}) {
   if (others.length) list.insertAdjacentHTML('beforebegin', `<p class="muted">이미 있는 종목: ${others.map((e) => EVENT[e.event] + ' ' + e.players.map(nameOf).join('+')).map(esc).join(', ')}</p>`);
   draw();
 }
+/* 장소 추천: 자주 쓰는 체육관 + 지금까지 입력된 대회 장소. 초성(ㅁ → 마곡)으로도 찾아요. 고르면 그 장소의 시·도 · 시·군·구도 같이 채워요 */
+const VENUES = [['영등포다목적배드민턴체육관', '서울', '영등포구'], ['마곡실내배드민턴장', '서울', '강서구'], ['계남다목적체육관', '서울', '양천구']];
+const CHO = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+/* 띄어쓰기만 다르거나 뒤에 층·지역이 붙은 이름은 자주 쓰는 체육관 하나로 묶어요 */
+const canonV = (p) => { const s = String(p || '').replace(/\s/g, ''); const v = VENUES.find(([n]) => s.includes(n)); return v ? v[0] : String(p || ''); };
+const choOf = (c) => { const k = c.charCodeAt(0) - 0xAC00; return k >= 0 && k < 11172 ? CHO[Math.floor(k / 588)] : c; };
+function venueList() {
+  const m = new Map(); VENUES.forEach(([p, s, g]) => m.set(p, { place: p, sido: s, sigungu: g, n: 0 }));
+  for (const t of liveT()) { const p = canonV(normPlace(t.place).trim()); if (!p) continue; const v = m.get(p) || { place: p, sido: '', sigungu: '', n: 0 }; v.n++; if (t.sido) { v.sido = t.sido; v.sigungu = t.sigungu || v.sigungu; } m.set(p, v); }
+  return [...m.values()].sort((a, b) => b.n - a.n);
+}
+const venueHit = (q, p) => { q = q.replace(/\s/g, ''); p = p.replace(/\s/g, ''); if (!q) return false; for (let i = 0; i + q.length <= p.length; i++) { let ok = true; for (let j = 0; j < q.length && ok; j++) { const a = q[j], b = p[i + j]; ok = a === b || (CHO.includes(a) && choOf(b) === a); } if (ok) return true; } return false; };
 const normName = (n) => String(n || '').replace(/\s|제\d+회|\d{4}년?|배드민턴|대회|전국|오픈|open/gi, '');
 function similarTourneys(name, date) {
   const a = normName(name); if (!a) return [];
@@ -1530,7 +1608,7 @@ async function addFriendByCode(raw) {
 
 /* ================= 신청 — 다가오는 대회: 요강 → 출전 가능 급수 → 신청 ================= */
 const EVENT_FULL = { SG: '단식', MD: '남자복식', WD: '여자복식', XD: '혼합복식' };
-const STATUS = [['plan', '접수 전'], ['applied', '접수 완료'], ['paid', '입금 완료']];
+const STATUS = [['plan', '신청 전'], ['applied', '신청 완료'], ['paid', '입금 완료']];
 const isAdmin = () => (ST.CFG.admins || []).includes(ME);
 // 관리자가 올린 대회·기록은 이름 대신 '관리자'로 보여요
 const byLabel = (uid) => ((ST.CFG.admins || []).includes(uid) ? '관리자' : nameOf({ uid }) + '님');
@@ -1539,8 +1617,8 @@ const regionLabel = (t) => [t.sido, t.sigungu].filter(Boolean).join(' ');
 const isUpcoming = (t) => (t.end || t.start) >= todayStr();
 const dDay = (date) => { const n = Math.round((Date.parse(date + 'T00:00:00Z') - Date.parse(todayStr() + 'T00:00:00Z')) / 864e5); return n === 0 ? 'D-DAY' : n > 0 ? `D-${n}` : `D+${-n}`; };
 const myUpcoming = () => tourneysOf({ uid: ME }).filter(isUpcoming).sort((a, b) => (a.start < b.start ? -1 : 1));
-const statusOf = (e) => e.status || 'applied';
-const appliedT = (t) => (t.entries || []).some((e) => hasPlayer(e, { uid: ME }));
+const statusOf = (e) => e.status || 'plan';
+const appliedT = (t) => (t.entries || []).some((e) => hasPlayer(e, { uid: ME }) && (e.status === 'applied' || e.status === 'paid'));   // '신청 완료'를 직접 눌러야 신청한 대회
 /* 그 종목에서 같이 나간 횟수 많은 순 → 최근 순 → 나머지 */
 function rankPartners(selfRef, ev) {
   const cands = partnerCands(selfRef, ev), score = {};
@@ -1571,7 +1649,7 @@ function applySummary(t) {
   if (!t.rb || !rbById(t.rb)) return { tag: '요강 필요', cls: 'warn', text: '요강을 올리면 출전 가능 급수를 알려 줘요' };
   if (!mine.length) return { tag: '급수 확인', cls: 'lime', text: '', elig: eligParts(t) };
   const left = mine.filter((e) => statusOf(e) === 'plan').length;
-  return { tag: left ? `신청함 · 접수 전 ${left}` : '신청함 · 접수 완료', cls: 'ok', text: mine.map((e) => `${EVENT[e.event]} ${e.grade} · ${e.players.filter((p) => p.uid !== ME).map(nameOf).join('') || '단식'} · ${STATUS.find(([k]) => k === statusOf(e))[1]}`).join('\n') };
+  return { tag: left === mine.length ? `종목 고름 · 신청 전` : left ? `신청 완료 · 신청 전 ${left}` : '신청 완료', cls: left === mine.length ? 'lime' : 'ok', text: mine.map((e) => `${EVENT[e.event]} ${e.grade} · ${e.players.filter((p) => p.uid !== ME).map(nameOf).join('') || '단식'} · ${STATUS.find(([k]) => k === statusOf(e))[1]}`).join('\n') };
 }
 const cut = (s, n = 18) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n) + '…' : s; };
 function foreignShort(r) {
@@ -1607,16 +1685,16 @@ function renderApplyList() {
   const up = myUpcoming();
   const allUp = liveT().filter((t) => isUpcoming(t) && t.name), myR = UI.myRegions || [], mineOn = !!(UI.cat && UI.cat.mine && myR.length);
   let listUp = [], hidUp = [], openUp = [], closedUp = [];
-  const hItem = (t) => `<div class="hrow">${applyCard(t)}<span style="display:flex;flex-direction:column;gap:4px;flex:none"><button type="button" class="btn sm lime" data-pick="${esc(t.id)}" aria-label="${esc(t.name)} 찜하기">♡ 찜</button><button type="button" class="btn sm ghost hbtn" data-hide="${esc(t.id)}" aria-label="${esc(t.name)} 숨기기">숨기기</button></span></div>`;
+  const hItem = (t) => `<div class="hrow">${applyCard(t)}<span style="display:flex;flex-direction:column;gap:4px;flex:none"><button type="button" class="heart" data-pick="${esc(t.id)}" aria-pressed="false" aria-label="${esc(t.name)} 찜하기">♡</button><button type="button" class="btn sm ghost hbtn" data-hide="${esc(t.id)}" aria-label="${esc(t.name)} 숨기기">숨기기</button></span></div>`;
   const fr = liveT().filter((t) => isUpcoming(t) && !up.includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid)))).sort((a, b) => (a.start < b.start ? -1 : 1));
   $('#view').innerHTML = `<div class="between"><h1 class="xh1"><span class="en">MATCH</span></h1><span class="row"><a class="btn ghost sm" href="#cat">대회 찾기</a><button class="btn lime sm" id="aNew">+ 새 대회</button></span></div>
   <p class="sub">요강만 올리면 <b>나갈 수 있는 최저 급수</b> 확인부터 신청까지!</p>${betaNote()}
   ${up.length ? (() => { const sk = new Set(meDoc().skip || []), todo = up.filter((t) => !appliedT(t) && !sk.has(t.id)), skipT = up.filter((t) => !appliedT(t) && sk.has(t.id)), done = up.filter(appliedT);
-    return `<h2 class="xh2"><span class="em">🔥</span>신청 예정 대회 <span class="cnt">${todo.length}</span></h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회를 눌러 근거를 보고 신청할 종목을 골라요. 오른쪽으로 밀면 불참 대회로 옮겨요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 대회 접수처에서 꼭 확인해 주세요.</p>' : ''}${todo.length ? `<div class="card clist">${todo.map((t) => `<div class="hrow swrow" data-swipe="${esc(t.id)}">${applyCard(t, true)}<label class="gochk"><input type="checkbox" data-go="${esc(t.id)}" ${(t.go || []).includes(ME) ? 'checked' : ''} aria-label="${esc(t.name)} 참가하기"><span>참가</span></label></div>`).join('')}</div>` : '<p class="muted">찜한 대회가 없어요. 아래 모든 대회에서 ♡ 찜을 눌러 보세요.</p>'}${skipT.length ? `<details class="card" style="padding:10px 14px"><summary class="muted" style="cursor:pointer;min-height:32px">불참 대회 ${skipT.length}</summary>${skipT.map((t) => `<div class="between" style="padding:6px 0;border-top:1px solid var(--line)"><span class="muted">${esc(t.start)} · ${esc(t.name)}</span><button type="button" class="btn sm ghost" data-unskip="${esc(t.id)}">다시 참가 예정</button></div>`).join('')}</details>` : ''}${done.length ? `<h2 class="xh2"><span class="em">✅</span>신청한 대회 <span class="cnt">${done.length}</span></h2><p class="how" style="margin:-4px 0 6px">신청을 마친 대회는 흐리게 보여요. 눌러서 접수 상태를 바꾸거나 신청을 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
+    return `<h2 class="xh2"><span class="em">♥</span>찜한 대회 <span class="cnt">${todo.length}</span></h2>${todo.length ? '<p class="how" style="margin:-4px 0 8px">대회를 눌러 근거를 보고 신청할 종목을 골라요. 오른쪽으로 밀면 불참 대회로 옮겨요.</p><p class="how" style="margin:-4px 0 8px;color:var(--warn)">대회는 조기 마감될 수 있어요. 실제 접수 여부는 대회 접수처에서 꼭 확인해 주세요.</p>' : ''}${todo.length ? `<div class="card clist">${todo.map((t) => `<div class="hrow swrow" data-swipe="${esc(t.id)}">${applyCard(t, true)}<button type="button" class="heart" data-heart="${esc(t.id)}" aria-pressed="true" aria-label="${esc(t.name)} 찜 풀기">♥</button><label class="gochk"><input type="checkbox" data-go="${esc(t.id)}" ${(t.go || []).includes(ME) ? 'checked' : ''} aria-label="${esc(t.name)} 참가하기"><span>참가</span></label></div>`).join('')}</div>` : '<p class="muted">찜한 대회가 없어요. 아래 모든 대회에서 ♡ 찜을 눌러 보세요.</p>'}${skipT.length ? `<details class="card" style="padding:10px 14px"><summary class="muted" style="cursor:pointer;min-height:32px">불참 대회 ${skipT.length}</summary>${skipT.map((t) => `<div class="between" style="padding:6px 0;border-top:1px solid var(--line)"><span class="muted">${esc(t.start)} · ${esc(t.name)}</span><button type="button" class="btn sm ghost" data-unskip="${esc(t.id)}">다시 참가 예정</button></div>`).join('')}</details>` : ''}${done.length ? `<h2 class="xh2"><span class="em">✅</span>신청한 대회 <span class="cnt">${done.length}</span></h2><p class="how" style="margin:-4px 0 6px">대회 화면에서 '신청 완료'를 직접 누른 대회만 여기 와요. 눌러서 상태를 바꾸거나 취소할 수 있어요.</p>${done.map(applyCard).join('')}` : ''}`; })() : ''}
   ${up.length ? '' : `<div class="card"><b>다가오는 대회가 없어요</b><p class="muted" style="margin:4px 0 10px">다른 사람이 올린 대회에서 찾거나, 요강 캡처·PDF로 새 대회를 올려 주세요.</p><div class="row"><a class="btn lime" href="#cat">대회 찾기</a><button class="btn ghost" id="aNew2">+ 새 대회 올리기</button></div></div>`}
   ${fr.length ? `<h2 class="xh2"><span class="em">👀</span>크루가 나가는 대회 <span class="cnt">${fr.length}</span></h2>${fr.map((t) => `<div class="card between"><span><span class="muted" style="font:italic 800 13px Archivo">${esc(t.start)}</span><br><b>${esc(t.name)}</b><br><span class="muted">${esc([...new Set(t.entries.flatMap((e) => e.players.filter((p) => p.uid && isFriend(p.uid)).map(nameOf)))].join(', '))}</span></span><button class="btn sm ghost" data-watch="${esc(t.id)}">나도 보기</button></div>`).join('')}` : ''}
   ${(() => { const hid = new Set(meDoc().hidden || []), cl = (t) => t.deadline && t.deadline < todayStr(); listUp = allUp.filter((t) => !hid.has(t.id) && !up.includes(t)).sort((a, b) => (a.start < b.start ? -1 : 1)); hidUp = allUp.filter((t) => hid.has(t.id)); openUp = listUp.filter((t) => !cl(t)); closedUp = listUp.filter(cl); return ''; })()}
-  <div class="between"><h2 class="xh2"><span class="em">🗺️</span>모든 대회 <span class="cnt">${allUp.length}</span></h2><span class="row"><button type="button" class="btn ghost sm" data-maptog aria-pressed="${!UI.noMap}">${UI.noMap ? '지도 보기' : '지도 숨기기'}</button><a class="btn ghost sm" href="#cat">목록 보기</a></span></div>
+  <div class="between"><h2 class="xh2"><span class="em">🗺️</span>모든 대회 <span class="cnt">${allUp.length}</span></h2><span class="row"><button type="button" class="tgl" data-maptog role="switch" aria-checked="${!UI.noMap}"><span>지도</span><i aria-hidden="true"></i></button><a class="btn ghost sm" href="#cat">목록 보기</a></span></div>
   ${UI.noMap ? '' : `<p class="how" style="margin:-4px 0 6px">지역을 누르면 그 지역 대회로 확대해요.${mineOn ? ` 내 지역(${esc(myR.join('·'))}) 밖은 흐리게 보여요.` : ''}</p>`}
   
   <div class="${UI.noMap ? '' : 'catwrap apwrap'}">${UI.noMap ? '' : `<div class="catside"><div class="card">${regionMap(regionCounts(allUp), '', mineOn ? new Set(myR) : null)}</div></div>`}
@@ -1628,23 +1706,32 @@ function renderApplyList() {
   wireMap($('#view'), (sd) => { const c = UI.cat || { when: 'all', level: '' }; UI.cat = { ...c, sido: sd, sgg: '', mine: !!(c.mine && myR.includes(sd)) }; saveUI(); location.hash = '#cat'; });
   document.querySelectorAll('[data-maptog]').forEach((b) => (b.onclick = () => { UI.noMap = !UI.noMap; saveUI(); route('keep'); }));
   document.querySelectorAll('[data-go]').forEach((b) => (b.onchange = async () => { const on = b.checked; b.disabled = true; await patchT(b.dataset.go, (x) => { const s = new Set(x.go || []); on ? s.add(ME) : s.delete(ME); x.go = [...s]; }); toast(on ? '참가할 대회로 체크했어요' : '참가 체크를 풀었어요'); route('keep'); }));
-  document.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = async () => { b.disabled = true; await patchT(b.dataset.pick, (x) => { x.watch = [...new Set([...(x.watch || []), ME])]; }); toast('찜했어요 — 신청 예정 대회로 옮겼어요'); route('keep'); }));
+  document.querySelectorAll('[data-heart]').forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); ev.stopPropagation(); heartOff(b.dataset.heart); }));
+  document.querySelectorAll('[data-pick]').forEach((b) => (b.onclick = async () => { b.disabled = true; await patchT(b.dataset.pick, (x) => { x.watch = [...new Set([...(x.watch || []), ME])]; }); toast('찜했어요 — 찜한 대회로 옮겼어요'); route('keep'); }));
   document.querySelectorAll('[data-hide]').forEach((b) => (b.onclick = async () => { const m = clone(meDoc()); m.hidden = [...new Set([...(m.hidden || []), b.dataset.hide])]; await saveMe(m); toast('숨겼어요 — 맨 아래 "숨긴 대회"에서 다시 볼 수 있어요'); route('keep'); }));
   document.querySelectorAll('[data-unhide]').forEach((b) => (b.onclick = async () => { const m = clone(meDoc()); m.hidden = (m.hidden || []).filter((x) => x !== b.dataset.unhide); await saveMe(m); toast('다시 보이게 했어요'); route('keep'); }));
   document.querySelectorAll('[data-watch]').forEach((b) => (b.onclick = async () => { await patchT(b.dataset.watch, (x) => { x.watch = [...new Set([...(x.watch || []), ME])]; }); location.hash = '#td-' + b.dataset.watch; }));
 }
-/* 불참: 신청 예정 대회를 오른쪽으로 밀거나 '불참'을 누르면 불참 대회로 옮겨요 (나만 보임) */
+/* 찜 풀기(하트): 찜만 풀어요. 고르기만 하고 '신청 전'인 종목이 있으면 같이 지울지 물어요. '신청 완료' 종목은 그대로 */
+async function heartOff(tid) {
+  const t = ST.T[tid]; if (!t) return;
+  const plans = t.entries.filter((e) => hasPlayer(e, { uid: ME }) && statusOf(e) === 'plan');
+  const go = async (withPlans) => { await patchT(tid, (x) => { x.watch = (x.watch || []).filter((u) => u !== ME); if (withPlans) { const ids = new Set(plans.map((e) => e.id)); x.entries = x.entries.filter((y) => !ids.has(y.id)); x.people = peopleOf(x.entries); } }); toast('찜을 풀었어요 ♡'); route('keep'); };
+  if (!plans.length) return go(false);
+  modal(`<h2 style="margin-top:0">찜을 풀까요?</h2><p class="muted">이 대회에서 골라 둔 종목 ${plans.length}개(신청 전)도 같이 지워야 찜 목록에서 빠져요. '신청 완료'로 표시한 종목은 그대로 둬요.</p>`, async () => { await go(true); return true; }, '종목도 지우고 찜 풀기');
+}
+/* 불참: 찜한 대회를 오른쪽으로 밀거나 '불참'을 누르면 불참 대회로 옮겨요 (나만 보임) */
 async function setSkip(tid, on) {
   const m = clone(meDoc()); m.guests ||= []; const s = new Set(m.skip || []); on ? s.add(tid) : s.delete(tid); m.skip = [...s];
   await saveMe(m);
   if (on && ((ST.T[tid] || {}).go || []).includes(ME)) await patchT(tid, (x) => { x.go = (x.go || []).filter((u) => u !== ME); });
-  toast(on ? '불참 대회로 옮겼어요 — 아래 "불참 대회"에서 되돌릴 수 있어요' : '다시 신청 예정 대회로 옮겼어요');
+  toast(on ? '불참 대회로 옮겼어요 — 아래 "불참 대회"에서 되돌릴 수 있어요' : '다시 찜한 대회로 옮겼어요');
   reroute();
 }
 function askSkip(tid) {
   if (UI.skipNoAsk) return setSkip(tid, true);
   const t = ST.T[tid] || {};
-  modal(`<h2 style="margin-top:0">불참 대회로 옮길까요?</h2><p class="muted"><b style="color:var(--ink)">${esc(t.name || '이 대회')}</b>가 신청 예정 대회에서 사라지고, 바로 아래 <b>불참 대회</b>로 옮겨져요. 언제든 '다시 참가 예정'으로 되돌릴 수 있어요.</p><label class="row" style="gap:8px;flex-wrap:nowrap;font-size:14px;cursor:pointer"><input type="checkbox" id="skNo" style="width:22px;height:22px;min-height:0;padding:0;flex:none;accent-color:var(--lime)">다음부터 이 안내 없이 바로 옮기기</label>`,
+  modal(`<h2 style="margin-top:0">불참 대회로 옮길까요?</h2><p class="muted"><b style="color:var(--ink)">${esc(t.name || '이 대회')}</b>가 찜한 대회에서 사라지고, 바로 아래 <b>불참 대회</b>로 옮겨져요. 언제든 '다시 참가 예정'으로 되돌릴 수 있어요.</p><label class="row" style="gap:8px;flex-wrap:nowrap;font-size:14px;cursor:pointer"><input type="checkbox" id="skNo" style="width:22px;height:22px;min-height:0;padding:0;flex:none;accent-color:var(--lime)">다음부터 이 안내 없이 바로 옮기기</label>`,
     async (dl) => { if (dl.querySelector('#skNo').checked) { UI.skipNoAsk = true; saveUI(); } await setSkip(tid, true); return true; }, '불참으로 옮기기', '그대로 두기');
 }
 {
@@ -1705,8 +1792,8 @@ function renderApplyDetail(t) {
   <p class="muted" style="margin:0">${esc(t.start)}${t.end && t.end !== t.start ? ' ~ ' + esc(t.end) : ''} · <b style="color:var(--ink)">${dDay(t.start)}</b>${t.level ? ' · ' + esc(levelLabel(t)) : ''}</p><h1>${esc(t.name)}</h1>
   <p class="muted">${[regionLabel(t), t.place, t.host].filter(Boolean).map(esc).join(' · ')}</p>
   ${t.memo ? `<div class="unsure" style="white-space:pre-line"><b>📌 관리자 안내</b><br>${esc(t.memo)}</div>` : ''}
-  ${watching ? '<div class="row" style="justify-content:flex-end;margin:-6px 0 8px"><button class="btn sm ghost" id="unwatchMe">내 대회에서 빼기</button></div>' : ''}
-  ${!watching ? '<div class="card between" style="border-color:var(--lime)"><span>이 대회에 나갈 생각이면 <b>찜</b>해 두세요. 대회 탭과 홈의 신청 예정 대회에 보여요.</span><button class="btn lime sm" id="watchMe">♡ 찜하기</button></div>' : ''}
+  ${watching ? '<div class="row" style="justify-content:flex-end;margin:-6px 0 8px"><button type="button" class="heart big" id="unwatchMe" aria-pressed="true" aria-label="찜 풀기">♥ <span>찜함</span></button></div>' : ''}
+  ${!watching ? '<div class="card between" style="border-color:var(--lime)"><span>이 대회에 나갈 생각이면 <b>찜</b>해 두세요. 대회 탭과 홈의 찜한 대회에 보여요.</span><button class="btn lime sm" id="watchMe">♡ 찜하기</button></div>' : ''}
   ${infoStatusCard(t)}
   <div class="card">
     <div class="between"><span>신청 마감</span><b>${t.deadline ? `${esc(t.deadline)} <span class="tag ${t.deadline >= todayStr() ? 'warn' : ''}">${dDay(t.deadline)}</span>` : t.deadlineTbd ? '<span class="muted">미정</span>' : '<span class="muted">모름</span>'}</b></div>
@@ -1724,6 +1811,7 @@ function renderApplyDetail(t) {
     ${isAdmin() && !LOCAL ? `<div class="card" style="margin:10px 0 0;border:2px solid var(--ink)"><b>🔑 관리자 바로 등록</b><p class="how" style="margin:2px 0 8px">요청·승인 없이 바로 등록해요. ① '읽기 문구 복사' → ② Claude 채팅에 문구와 요강 캡처를 같이 올리기 → ③ 받은 결과({ 로 시작)를 붙여넣기</p><div class="row"><button type="button" class="btn sm ghost" data-admcopy>읽기 문구 복사</button></div><textarea id="rbJ" placeholder='{"tournament": …, "rules": …}' style="margin-top:8px;min-height:90px"></textarea><div class="row" style="margin-top:8px"><button type="button" class="btn sm lime" id="rbJGo">바로 등록</button><span class="muted" id="rbJMsg"></span></div></div>` : ''}
     ${rulebooks().length ? `<label class="f" style="margin-top:12px">또는 저장된 요강 쓰기<span class="row" style="flex-wrap:nowrap"><select id="rbSel">${rulebooks().map((r) => `<option value="${esc(r.id)}">${esc(r.title)}</option>`).join('')}</select><button class="btn ghost" id="rbUse">쓰기</button></span></label>` : ''}</div>`}
   <h2>② 내 신청 ${mine.length ? mine.length : ''}</h2>
+  ${mine.some((e) => statusOf(e) === 'plan') ? '<div class="unsure" style="border:2px solid var(--lime)"><b>주최측에 신청을 마쳤나요?</b> 종목마다 <b>✅ 신청 완료</b>를 눌러야 \'신청한 대회\'로 옮겨져요. 아직이면 찜한 대회에 남아 있어요.</div>' : ''}
   ${mine.map(myCard).join('') || '<p class="muted">위에서 "이 급수로 신청"을 누르면 여기 들어와요.</p>'}
   <datalist id="ageList2">${['20대', '30대', '40대', '50대', '10·20·30대', '20·30대', '30·40대'].map((a) => `<option value="${a}">`).join('')}</datalist>
   ${others.length ? `<h2>같은 대회 나가는 크루 <span class="muted" style="font-size:13px;font-weight:400">크루 종목</span></h2><div class="card">${others.map((e) => `<div>${EVENT[e.event]} ${esc(e.grade)} · ${e.players.map((pp) => esc(nameOf(pp))).join(' + ')}</div>`).join('')}</div>` : ''}
@@ -1766,11 +1854,7 @@ function renderApplyDetail(t) {
     modal(`<h2 style="margin-top:0">${EVENT_FULL[e.event]} ${esc(e.grade)} 신청을 취소할까요?</h2><p class="muted">내 신청 목록에서 빠져요.${pals ? ` 같이 적힌 ${esc(pals)} 님 화면에서도 같이 빠져요.` : ''}</p>${statusOf(e) !== 'plan' ? '<p class="unsure" style="margin:0">대회 주최측에 이미 접수했다면, 주최측에도 따로 취소를 알려 주세요.</p>' : ''}`,
       async () => { await patchT(t.id, (x) => { x.entries = x.entries.filter((y) => y.id !== e.id); x.people = peopleOf(x.entries); }); toast('신청을 취소했어요'); return true; }, '신청 취소하기', '그대로 두기');
   }));
-  if ($('#unwatchMe')) $('#unwatchMe').onclick = () => {
-    const n = mine.length;
-    modal(`<h2 style="margin-top:0">내 대회에서 뺄까요?</h2><p class="muted">홈과 대회 탭에서 이 대회가 안 보여요. 대회 정보는 그대로 남아서 대회 찾기에서 다시 담을 수 있어요.</p>${n ? `<p class="unsure" style="margin:0">신청해 둔 종목 ${n}개도 같이 취소돼요. 같이 적힌 파트너 화면에서도 빠져요.</p>` : ''}`,
-      async () => { await patchT(t.id, (x) => { x.watch = (x.watch || []).filter((u) => u !== ME); x.entries = x.entries.filter((y) => !hasPlayer(y, { uid: ME })); x.people = peopleOf(x.entries); }); toast('내 대회에서 뺐어요'); location.hash = '#apply'; return true; }, '빼기', '그대로 두기');
-  };
+  if ($('#unwatchMe')) $('#unwatchMe').onclick = () => heartOff(t.id);
   document.querySelectorAll('[data-st]').forEach((b) => (b.onclick = () => { const [eid, st] = b.dataset.st.split('|'); patchT(t.id, (x) => { const e = x.entries.find((y) => y.id === eid); if (e) e.status = st; }); }));
   document.querySelectorAll('[data-age]').forEach((inp) => (inp.onchange = () => patchT(t.id, (x) => { const e = x.entries.find((y) => y.id === inp.dataset.age); if (e) e.age = inp.value.trim().slice(0, 16); })));
   document.querySelectorAll('[data-fee]').forEach((inp) => (inp.onchange = () => { const d = clone(priv(t.id)); d.fees = d.fees || {}; const n = Math.max(0, parseInt(inp.value, 10) || 0); if (n) d.fees[inp.dataset.fee] = n; else delete d.fees[inp.dataset.fee]; savePriv(t.id, d); }));
@@ -1915,11 +1999,11 @@ function renderCatalog() {
     ['lvf', '규모', (LVF.find(([k]) => k === (f.level || '')) || LVF[0])[1], LVF.map(([k, v]) => `<button class="chip" data-lvf="${k}" aria-pressed="${(f.level || '') === k}">${v}</button>`)]];
   const fbar = `<div class="fbar" role="group" aria-label="대회 거르기">${fgroups.map(([k, lab, val, opts]) => `<button type="button" class="chip fg" data-fg="${k}" aria-expanded="${catOpen === k}">${lab} <b>${esc(val)}</b> ${catOpen === k ? '◂' : '▸'}</button>${catOpen === k ? `<span class="fopt">${opts.join('')}</span>` : ''}`).join('')}</div>`;
   const autoW = isAdmin() && !UI.wfixDone ? liveT().filter((x) => isUpcoming(x) && (x.watch || []).includes(ME) && !appliedT(x)) : [];
-  $('#view').innerHTML = `<p><a href="#apply">← 대회</a></p><div class="between"><h1>대회 찾기</h1><button class="btn lime sm" id="cNew">+ 새 대회 올리기</button></div>
+  $('#view').innerHTML = `<div class="between"><span class="row" style="gap:8px;flex-wrap:nowrap"><a class="btn sm ghost" href="#apply" aria-label="대회 탭으로 돌아가기">← 대회</a><h1 style="margin:0">대회 찾기</h1></span><button class="btn lime sm" id="cNew">+ 새 대회 올리기</button></div>
   ${autoW.length ? `<div class="unsure"><b>찜만 해 둔 대회 ${autoW.length}개</b> — 관리자로 대회를 올리거나 고칠 때 자동으로 찜된 것도 있어요. 신청 안 할 대회는 빼 두면 '내 대회'가 깔끔해져요. <div class="row" style="margin-top:6px"><button class="btn sm lime" id="wfix">골라서 빼기</button><button class="btn sm ghost" id="wfixNo">괜찮아요</button></div></div>` : ''}
   <p class="sub">MoV-play 사용자들이 요강을 올린 다가오는 대회 ${total}개예요. 찾는 대회가 없으면 요강 캡처로 올려 주세요. 다른 사람들도 같이 쓰게 돼요.</p>${betaNote()}
   <div class="seg" role="group" aria-label="지역 범위"><button data-scope="all" aria-pressed="${!useMine}">모든 지역</button><button data-scope="mine" aria-pressed="${useMine}">내 지역${my.length ? ` (${esc(my.join('·'))})` : ''}</button></div>
-  <div class="between" style="margin:4px 0"><span class="muted">${useMine ? '내 지역 대회만 보여요' : '지역을 누르면 시·군·구로 확대돼요'}</span><span class="row"><button type="button" class="btn sm ghost" data-maptog aria-pressed="${!UI.noMap}">${UI.noMap ? '지도 보기' : '지도 숨기기'}</button><button class="btn sm ghost" id="cMy">내 지역 설정</button></span></div>
+  <div class="between" style="margin:4px 0"><span class="muted">${useMine ? '내 지역 대회만 보여요' : '지역을 누르면 시·군·구로 확대돼요'}</span><span class="row"><button type="button" class="tgl" data-maptog role="switch" aria-checked="${!UI.noMap}"><span>지도</span><i aria-hidden="true"></i></button><button class="btn sm ghost" id="cMy">내 지역 설정</button></span></div>
   <div class="${UI.noMap ? '' : 'catwrap'}"><div class="${UI.noMap ? '' : 'catside'}"><div class="card">
     ${UI.noMap ? `${zoom ? zoomHtml + '<div style="height:10px"></div>' : ''}${fbar}` : `${zoom ? zoomHtml : regionMap(counts, f.sido, useMine ? new Set(my) : null)}
     ${!zoom && counts['?'] ? `<div class="row" style="margin-top:8px"><button class="chip" data-sd="?" aria-pressed="${f.sido === '?'}">지역 미입력 ${counts['?']}</button></div>` : ''}
@@ -1928,7 +2012,7 @@ function renderCatalog() {
   </div></div>
   <div class="catlist"><h2>${esc(where)} 대회 ${list.length}</h2>
   ${UI.noMap ? (list.length ? `<div class="card clist">${list.map(rowItem).join('')}</div>` : '<p class="muted">조건에 맞는 대회가 없어요.</p>') : list.map(card).join('') || '<p class="muted">조건에 맞는 대회가 없어요.</p>'}</div></div>
-  <p class="how" style="margin:14px 0 30px">대회 정보와 급수 규칙은 요강을 읽어 정리한 거예요. '확인 전' 대회는 요강 원문과 한 번 대조해 주세요. 요강 캡처는 관리자가 읽고 나면 지워지고, 여기엔 정리된 정보만 쌓여요.</p>`;
+  <p class="how" style="margin:14px 0 30px">대회 정보와 급수 규칙은 요강을 읽어 정리한 거예요. '확인 전' 대회는 요강 원문과 한 번 대조해 주세요. 요강 캡처는 관리자가 읽고 나면 지워지고, 여기엔 정리된 정보만 쌓여요.</p><div class="row" style="margin:-14px 0 30px"><a class="btn ghost" href="#apply">← 대회로 돌아가기</a></div>`;
   document.querySelectorAll('.fopt .chip').forEach((b) => b.addEventListener('click', () => { catOpen = ''; }));
   document.querySelectorAll('[data-fg]').forEach((b) => (b.onclick = () => { catOpen = catOpen === b.dataset.fg ? '' : b.dataset.fg; renderCatalog(); }));
   { const bar = $('.fbar'), og = catOpen && $(`[data-fg="${catOpen}"]`); if (bar && og) { bar.style.scrollBehavior = 'auto'; bar.scrollLeft = Math.max(0, og.offsetLeft - bar.offsetLeft - 4); bar.style.scrollBehavior = ''; } }
@@ -2225,7 +2309,7 @@ function renderReads() {
   }));
 }
 /* 베타 안내 — 대회가 아직 적고 수도권부터 채우는 중이라는 걸 미리 알려요 (닫으면 이 기기에서 숨김) */
-const betaNote = () => UI.betaHide ? '' : `<div class="card" style="border:2px dashed var(--line);margin:8px 0 12px"><div class="between" style="align-items:flex-start;gap:8px"><b>📍 지금은 베타예요</b><button type="button" class="btn sm ghost" data-betahide style="min-height:30px;padding:2px 10px">닫기</button></div><p class="muted" style="margin:4px 0 0;font-size:14px;line-height:1.55">서울·경기·인천 대회부터 채우고 있어서 아직 대회가 많지 않아요. 다른 지역 대회는 <b style="color:var(--ink)">요강 캡처를 올려 주시면</b> 확인 후 등록하고, 요청이 많은 지역부터 넓혀 갈게요. 내 대회 기록·급수 확인은 지역 상관없이 쓸 수 있어요.</p></div>`;
+const betaNote = () => UI.betaHide ? '' : `<div class="card" style="border:2px dashed var(--line);margin:8px 0 12px"><div class="between" style="align-items:flex-start;gap:8px"><details style="flex:1;min-width:0"><summary style="cursor:pointer;padding:4px 0"><b>📍 지금은 베타예요</b> <span class="muted" style="font-size:13px">열어 보기</span></summary><p class="muted" style="margin:4px 0 0;font-size:14px;line-height:1.55">서울·경기·인천 대회부터 채우고 있어서 아직 대회가 많지 않아요. 다른 지역 대회는 <b style="color:var(--ink)">요강 캡처를 올려 주시면</b> 확인 후 등록하고, 요청이 많은 지역부터 넓혀 갈게요. 내 대회 기록·급수 확인은 지역 상관없이 쓸 수 있어요.</p></details><button type="button" class="btn sm ghost" data-betahide style="min-height:30px;padding:2px 10px">닫기</button></div></div>`;
 document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-betahide]'); if (!b) return; UI.betaHide = 1; saveUI(); b.closest('.card').remove(); });
 /* ================= 예비 사용자 신청 목록 (관리자) ================= */
 // 관리자에게 '대기' 신청 수·요강 읽기 대기 수를 배지로 보여줘요 (설정 톱니·설정 카드·홈 배너)
