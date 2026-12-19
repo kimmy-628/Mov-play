@@ -255,7 +255,8 @@ details[open]>summary .vchev{transform:rotate(180deg)}
 .vline .vadd{min-height:32px;padding:2px 10px;flex:none}
 .entry+.entry{border-top:2px solid var(--line)}
 .entry>.between>b .evb{background:var(--ink);color:var(--bg,#fff);padding:2px 9px;border-radius:999px;font-size:.9em;margin-right:2px}
-.card.pk{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.card.pk.on{border:2px solid var(--lime);box-shadow:inset 4px 0 0 var(--lime)}.ptag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--lime);color:#0E0F12;font-size:11px;font-weight:900;vertical-align:2px}
+.card.pk{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.card.pk.on{border:2px solid var(--lime);box-shadow:inset 4px 0 0 var(--lime)}.ppop{position:absolute;z-index:80;animation:ppIn .16s ease-out}.ppop-go{display:flex;align-items:center;gap:12px;padding:12px 18px 12px 14px;border-radius:18px;border:3px solid #0E0F12;background:var(--lime);color:#0E0F12;font:inherit;box-shadow:0 8px 24px rgba(0,0,0,.22);cursor:pointer;text-align:left}.ppop-go b{display:block;font-size:17px;font-weight:900}.ppop-go small{display:block;font-size:12px;opacity:.75}.ppop-em{font-size:30px;line-height:1}@keyframes ppIn{from{transform:scale(.85) translateY(6px);opacity:0}}
+.ptag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--lime);color:#0E0F12;font-size:11px;font-weight:900;vertical-align:2px}
 mark.date{background:#FFE14D;color:#0E0F12;font-weight:900;padding:0 .18em;border-radius:.18em;line-height:1.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .rbox{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:14px 16px;border-radius:14px;background:#F2FBCF;border:2px solid var(--lime);color:#0E0F12;text-decoration:none;min-height:44px}
 .rbox:hover{background:#EAF8B5;color:#0E0F12}.rbox b{font-size:17px;display:block}.rbox .rbs{display:block;font-size:13px;color:#4A4F57;margin-top:2px}.rbox .rba{font:900 22px/1 Archivo,sans-serif}
@@ -467,6 +468,22 @@ async function togglePartner(k) {
   await saveMe(m); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
   const nm = nameOf(k[0] === 'u' ? { uid: k.slice(2) } : { gid: k.slice(2) });
   toast(on ? `🏸 ${nm}님을 파트너로 표시했어요` : `${nm}님을 파트너에서 뺐어요`);
+}
+/* 꾹 누른 카드 위에 '🏸 내 파트너' 말풍선 */
+function partnerPop(el, k, done) {
+  document.querySelectorAll('.ppop').forEach((x) => x.remove());
+  const on = isPartner(k), r = el.getBoundingClientRect(), d = document.createElement('div');
+  d.className = 'ppop'; d.setAttribute('role', 'menu');
+  d.innerHTML = `<button type="button" class="ppop-go" role="menuitem"><span class="ppop-em" aria-hidden="true">${on ? '👋' : '🏸'}</span><span><b>${on ? '내 파트너에서 빼기' : '내 파트너'}</b><small>${on ? '크루 칸으로 돌아가요' : '맨 위에 고정돼요'}</small></span></button>`;
+  document.body.appendChild(d);
+  const top = r.top + window.scrollY - d.offsetHeight - 8;
+  d.style.top = (top < window.scrollY + 8 ? r.bottom + window.scrollY + 8 : top) + 'px';
+  d.style.left = Math.max(12, Math.min(window.innerWidth - d.offsetWidth - 12, r.left + 16)) + 'px';
+  const close = () => { d.remove(); document.removeEventListener('pointerdown', out, true); };
+  const out = (e) => { if (!d.contains(e.target)) close(); };
+  setTimeout(() => document.addEventListener('pointerdown', out, true), 0);
+  d.querySelector('.ppop-go').onclick = async () => { close(); await togglePartner(k); done && done(); };
+  try { navigator.vibrate && navigator.vibrate(20); } catch (e) {}
 }
 /* 꾹 누르기 (0.55초) — 누른 뒤 따라오는 클릭(링크 이동)은 막아요 */
 function onLongPress(el, fn) {
@@ -2741,19 +2758,19 @@ function renderCrew() {
   const me = profile(ME), fr = friendIds(), gs = meDoc().guests;
   const pts = [...fr.map((u) => 'u:' + u), ...gs.map((g) => 'g:' + g.id)].filter(isPartner), frN = fr.filter((u) => !isPartner('u:' + u)), gsN = gs.filter((g) => !isPartner('g:' + g.id));
   const card = (k) => {
-    const pt = isPartner(k) ? '<span class="ptag">🏸 파트너</span>' : '';
+    const pt = isPartner(k) ? '<span class="ptag">🏸 내 파트너</span>' : '';
     if (k[0] === 'u') { const u = k.slice(2), p = profile(u), n = tourneysOf({ uid: u }).length, both = tourneysOf({ uid: u }).filter((t) => t.entries.some((e) => hasPlayer(e, { uid: u }) && hasPlayer(e, { uid: ME }))).length;
       return `<a class="card between pk${pt ? ' on' : ''}" data-pk="${esc(k)}" href="#f-${esc(u)}"><span><b>${esc(p.name)}</b>${pt} <span class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${n} · 같이 ${both}</span></span><span aria-hidden="true">›</span></a>`; }
     const g = gs.find((x) => 'g:' + x.id === k); if (!g) return '';
     return `<a class="card between pk${pt ? ' on' : ''}" data-pk="${esc(k)}" href="#g-${esc(g.id)}"><span><b>${esc(g.name)}</b>${pt} <span class="muted">앱 밖 친구${g.gender === 'F' ? ' · 여' : g.gender === 'M' ? ' · 남' : ''} · 기록 ${historyOf({ gid: g.id }).length}</span></span><span aria-hidden="true">›</span></a>`;
   };
   $('#view').innerHTML = `<h1 class="xh1"><span class="en">CREW</span></h1><p class="sub" style="padding-left:14px"><b style="color:var(--ink);font-size:16px">코드 하나로 크루 연결</b><br>같이 나간 대회는 한 명만 적으면 끝!  급수도 둘이 같이 볼 수 있어요 ♡</p>
+  <h2 class="xh2"><span class="em" aria-hidden="true">🏸</span>내 파트너 <span class="cnt">${pts.length}</span></h2>
+  <p class="muted" style="margin-top:0">대회를 같이 나가는·나간 사람이에요. 기록할 때 파트너 목록 맨 위에 나와요.</p>
+  ${pts.map(card).join('') || '<div class="card muted" style="border-style:dashed;text-align:center">아직 없어요. 아래 크루 이름을 <b style="color:var(--ink)">꾹</b> 눌러 보세요 🏸</div>'}
+  <p class="how" style="margin:2px 0 6px">💡 이름을 <b>꾹</b> 누르면 <b>🏸 내 파트너</b>로 고정하거나 뺄 수 있어요.</p>
   ${matchGuests().map(([g, u]) => `<div class="unsure" style="border:3px solid var(--lime)"><b>🔗 같은 사람인가요?</b> 앱 밖 친구 '${esc(g.name)}'과 크루 '${esc(profile(u).name)}'의 이름이 같아요. 같은 사람이면 연결해서 기록을 옮겨요. <button class="btn sm lime" data-lk="${esc(g.id)}|${esc(u)}">같은 사람이에요</button></div>`).join('')}
   ${LOCAL ? '<div class="unsure"><b>이 기기 저장 중</b> — 크루 기능은 로그인한 MoV-play 화면에서 서로 연결돼요.</div>' : ''}
-  <p class="how" style="margin:-2px 0 10px">💡 이름을 <b>꾹</b> 누르면 <b>파트너</b>로 표시돼요. 다시 꾹 누르면 빠져요.</p>
-  <h2 class="xh2"><span class="em" aria-hidden="true">🏸</span>파트너 <span class="cnt">${pts.length}</span></h2>
-  <p class="muted" style="margin-top:0">대회를 같이 나가는·나간 사람이에요. 파트너 고를 때 맨 위에 나와요.</p>
-  ${pts.map(card).join('') || '<p class="muted">아직 없어요. 아래 크루나 앱 밖 친구를 꾹 눌러 보세요.</p>'}
   <h2 class="xh2"><span class="em" aria-hidden="true">🤝</span>크루 <span class="cnt">${frN.length}</span></h2>
   ${frN.map((u) => card('u:' + u)).join('') || (fr.length ? '<p class="muted">크루가 모두 파트너예요.</p>' : '<p class="muted">아직 크루가 없어요.</p>')}
   <div class="between"><h2 class="xh2"><span class="em" aria-hidden="true">🙌</span>앱 밖 친구 <span class="cnt">${gsN.length}</span></h2><button class="btn sm ghost" id="gAdd">+ 앱 밖 친구 추가</button></div>
@@ -2763,7 +2780,7 @@ function renderCrew() {
   <div class="card"><div class="muted">내 초대 코드</div><div class="row" style="margin-top:6px"><span class="code" id="myCode">${esc(me.code)}</span><button class="btn ghost sm" id="cCopy">복사</button></div>
   <p class="how" style="margin:8px 0 0">상대가 MoV-play 크루 탭에서 이 코드를 넣으면 바로 크루로 연결돼요.</p></div>
   <div class="card"><label class="f">크루 코드 넣기<span class="row" style="flex-wrap:nowrap"><input id="cIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="예: K7M2QX" style="text-transform:uppercase;letter-spacing:.1em"><button class="btn lime" id="cAdd">크루 연결</button></span></label></div>`;
-  document.querySelectorAll('[data-pk]').forEach((x) => onLongPress(x, async () => { await togglePartner(x.dataset.pk); renderCrew(); }));
+  document.querySelectorAll('[data-pk]').forEach((x) => onLongPress(x, () => partnerPop(x, x.dataset.pk, renderCrew)));
   document.querySelectorAll('[data-lk]').forEach((x) => (x.onclick = () => { const [g, u] = x.dataset.lk.split('|'); offerLink(meDoc().guests.find((y) => y.id === g), u); }));
   $('#cCopy').onclick = async () => { try { await navigator.clipboard.writeText(me.code); toast('복사했어요'); } catch (e) { toast('코드를 길게 눌러 복사해 주세요'); } };
   $('#gAdd').onclick = () => addGuest((g) => { location.hash = '#g-' + g.id; });
