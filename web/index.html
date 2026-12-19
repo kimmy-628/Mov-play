@@ -256,6 +256,7 @@ details[open]>summary .vchev{transform:rotate(180deg)}
 .entry+.entry{border-top:2px solid var(--line)}
 .entry>.between>b .evb{background:var(--ink);color:var(--bg,#fff);padding:2px 9px;border-radius:999px;font-size:.9em;margin-right:2px}
 .card.pk{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}.card.pk.on{border:2px solid var(--lime);box-shadow:inset 4px 0 0 var(--lime)}.ppop{position:absolute;z-index:80;animation:ppIn .16s ease-out}.ppop-go{display:flex;align-items:center;gap:12px;padding:12px 18px 12px 14px;border-radius:18px;border:3px solid #0E0F12;background:var(--lime);color:#0E0F12;font:inherit;box-shadow:0 8px 24px rgba(0,0,0,.22);cursor:pointer;text-align:left}.ppop-go b{display:block;font-size:17px;font-weight:900}.ppop-go small{display:block;font-size:12px;opacity:.75}.ppop-em{font-size:30px;line-height:1}@keyframes ppIn{from{transform:scale(.85) translateY(6px);opacity:0}}
+.drag{margin-left:auto;touch-action:none;cursor:grab;font-size:22px;line-height:1;padding:8px 4px 8px 14px;margin:-8px -6px -8px 0;color:var(--muted,#888)}.nosel{user-select:none;-webkit-user-select:none;touch-action:none}.card.dragging{position:relative;z-index:5;box-shadow:0 10px 26px rgba(0,0,0,.18);opacity:.95}
 .ptag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--lime);color:#0E0F12;font-size:11px;font-weight:900;vertical-align:2px}
 mark.date{background:#FFE14D;color:#0E0F12;font-weight:900;padding:0 .18em;border-radius:.18em;line-height:1.5;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .rbox{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:14px 16px;border-radius:14px;background:#F2FBCF;border:2px solid var(--lime);color:#0E0F12;text-decoration:none;min-height:44px}
@@ -467,14 +468,39 @@ async function togglePartner(k) {
   m.partners = on ? [...(m.partners || []), k] : (m.partners || []).filter((x) => x !== k);
   await saveMe(m); try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
   const nm = nameOf(k[0] === 'u' ? { uid: k.slice(2) } : { gid: k.slice(2) });
-  toast(on ? `🏸 ${nm}님을 파트너로 표시했어요` : `${nm}님을 파트너에서 뺐어요`);
+  toast(on ? `🫶 ${nm}님을 내 파트너로 고정했어요` : `${nm}님을 파트너에서 뺐어요`);
+}
+/* 손잡이(⠿)를 끌어서 순서 바꾸기 */
+function dragSort(box, onDone) {
+  if (!box) return;
+  box.querySelectorAll('.drag').forEach((h) => {
+    h.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); });
+    h.addEventListener('pointerdown', (e) => {
+      e.preventDefault(); e.stopPropagation();
+      const it = h.closest('[data-pk]'), y0 = e.clientY; let moved = false;
+      it.classList.add('dragging'); document.body.classList.add('nosel');
+      const mv = (ev) => {
+        it.style.transform = `translateY(${ev.clientY - y0 - (it.offsetTop - it._t0)}px)`;
+        const sibs = [...box.querySelectorAll('[data-pk]')].filter((x) => x !== it);
+        for (const s of sibs) { const r = s.getBoundingClientRect(), mid = r.top + r.height / 2;
+          if (ev.clientY < mid && it.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_PRECEDING) { box.insertBefore(it, s); moved = true; break; }
+          if (ev.clientY > mid && it.compareDocumentPosition(s) & Node.DOCUMENT_POSITION_FOLLOWING && s.nextSibling !== it) { box.insertBefore(it, s.nextSibling); moved = true; } }
+        it.style.transform = `translateY(${ev.clientY - y0 - (it.offsetTop - it._t0)}px)`;
+      };
+      it._t0 = it.offsetTop;
+      const up = () => { window.removeEventListener('pointermove', mv); window.removeEventListener('pointerup', up); window.removeEventListener('pointercancel', up); it.classList.remove('dragging'); document.body.classList.remove('nosel'); it.style.transform = '';
+        if (moved) onDone([...box.querySelectorAll('[data-pk]')].map((x) => x.dataset.pk)); };
+      window.addEventListener('pointermove', mv); window.addEventListener('pointerup', up); window.addEventListener('pointercancel', up);
+      try { navigator.vibrate && navigator.vibrate(15); } catch (er) {}
+    });
+  });
 }
 /* 꾹 누른 카드 위에 '🏸 내 파트너' 말풍선 */
 function partnerPop(el, k, done) {
   document.querySelectorAll('.ppop').forEach((x) => x.remove());
   const on = isPartner(k), r = el.getBoundingClientRect(), d = document.createElement('div');
   d.className = 'ppop'; d.setAttribute('role', 'menu');
-  d.innerHTML = `<button type="button" class="ppop-go" role="menuitem"><span class="ppop-em" aria-hidden="true">${on ? '👋' : '🏸'}</span><span><b>${on ? '내 파트너에서 빼기' : '내 파트너'}</b><small>${on ? '크루 칸으로 돌아가요' : '맨 위에 고정돼요'}</small></span></button>`;
+  d.innerHTML = `<button type="button" class="ppop-go" role="menuitem"><span class="ppop-em" aria-hidden="true">${on ? '👋' : '🫶'}</span><span><b>${on ? '내 파트너에서 빼기' : '내 파트너'}</b><small>${on ? '크루 칸으로 돌아가요' : '맨 위에 고정돼요'}</small></span></button>`;
   document.body.appendChild(d);
   const top = r.top + window.scrollY - d.offsetHeight - 8;
   d.style.top = (top < window.scrollY + 8 ? r.bottom + window.scrollY + 8 : top) + 'px';
@@ -489,7 +515,7 @@ function partnerPop(el, k, done) {
 function onLongPress(el, fn) {
   let h = null, x0 = 0, y0 = 0, fired = false;
   const stop = () => { clearTimeout(h); h = null; };
-  el.addEventListener('pointerdown', (e) => { if (e.button > 0) return; fired = false; x0 = e.clientX; y0 = e.clientY; stop(); h = setTimeout(() => { h = null; fired = true; fn(); }, 550); });
+  el.addEventListener('pointerdown', (e) => { if (e.button > 0 || e.target.closest('.drag')) return; fired = false; x0 = e.clientX; y0 = e.clientY; stop(); h = setTimeout(() => { h = null; fired = true; fn(); }, 550); });
   el.addEventListener('pointermove', (e) => { if (h && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach((k) => el.addEventListener(k, stop));
   el.addEventListener('click', (e) => { if (fired) { e.preventDefault(); e.stopPropagation(); fired = false; } }, true);
@@ -640,10 +666,10 @@ function suggestPartner(selfRef, ev, cands) {
 }
 function partnerOptions(sel, { withNew = true, keys = null } = {}) {
   const ok = (k) => !keys || keys.includes(k);
-  const pf = (k) => (isPartner(k) ? 0 : 1);
+  const pf = (k) => { const i = (meDoc().partners || []).indexOf(k); return i < 0 ? 999 : i; };
   const fr = friendIds().filter((u) => ok('u:' + u)).sort((x, y) => pf('u:' + x) - pf('u:' + y)), gs = meDoc().guests.filter((g) => ok('g:' + g.id)).sort((x, y) => pf('g:' + x.id) - pf('g:' + y.id)), meOk = keys && keys.includes('u:' + ME);
-  return `${meOk ? `<option value="u:${esc(ME)}" ${sel === 'u:' + ME ? 'selected' : ''}>나 (${esc(profile(ME).name)})</option>` : ''}${fr.length ? `<optgroup label="크루">${fr.map((u) => `<option value="u:${esc(u)}" ${sel === 'u:' + u ? 'selected' : ''}>${isPartner('u:' + u) ? '🏸 ' : ''}${esc(profile(u).name)}</option>`).join('')}</optgroup>` : ''}
-    ${gs.length ? `<optgroup label="앱 밖 친구">${gs.map((g) => `<option value="g:${esc(g.id)}" ${sel === 'g:' + g.id ? 'selected' : ''}>${isPartner('g:' + g.id) ? '🏸 ' : ''}${esc(g.name)}</option>`).join('')}</optgroup>` : ''}
+  return `${meOk ? `<option value="u:${esc(ME)}" ${sel === 'u:' + ME ? 'selected' : ''}>나 (${esc(profile(ME).name)})</option>` : ''}${fr.length ? `<optgroup label="크루">${fr.map((u) => `<option value="u:${esc(u)}" ${sel === 'u:' + u ? 'selected' : ''}>${isPartner('u:' + u) ? '🫶 ' : ''}${esc(profile(u).name)}</option>`).join('')}</optgroup>` : ''}
+    ${gs.length ? `<optgroup label="앱 밖 친구">${gs.map((g) => `<option value="g:${esc(g.id)}" ${sel === 'g:' + g.id ? 'selected' : ''}>${isPartner('g:' + g.id) ? '🫶 ' : ''}${esc(g.name)}</option>`).join('')}</optgroup>` : ''}
     ${withNew ? '<option value="__new">+ 선수 추가 (크루 코드 · 앱 밖 친구)…</option>' : ''}`;
 }
 
@@ -2756,19 +2782,17 @@ function renderRuleEdit(id) {
 /* ================= 파트너 ================= */
 function renderCrew() {
   const me = profile(ME), fr = friendIds(), gs = meDoc().guests;
-  const pts = [...fr.map((u) => 'u:' + u), ...gs.map((g) => 'g:' + g.id)].filter(isPartner), frN = fr.filter((u) => !isPartner('u:' + u)), gsN = gs.filter((g) => !isPartner('g:' + g.id));
+  const have = new Set([...fr.map((u) => 'u:' + u), ...gs.map((g) => 'g:' + g.id)]), pts = (meDoc().partners || []).filter((k) => have.has(k)), frN = fr.filter((u) => !isPartner('u:' + u)), gsN = gs.filter((g) => !isPartner('g:' + g.id));
   const card = (k) => {
-    const pt = isPartner(k) ? '<span class="ptag">🏸 내 파트너</span>' : '';
+    const pt = isPartner(k) ? '<span class="ptag">🫶 내 파트너</span>' : '';
     if (k[0] === 'u') { const u = k.slice(2), p = profile(u), n = tourneysOf({ uid: u }).length, both = tourneysOf({ uid: u }).filter((t) => t.entries.some((e) => hasPlayer(e, { uid: u }) && hasPlayer(e, { uid: ME }))).length;
-      return `<a class="card between pk${pt ? ' on' : ''}" data-pk="${esc(k)}" href="#f-${esc(u)}"><span><b>${esc(p.name)}</b>${pt} <span class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${n} · 같이 ${both}</span></span><span aria-hidden="true">›</span></a>`; }
+      return `<a class="card between pk${pt ? ' on' : ''}" data-pk="${esc(k)}" href="#f-${esc(u)}"><span><b>${esc(p.name)}</b>${pt} <span class="muted">${p.gender === 'F' ? '여' : '남'} · 대회 ${n} · 같이 ${both}</span></span>${pt ? '<span class="drag" aria-label="끌어서 순서 바꾸기">⠿</span>' : '<span aria-hidden="true">›</span>'}</a>`; }
     const g = gs.find((x) => 'g:' + x.id === k); if (!g) return '';
-    return `<a class="card between pk${pt ? ' on' : ''}" data-pk="${esc(k)}" href="#g-${esc(g.id)}"><span><b>${esc(g.name)}</b>${pt} <span class="muted">앱 밖 친구${g.gender === 'F' ? ' · 여' : g.gender === 'M' ? ' · 남' : ''} · 기록 ${historyOf({ gid: g.id }).length}</span></span><span aria-hidden="true">›</span></a>`;
+    return `<a class="card between pk${pt ? ' on' : ''}" data-pk="${esc(k)}" href="#g-${esc(g.id)}"><span><b>${esc(g.name)}</b>${pt} <span class="muted">앱 밖 친구${g.gender === 'F' ? ' · 여' : g.gender === 'M' ? ' · 남' : ''} · 기록 ${historyOf({ gid: g.id }).length}</span></span>${pt ? '<span class="drag" aria-label="끌어서 순서 바꾸기">⠿</span>' : '<span aria-hidden="true">›</span>'}</a>`;
   };
   $('#view').innerHTML = `<h1 class="xh1"><span class="en">CREW</span></h1><p class="sub" style="padding-left:14px"><b style="color:var(--ink);font-size:16px">코드 하나로 크루 연결</b><br>같이 나간 대회는 한 명만 적으면 끝!  급수도 둘이 같이 볼 수 있어요 ♡</p>
-  <h2 class="xh2"><span class="em" aria-hidden="true">🏸</span>내 파트너 <span class="cnt">${pts.length}</span></h2>
-  <p class="muted" style="margin-top:0">대회를 같이 나가는·나간 사람이에요. 기록할 때 파트너 목록 맨 위에 나와요.</p>
-  ${pts.map(card).join('') || '<div class="card muted" style="border-style:dashed;text-align:center">아직 없어요. 아래 크루 이름을 <b style="color:var(--ink)">꾹</b> 눌러 보세요 🏸</div>'}
-  <p class="how" style="margin:2px 0 6px">💡 이름을 <b>꾹</b> 누르면 <b>🏸 내 파트너</b>로 고정하거나 뺄 수 있어요.</p>
+  <h2 class="xh2"><span class="em" aria-hidden="true">🫶</span>내 파트너 <span class="cnt">${pts.length}</span></h2>
+  <div id="ptList">${pts.map(card).join('')}</div>${pts.length ? '' : '<div class="card muted" style="border-style:dashed;text-align:center">아직 없어요. 아래 크루 이름을 <b style="color:var(--ink)">꾹</b> 눌러 보세요 🫶</div>'}
   ${matchGuests().map(([g, u]) => `<div class="unsure" style="border:3px solid var(--lime)"><b>🔗 같은 사람인가요?</b> 앱 밖 친구 '${esc(g.name)}'과 크루 '${esc(profile(u).name)}'의 이름이 같아요. 같은 사람이면 연결해서 기록을 옮겨요. <button class="btn sm lime" data-lk="${esc(g.id)}|${esc(u)}">같은 사람이에요</button></div>`).join('')}
   ${LOCAL ? '<div class="unsure"><b>이 기기 저장 중</b> — 크루 기능은 로그인한 MoV-play 화면에서 서로 연결돼요.</div>' : ''}
   <h2 class="xh2"><span class="em" aria-hidden="true">🤝</span>크루 <span class="cnt">${frN.length}</span></h2>
@@ -2781,6 +2805,7 @@ function renderCrew() {
   <p class="how" style="margin:8px 0 0">상대가 MoV-play 크루 탭에서 이 코드를 넣으면 바로 크루로 연결돼요.</p></div>
   <div class="card"><label class="f">크루 코드 넣기<span class="row" style="flex-wrap:nowrap"><input id="cIn" maxlength="6" autocapitalize="characters" autocomplete="off" placeholder="예: K7M2QX" style="text-transform:uppercase;letter-spacing:.1em"><button class="btn lime" id="cAdd">크루 연결</button></span></label></div>`;
   document.querySelectorAll('[data-pk]').forEach((x) => onLongPress(x, () => partnerPop(x, x.dataset.pk, renderCrew)));
+  dragSort($('#ptList'), async (keys) => { const m = clone(meDoc()); m.partners = [...keys, ...(m.partners || []).filter((k) => !keys.includes(k))]; await saveMe(m); toast('순서를 바꿨어요'); });
   document.querySelectorAll('[data-lk]').forEach((x) => (x.onclick = () => { const [g, u] = x.dataset.lk.split('|'); offerLink(meDoc().guests.find((y) => y.id === g), u); }));
   $('#cCopy').onclick = async () => { try { await navigator.clipboard.writeText(me.code); toast('복사했어요'); } catch (e) { toast('코드를 길게 눌러 복사해 주세요'); } };
   $('#gAdd').onclick = () => addGuest((g) => { location.hash = '#g-' + g.id; });
