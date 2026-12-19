@@ -139,7 +139,13 @@ button.stat{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer
 /* 테마 (설정) — 디자인팀 시안 5종 */
 :root[data-mt=white]{--top:#14213D;--lime:#FCA311;--on-lime:#14213D;--bg:light-dark(#FFFFFF,#0D1321);--card:light-dark(#F6F7FA,#161E31)}
 :root[data-mt=court]{--top:#0F3D2E;--lime:#F2C94C;--on-lime:#0F3D2E;--bg:light-dark(#EEF3EE,#0B1A14);--card:light-dark(#FFFFFF,#12261D)}
-:root[data-mt=pink]{--top:#5C2A44;--lime:#F7A8C4;--on-lime:#5C2A44;--bg:light-dark(#FFF5F8,#1E1218);--card:light-dark(#FFFFFF,#2A1A22);--line:light-dark(#F0D6E0,#4A3040)}
+:root[data-mt=pink]{--top:#F3CDD8;--bar-ink:#5C2B3B;--bar-dim:#8A5A6A;--lime:#ECB3C4;--on-lime:#6B2A40;--bg:light-dark(#FFF8FA,#1F1619);--card:light-dark(#FFFFFF,#2A1D22);--line:light-dark(#F3DFE5,#4A3238)}
+:root[data-mt=pink] .res .hd,:root[data-mt=pink] .stat.hi,:root[data-mt=pink] .res .who,:root[data-mt=pink] .toast{color:#5C2B3B}
+:root[data-mt=pink] .res .ev,:root[data-mt=pink] .stat.hi span{color:#8A5A6A}
+:root[data-mt=pink] .res .g,:root[data-mt=pink] .stat.hi b,:root[data-mt=pink] .code{color:#A8476A}
+:root[data-mt=pink] .res .g.none{color:#B3261E}
+:root[data-mt=pink] .kmap g.hot .ct{fill:#A8476A}:root[data-mt=pink] .kmap g.hot .nm{fill:#8A5A6A}
+:root[data-mt=pink] .nav a[aria-current=page],:root[data-mt=pink] .nav a[aria-current=page] b{color:#A8476A}
 :root[data-mt=red]{--top:#1C0B0B;--lime:#FF5A47;--on-lime:#FFFFFF;--bg:light-dark(#FBF4F1,#140C0B);--card:light-dark(#FFFFFF,#221514)}
 .wst{border-left:8px solid var(--wc,#D9D7CF)}.wst select{background:var(--wb,var(--card));color:#14161A;border-color:var(--wc,#D9D7CF);font-weight:700}
 .wst[data-st=wait]{--wc:#E8A317;--wb:#FFF1C9}.wst[data-st=invited]{--wc:#3B7BF2;--wb:#DDE9FF}.wst[data-st=joined]{--wc:#1E9E4E;--wb:#D6F3DF}.wst[data-st=no]{--wc:#9AA0A8;--wb:#E9EAEC;opacity:.6}
@@ -460,7 +466,7 @@ const THEMES = [
   { id: 'mov', name: 'MoV 클래식', note: '잉크 · 코트 · 스매시 라임. 브랜드 기본 테마', sw: ['#0E0F12', '#F4F3EE', '#C8F31D'] },
   { id: 'white', name: '셔틀콕 화이트', note: '깃털처럼 밝은 흰 바탕에 네이비 · 오렌지. 밝은 체육관 낮 경기 느낌', sw: ['#14213D', '#FFFFFF', '#FCA311'] },
   { id: 'court', name: '코트 그린', note: '체육관 바닥 초록에 라인 노랑. 차분하고 눈이 편해요', sw: ['#0F3D2E', '#EEF3EE', '#F2C94C'] },
-  { id: 'pink', name: '체리 블로썸', note: '연분홍 바탕에 파스텔 핑크 포인트. 부드럽고 화사해요', sw: ['#5C2A44', '#FFF5F8', '#F7A8C4'] },
+  { id: 'pink', name: '체리 블로썸', note: '벚꽃잎 같은 연분홍 파스텔. 부드럽고 화사해요', sw: ['#F3CDD8', '#FFF8FA', '#ECB3C4'] },
   { id: 'red', name: '스매시 레드', note: '경기 날 텐션. 짙은 바탕에 코랄 레드 포인트', sw: ['#1C0B0B', '#FBF4F1', '#FF5A47'] },
 ];
 const FONTS = [
