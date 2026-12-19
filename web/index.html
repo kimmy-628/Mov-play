@@ -1013,7 +1013,7 @@ function renderTList() {
   const list = tab === 'mine' ? tourneysOf({ uid: ME }) : frPick ? tourneysOf({ uid: frPick }) : liveT().filter((t) => !tourneysOf({ uid: ME }).includes(t) && t.entries.some((e) => e.players.some((p) => p.uid && isFriend(p.uid))));
   const cardWho = tab === 'mine' ? null : frPick ? { uid: frPick } : 'crew';
   const past0 = list.filter((t) => !(!t.entries.some((e) => hasPlayer(e, { uid: ME })) && tab === 'mine'));
-  const allPast = allPast.filter(inR).sort(sortDesc), rMin = allPast.length ? allPast[allPast.length - 1].start.slice(0, 7) : '', rMax = allPast.length ? allPast[0].start.slice(0, 7) : '';
+  const allPast = past0.filter((t) => (t.end || t.start) < today).sort(sortDesc), rMin = allPast.length ? allPast[allPast.length - 1].start.slice(0, 7) : '', rMax = allPast.length ? allPast[0].start.slice(0, 7) : '';
   const rFrom = UI.tFrom || '', rTo = UI.tTo || '', inR = (t) => (!rFrom || t.start.slice(0, 7) >= rFrom) && (!rTo || t.start.slice(0, 7) <= rTo);
   const up = list.filter((t) => (t.end || t.start) >= today).sort((a, b) => (a.start < b.start ? -1 : 1)), past = allPast.filter(inR).sort(sortDesc);
   const focus = (t) => t.entries.filter((e) => (tab === 'mine' ? hasPlayer(e, { uid: ME }) : frPick ? hasPlayer(e, { uid: frPick }) : true));
