@@ -673,9 +673,10 @@ function suggestPartner(selfRef, ev, cands) {
   for (const t of tourneysOf(selfRef)) for (const e of t.entries) {
     if (e.event !== ev || !hasPlayer(e, selfRef)) continue;
     const o = e.players.find((p) => refKey(p) !== refKey(selfRef)); if (!o || !keys.has(refKey(o))) continue;
-    const k = refKey(o), s = (score[k] ||= { n: 0, last: '' }); s.n++; if (t.start > s.last) s.last = t.start;
+    const k = refKey(o), s = (score[k] ||= { n: 0, last: '' }); s.n++; if (t.start <= todayStr() && t.start > s.last) s.last = t.start;
   }
-  const best = Object.entries(score).sort((x, y) => y[1].n - x[1].n || (x[1].last < y[1].last ? 1 : -1))[0];
+  const td = todayStr(), lastOf = (v) => (v.last && v.last <= td ? v.last : '');
+  const best = Object.entries(score).sort((x, y) => (lastOf(x[1]) < lastOf(y[1]) ? 1 : lastOf(x[1]) > lastOf(y[1]) ? -1 : 0) || y[1].n - x[1].n)[0];   // 가장 최근에 같이 나간 사람
   return best ? best[0] : cands.length === 1 ? refKey(cands[0]) : '';
 }
 function partnerOptions(sel, { withNew = true, keys = null } = {}) {
@@ -1019,7 +1020,7 @@ function tCard(t, who, ev) {
 }
 
 /* ================= 대회 목록 · 상세 ================= */
-let FQ = '';   // 급수 찾기 대회 검색어
+let FQ = '', FPICK = {};   // FPICK: 급수 찾기에서 이번에 직접 고른 파트너   // 급수 찾기 대회 검색어
 let LSOON = false;   // 예약한 레슨 더 보기
 let TOPEN = false;   // 출전 기록은 눌러야 펼쳐져요
 let RNGOPEN = false;   // 출전 기록 기간 고르기 창
@@ -2257,7 +2258,7 @@ function renderFind() {
   const cands = partnerCands(meRef, UI.ev), keys = cands.map(refKey);
   UI.partners = UI.partners || {};
   let pk = UI.partners[UI.ev];
-  if (pk === undefined || (pk && !keys.includes(pk))) pk = suggestPartner(meRef, UI.ev, cands);   // 자주 나간 파트너를 먼저 골라 둬요
+  if (pk === undefined || !FPICK[UI.ev] || (pk && !keys.includes(pk))) pk = suggestPartner(meRef, UI.ev, cands);   // 가장 최근에 같이 나간 파트너를 먼저 골라 둬요 (이번에 직접 바꾼 건 그대로)
   const sel = pk ? personOf(keyRef(pk)) : null;
   $('#view').innerHTML = `<h1>이 대회, 몇 급수로?</h1><p class="sub">요강 규칙 + 나와 파트너의 기록으로 가장 낮은 출전 가능 급수를 찾아요.</p>
   <div class="card">
@@ -2278,7 +2279,7 @@ function renderFind() {
       box.querySelectorAll('[data-fq]').forEach((b) => (b.onclick = () => { UI.rb = b.dataset.fq; FQ = ''; saveUI(); renderFind(); })); };
     q.addEventListener('input', (e) => { if (!e.isComposing) show(); }); q.addEventListener('compositionend', show); show(); }
   document.querySelectorAll('[data-ev]').forEach((b) => (b.onclick = () => { UI.ev = b.dataset.ev; saveUI(); renderFind(); }));
-  if ($('#fB')) $('#fB').onchange = (e) => { if (e.target.value === '__add') return addPlayer((ref) => { UI.partners[UI.ev] = refKey(ref); saveUI(); renderFind(); }, () => { e.target.value = pk || ''; }); UI.partners[UI.ev] = e.target.value; saveUI(); renderFind(); };
+  if ($('#fB')) $('#fB').onchange = (e) => { FPICK[UI.ev] = true; if (e.target.value === '__add') return addPlayer((ref) => { UI.partners[UI.ev] = refKey(ref); saveUI(); renderFind(); }, () => { e.target.value = pk || ''; }); UI.partners[UI.ev] = e.target.value; saveUI(); renderFind(); };
   const out = $('#fOut'), r = rb.rules;
   if (UI.ev === 'SG' || !sel) {
     const one = lowestFor(meP, UI.ev, r);
