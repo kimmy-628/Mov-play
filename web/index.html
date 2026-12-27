@@ -1455,8 +1455,8 @@ function editTourney(t, { joinOnly = false, plan = false, only = null } = {}) {
   $('#tN', d).addEventListener('change', () => { if (!$('#tL', d).value && guessLevel($('#tN', d).value)) { $('#tL', d).value = guessLevel($('#tN', d).value); lvRefresh(); } });
   /* 이미 있는 대회인지 — 같은 날(±1일)이고 이름이 비슷하면 먼저 보여 줘요 */
   const dupCheck = () => {
-    if (!isNew) return; const box = $('#dupBox', d); const nm = $('#tN', d).value, dt = $('#tS', d).value; if (!nm || !dt) { box.innerHTML = ''; return; }
-    const c = similarTourneys(nm, dt);
+    if (!isNew) return; const box = $('#dupBox', d); const nm = $('#tN', d).value, dt = $('#tS', d).value; if (!nm.trim()) { box.innerHTML = ''; return; }
+    const c = similarTourneys(nm, dt, true);
     box.innerHTML = c.length ? `<div class="unsure"><b>이미 있는 대회일 수 있어요</b>${c.map((x) => `<div class="between" style="margin-top:6px"><span>${esc(x.start)} ${esc(x.name)}${x.by ? ` <span class="muted">· ${esc(byLabel(x.by) + ((ST.CFG.admins || []).includes(x.by) ? '가' : '이'))} 올림</span>` : ''}</span><button type="button" class="btn sm lime" data-dupgo="${esc(x.id)}">이 대회예요</button></div>`).join('')}</div>` : '';
     box.querySelectorAll('[data-dupgo]').forEach((b) => (b.onclick = async () => { const id = b.dataset.dupgo; d.close(); d.remove(); if (isUpcoming(ST.T[id])) await patchT(id, (x) => { x.watch = [...new Set([...(x.watch || []), ME])]; }); location.hash = '#td-' + id; }));
   };
@@ -1537,11 +1537,13 @@ function venueList() {
 }
 const venueHit = (q, p) => { q = q.replace(/\s/g, ''); p = p.replace(/\s/g, ''); if (!q) return false; for (let i = 0; i + q.length <= p.length; i++) { let ok = true; for (let j = 0; j < q.length && ok; j++) { const a = q[j], b = p[i + j]; ok = a === b || (CHO.includes(a) && choOf(b) === a); } if (ok) return true; } return false; };
 const normName = (n) => String(n || '').replace(/\s|제\d+회|\d{4}년?|배드민턴|대회|전국|오픈|open/gi, '');
-function similarTourneys(name, date) {
+function similarTourneys(name, date, loose = false) {
   const a = normName(name); if (!a) return [];
   const bi = (s) => new Set([...Array(Math.max(1, s.length - 1)).keys()].map((i) => s.slice(i, i + 2)));
   const A = bi(a);
-  return liveT().filter((t) => Math.abs(Date.parse(t.start) - Date.parse(date)) <= 864e5).map((t) => { const B = bi(normName(t.name)); const inter = [...A].filter((x) => B.has(x)).length; return { t, s: inter / Math.max(1, Math.min(A.size, B.size)) }; }).filter((x) => x.s >= 0.5).sort((x, y) => y.s - x.s).slice(0, 3).map((x) => x.t);
+  return liveT().map((t) => { const B = bi(normName(t.name)); const inter = [...A].filter((x) => B.has(x)).length; return { t, near: Math.abs(Date.parse(t.start) - Date.parse(date)) <= 864e5, s: inter / Math.max(1, Math.min(A.size, B.size)) }; })
+    .filter((x) => (x.near ? x.s >= 0.5 : loose && a.length >= 2 && x.s >= 0.6 && (x.t.end || x.t.start) >= todayStr()))
+    .sort((x, y) => (y.near - x.near) || (y.s - x.s)).slice(0, 3).map((x) => x.t);
 }
 const peopleOf = (es) => [...new Set(es.flatMap((e) => e.players.filter((p) => p.uid).map((p) => p.uid)))];
 function readEntries(d, prev, loose = false) {
@@ -2068,7 +2070,8 @@ function pickRegions() {
 }
 
 /* ================= 대회 찾기 — 사용자들이 올린 다가오는 대회 (공유 목록) ================= */
-let catOpen = '';
+let catOpen = '', catQ = '';
+const catHit = (t, q) => { const n = (s) => String(s || '').toLowerCase().replace(/\s+/g, ''); const k = n(q); return !k || n([t.name, t.place, t.sido, t.sigungu, regionLabel(t), levelLabel(t)].join(' ')).includes(k); };
 function renderCatalog() {
   const today = todayStr(), f = UI.cat || (UI.cat = { sido: '', when: 'all', level: '' });
   const ym = (n) => { const d = new Date(Date.parse(today + 'T00:00:00Z')); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0, 7); };
@@ -2076,6 +2079,7 @@ function renderCatalog() {
   const my = UI.myRegions || [], useMine = !!(f.mine && my.length);
   let base = liveT().filter((t) => isUpcoming(t) && t.name);
   const total = base.length;
+  if (catQ.trim()) base = base.filter((t) => catHit(t, catQ.trim()));
   if (f.level === 'national') base = base.filter((t) => t.level === 'national'); else if (f.level === 'local') base = base.filter((t) => t.level === 'metro' || t.level === 'district');
   if (f.when === 'this') base = base.filter((t) => t.start.slice(0, 7) === ym(0)); else if (f.when === 'next') base = base.filter((t) => t.start.slice(0, 7) === ym(1));
   if (useMine) base = base.filter((t) => my.includes(t.sido));
@@ -2116,6 +2120,7 @@ function renderCatalog() {
   $('#view').innerHTML = `<div class="between"><span class="row" style="gap:8px;flex-wrap:nowrap"><a class="btn sm ghost" href="#apply" aria-label="대회 탭으로 돌아가기">← 대회</a><h1 style="margin:0">대회 찾기</h1></span><button class="btn lime sm" id="cNew">+ 새 대회 올리기</button></div>
   ${autoW.length ? `<div class="unsure"><b>찜만 해 둔 대회 ${autoW.length}개</b> — 관리자로 대회를 올리거나 고칠 때 자동으로 찜된 것도 있어요. 신청 안 할 대회는 빼 두면 '내 대회'가 깔끔해져요. <div class="row" style="margin-top:6px"><button class="btn sm lime" id="wfix">골라서 빼기</button><button class="btn sm ghost" id="wfixNo">괜찮아요</button></div></div>` : ''}
   <p class="sub">MoV-play 사용자들이 요강을 올린 다가오는 대회 ${total}개예요. 찾는 대회가 없으면 요강 캡처로 올려 주세요. 다른 사람들도 같이 쓰게 돼요.</p>${betaNote()}
+  <div style="position:relative;margin:4px 0 8px"><input id="cQ" type="search" enterkeyhint="search" autocomplete="off" aria-label="대회 검색" placeholder="🔍 대회 이름 · 지역 · 체육관으로 찾기" value="${esc(catQ)}" style="width:100%"></div>
   <div class="seg" role="group" aria-label="지역 범위"><button data-scope="all" aria-pressed="${!useMine}">모든 지역</button><button data-scope="mine" aria-pressed="${useMine}">내 지역${my.length ? ` (${esc(my.join('·'))})` : ''}</button></div>
   <div class="between" style="margin:4px 0"><span class="muted">${useMine ? '내 지역 대회만 보여요' : '지역을 누르면 시·군·구로 확대돼요'}</span><span class="row"><button type="button" class="tgl" data-maptog role="switch" aria-checked="${!UI.noMap}"><span>지도</span><i aria-hidden="true"></i></button><button class="btn sm ghost" id="cMy">내 지역 설정</button></span></div>
   <div class="${UI.noMap ? '' : 'catwrap'}"><div class="${UI.noMap ? '' : 'catside'}"><div class="card">
@@ -2124,9 +2129,11 @@ function renderCatalog() {
     <div class="row" style="margin-top:8px" role="group" aria-label="기간">${[['all', '전체'], ['this', '이번 달'], ['next', '다음 달']].map(([k, v]) => `<button class="chip" data-when="${k}" aria-pressed="${f.when === k}">${v}</button>`).join('')}</div>
     <div class="row" style="margin-top:8px" role="group" aria-label="규모">${[['', '모든 규모'], ['national', '전국대회'], ['local', '시·구 대회']].map(([k, v]) => `<button class="chip" data-lvf="${k}" aria-pressed="${f.level === k}">${v}</button>`).join('')}</div>`}
   </div></div>
-  <div class="catlist"><h2>${esc(where)} 대회 ${list.length}</h2>
+  <div class="catlist"><h2>${catQ.trim() ? `'${esc(catQ.trim())}' 검색 · ` : ''}${esc(where)} 대회 ${list.length}</h2>
   ${UI.noMap ? (list.length ? `<div class="card clist">${list.map(rowItem).join('')}</div>` : '<p class="muted">조건에 맞는 대회가 없어요.</p>') : list.map(card).join('') || '<p class="muted">조건에 맞는 대회가 없어요.</p>'}</div></div>
   <p class="how" style="margin:14px 0 30px">대회 정보와 급수 규칙은 요강을 읽어 정리한 거예요. '확인 전' 대회는 요강 원문과 한 번 대조해 주세요. 요강 캡처는 관리자가 읽고 나면 지워지고, 여기엔 정리된 정보만 쌓여요.</p><div class="row" style="margin:-14px 0 30px"><a class="btn ghost" href="#apply">← 대회로 돌아가기</a></div>`;
+  { const q = $('#cQ'); const go = () => { if (q.value === catQ) return; catQ = q.value; const pos = q.selectionStart; renderCatalog(); const q2 = $('#cQ'); if (q2) { q2.focus(); try { q2.setSelectionRange(pos, pos); } catch (e) {} } };
+    q.addEventListener('input', (e) => { if (!e.isComposing) go(); }); q.addEventListener('compositionend', go); q.addEventListener('keydown', (e) => { if (e.key === 'Enter') q.blur(); }); }
   document.querySelectorAll('.fopt .chip').forEach((b) => b.addEventListener('click', () => { catOpen = ''; }));
   document.querySelectorAll('[data-fg]').forEach((b) => (b.onclick = () => { catOpen = catOpen === b.dataset.fg ? '' : b.dataset.fg; renderCatalog(); }));
   { const bar = $('.fbar'), og = catOpen && $(`[data-fg="${catOpen}"]`); if (bar && og) { bar.style.scrollBehavior = 'auto'; bar.scrollLeft = Math.max(0, og.offsetLeft - bar.offsetLeft - 4); bar.style.scrollBehavior = ''; } }
