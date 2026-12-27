@@ -411,6 +411,18 @@ function parseScore(text) {
 }
 const formatScore = (m) => m.us.map((v, i) => `${v}:${m.them[i]}`).join(' ');
 const matchWon = (m) => { let w = 0; m.us.forEach((v, i) => { if (v > m.them[i]) w++; }); return w > m.us.length - w; };
+/* 결과를 안 골랐어도 경기 기록으로 알 수 있으면 채워요 (결승 승 → 우승, 결승 패 → 준우승, 4강 패 → 3위) */
+const KO = ['32강', '16강', '8강', '4강', '결승'];
+function inferRes(e) {
+  if (e.result && e.result !== 'pending') return e.result;
+  const ms = (e.matches || []).filter((m) => KO.includes(m.round)); if (!ms.length) return e.result || 'pending';
+  const last = ms.reduce((a, m) => (KO.indexOf(m.round) >= KO.indexOf(a.round) ? m : a));
+  if (!Array.isArray(last.us) || !Array.isArray(last.them) || !last.us.length) return e.result || 'pending';
+  if (last.round === '결승') return matchWon(last) ? 'win' : 'runner_up';
+  if (last.round === '4강' && !matchWon(last)) return 'third';
+  return e.result || 'pending';
+}
+const fixRes = (t) => { (t.entries || []).forEach((e) => { const r = inferRes(e); if (r !== (e.result || 'pending')) e.result = r; }); return t; };
 const entryRec = (e) => { const ms = e.matches || []; const won = ms.filter(matchWon).length; return { won, lost: ms.length - won }; };
 const recordText = (e) => { const { won, lost } = entryRec(e); return won + lost ? `${won + lost}전 ${won}승 ${lost}패` : ''; };
 function guessLevel(name) {
@@ -2985,7 +2997,7 @@ async function importOwd(x, meOwd, map) {
   const col = (path, key, apply) => DB.collection(path).onSnapshot((snap) => { if (snap.metadata?.fromCache && !snap.docs.length && !ST.loaded[key]) return; apply(snap.docs.map((d) => clone(d.data())), snap.docs); ST.loaded[key] = true; ok(); }, fail);
   col('profiles', 'P', (ds) => { ST.P = Object.fromEntries(ds.filter((d) => d && d.uid).map((d) => [d.uid, d])); });
   col('links', 'L', (ds) => { ST.L = ds.filter((d) => d && d.a && d.b); });
-  col('tourneys', 'T', (ds) => { ST.T = Object.fromEntries(ds.filter((d) => d && d.id && Array.isArray(d.entries)).map((d) => { if (d.place) d.place = normPlace(d.place); return [d.id, d]; })); });
+  col('tourneys', 'T', (ds) => { ST.T = Object.fromEntries(ds.filter((d) => d && d.id && Array.isArray(d.entries)).map((d) => { if (d.place) d.place = normPlace(d.place); fixRes(d); return [d.id, d]; })); });
   col('rulebooks', 'R', (ds) => { ST.R = ds.filter((d) => d && d.id && d.rules); });
   DB.collection('reads').onSnapshot((snap) => { ST.Q = Object.fromEntries(snap.docs.map((x) => [x.id, clone(x.data())]).filter(([, v]) => v && v.id)); ST.JOIN = new Set(snap.docs.map((x) => x.data()).filter((v) => v && v.kind === 'join' && v.email).map((v) => String(v.email).toLowerCase())); reroute(); }, () => {});
   // 가입 확인용: 내 이메일을 관리자만 볼 수 있는 칸에 남겨요 (다른 사용자는 못 봐요). 예비사용자 목록이 이걸로 '가입함'을 알아채요
